@@ -74,6 +74,7 @@ const loadBtn = document.getElementById('loadBtn') as HTMLButtonElement;
 const refreshBtn = document.getElementById('refreshBtn') as HTMLButtonElement;
 const modeSelect = document.getElementById('modeSelect') as HTMLSelectElement;
 const methodologySelect = document.getElementById('methodologySelect') as HTMLSelectElement;
+const themeSelect = document.getElementById('themeSelect') as HTMLSelectElement;
 const chatLog = document.getElementById('chatLog') as HTMLElement;
 const liveStatus = document.getElementById('liveStatus') as HTMLDivElement;
 const livePhase = document.getElementById('livePhase') as HTMLSpanElement;
@@ -108,7 +109,7 @@ const SEND_ICON =
 const STOP_ICON =
   '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><rect x="3.5" y="3.5" width="9" height="9" rx="1.5"/></svg>';
 
-const DEFAULT_PLACEHOLDER = 'Ask anything, @file to attach, Shift+drag from Explorer, or /compact...';
+const DEFAULT_PLACEHOLDER = 'Ask anything, @file to attach, #persona to summon, or /compact...';
 
 let models: ModelItem[] = [];
 let generating = false;
@@ -125,8 +126,22 @@ let activeFileChip: FileChip | null = null;
 let includeActiveFile = true;
 let manualFiles: FileChip[] = [];
 let attachedImages: ImageChip[] = [];
+interface PersonaItem { id: string; name: string; description: string; }
+interface SlashItem { cmd: string; description: string; }
+const SLASH_COMMANDS: SlashItem[] = [
+  { cmd: '/clear', description: 'Reset chat, attachments & scratchpad' },
+  { cmd: '/compact', description: 'Summarize & compact conversation' },
+  { cmd: '/persona ', description: 'Pin sticky #persona (or /persona off)' },
+  { cmd: '/theme ', description: 'Switch theme (cyberpunk, aurora, sunset, oceanic, synthwave, default)' },
+  { cmd: '/ruleset', description: 'Open .studio_companion/config/ruleset.md' },
+  { cmd: '/export', description: 'Export chat transcript to Markdown' },
+];
 let workspaceFiles: string[] = [];
+let personas: PersonaItem[] = [];
+let atMenuMode: 'at' | 'hash' | 'slash' | null = null;
 let atMatches: string[] = [];
+let hashMatches: PersonaItem[] = [];
+let slashMatches: SlashItem[] = [];
 let atSelectedIndex = 0;
 let atTokenRange: { start: number; end: number } | null = null;
 let activePlanCardActions: HTMLElement | null = null;
@@ -772,48 +787,131 @@ function autoResizeTextarea() {
 function hideAtMenu() {
   atMenu.classList.add('hidden');
   atMenu.innerHTML = '';
+  atMenuMode = null;
   atMatches = [];
+  hashMatches = [];
+  slashMatches = [];
   atTokenRange = null;
   atSelectedIndex = 0;
 }
 
+function getActiveMenuLength(): number {
+  if (atMenuMode === 'hash') return hashMatches.length;
+  if (atMenuMode === 'slash') return slashMatches.length;
+  return atMatches.length;
+}
+
 function renderAtMenu() {
   atMenu.innerHTML = '';
-  if (atMatches.length === 0) {
+  const total = getActiveMenuLength();
+  if (total === 0) {
     atMenu.classList.add('hidden');
     return;
   }
-  atMatches.forEach((filePath, idx) => {
-    const item = document.createElement('button');
-    item.type = 'button';
-    item.className = `at-item${idx === atSelectedIndex ? ' active' : ''}`;
-    const slash = filePath.lastIndexOf('/');
-    const base = slash >= 0 ? filePath.slice(slash + 1) : filePath;
-    const dir = slash >= 0 ? filePath.slice(0, slash) : '';
-    const baseSpan = document.createElement('span');
-    baseSpan.className = 'at-item-name';
-    baseSpan.textContent = base;
-    item.appendChild(baseSpan);
-    if (dir) {
+  if (atMenuMode === 'slash') {
+    slashMatches.forEach((sc, idx) => {
+      const item = document.createElement('button');
+      item.type = 'button';
+      item.className = `at-item${idx === atSelectedIndex ? ' active' : ''}`;
+      const nameSpan = document.createElement('span');
+      nameSpan.className = 'at-item-name';
+      nameSpan.textContent = sc.cmd.trim();
+      item.appendChild(nameSpan);
       const dirSpan = document.createElement('span');
       dirSpan.className = 'at-item-dir';
-      dirSpan.textContent = dir;
+      dirSpan.textContent = sc.description;
       item.appendChild(dirSpan);
-    }
-    item.addEventListener('mousedown', (ev) => {
-      ev.preventDefault();
-      selectAtMatch(idx);
+      item.addEventListener('mousedown', (ev) => {
+        ev.preventDefault();
+        selectAtMatch(idx);
+      });
+      atMenu.appendChild(item);
     });
-    atMenu.appendChild(item);
-  });
+  } else if (atMenuMode === 'hash') {
+    hashMatches.forEach((persona, idx) => {
+      const item = document.createElement('button');
+      item.type = 'button';
+      item.className = `at-item${idx === atSelectedIndex ? ' active' : ''}`;
+      const nameSpan = document.createElement('span');
+      nameSpan.className = 'at-item-name';
+      nameSpan.textContent = `#${persona.id}`;
+      item.appendChild(nameSpan);
+      const descText = persona.description || persona.name;
+      if (descText) {
+        const dirSpan = document.createElement('span');
+        dirSpan.className = 'at-item-dir';
+        dirSpan.textContent = descText;
+        item.appendChild(dirSpan);
+      }
+      item.addEventListener('mousedown', (ev) => {
+        ev.preventDefault();
+        selectAtMatch(idx);
+      });
+      atMenu.appendChild(item);
+    });
+  } else {
+    atMatches.forEach((filePath, idx) => {
+      const item = document.createElement('button');
+      item.type = 'button';
+      item.className = `at-item${idx === atSelectedIndex ? ' active' : ''}`;
+      const slash = filePath.lastIndexOf('/');
+      const base = slash >= 0 ? filePath.slice(slash + 1) : filePath;
+      const dir = slash >= 0 ? filePath.slice(0, slash) : '';
+      const baseSpan = document.createElement('span');
+      baseSpan.className = 'at-item-name';
+      baseSpan.textContent = base;
+      item.appendChild(baseSpan);
+      if (dir) {
+        const dirSpan = document.createElement('span');
+        dirSpan.className = 'at-item-dir';
+        dirSpan.textContent = dir;
+        item.appendChild(dirSpan);
+      }
+      item.addEventListener('mousedown', (ev) => {
+        ev.preventDefault();
+        selectAtMatch(idx);
+      });
+      atMenu.appendChild(item);
+    });
+  }
   atMenu.classList.remove('hidden');
   const activeEl = atMenu.querySelector('.at-item.active') as HTMLElement | null;
   activeEl?.scrollIntoView({ block: 'nearest' });
 }
 
 function selectAtMatch(idx: number) {
+  if (!atTokenRange) return;
+  if (atMenuMode === 'slash') {
+    const chosen = slashMatches[idx];
+    if (!chosen) return;
+    const val = promptInput.value;
+    const before = val.slice(0, atTokenRange.start);
+    const after = val.slice(atTokenRange.end);
+    promptInput.value = `${before}${chosen.cmd}${after}`;
+    const nextCaret = before.length + chosen.cmd.length;
+    promptInput.setSelectionRange(nextCaret, nextCaret);
+    promptInput.focus();
+    autoResizeTextarea();
+    hideAtMenu();
+    return;
+  }
+  if (atMenuMode === 'hash') {
+    const chosen = hashMatches[idx];
+    if (!chosen) return;
+    const val = promptInput.value;
+    const before = val.slice(0, atTokenRange.start);
+    const after = val.slice(atTokenRange.end);
+    const inserted = `#${chosen.id} `;
+    promptInput.value = `${before}${inserted}${after}`;
+    const nextCaret = before.length + inserted.length;
+    promptInput.setSelectionRange(nextCaret, nextCaret);
+    promptInput.focus();
+    autoResizeTextarea();
+    hideAtMenu();
+    return;
+  }
   const chosen = atMatches[idx];
-  if (!chosen || !atTokenRange) return;
+  if (!chosen) return;
   const val = promptInput.value;
   const before = val.slice(0, atTokenRange.start);
   const after = val.slice(atTokenRange.end);
@@ -830,6 +928,65 @@ function selectAtMatch(idx: number) {
 function updateAtAutocomplete() {
   const caret = promptInput.selectionStart ?? promptInput.value.length;
   const beforeCaret = promptInput.value.slice(0, caret);
+
+  const slashMatch = beforeCaret.match(/(?:^|\s)\/([^\s\/]*)$/);
+  if (slashMatch) {
+    const query = slashMatch[1].toLowerCase();
+    const slashStart = caret - slashMatch[1].length - 1;
+    slashMatches = SLASH_COMMANDS.filter(
+      (c) => !query || c.cmd.toLowerCase().includes(query) || c.description.toLowerCase().includes(query)
+    );
+    atMatches = [];
+    hashMatches = [];
+    if (slashMatches.length === 0) {
+      hideAtMenu();
+      return;
+    }
+    atMenuMode = 'slash';
+    atTokenRange = { start: slashStart, end: caret };
+    atSelectedIndex = 0;
+    renderAtMenu();
+    return;
+  }
+
+  const hashMatch = beforeCaret.match(/(?:^|\s)#([^\s#]*)$/);
+  if (hashMatch) {
+    const query = hashMatch[1].toLowerCase();
+    const hashStart = caret - hashMatch[1].length - 1;
+    if (personas.length === 0) {
+      vscode.postMessage({ type: 'listPersonas' });
+    }
+    const scored: Array<{ persona: PersonaItem; score: number }> = [];
+    for (const p of personas) {
+      const idLow = p.id.toLowerCase();
+      const nameLow = p.name.toLowerCase();
+      const descLow = p.description.toLowerCase();
+      if (!query) {
+        scored.push({ persona: p, score: 1 });
+      } else if (idLow.startsWith(query)) {
+        scored.push({ persona: p, score: 0 });
+      } else if (nameLow.startsWith(query)) {
+        scored.push({ persona: p, score: 1 });
+      } else if (idLow.includes(query) || nameLow.includes(query)) {
+        scored.push({ persona: p, score: 2 });
+      } else if (descLow.includes(query)) {
+        scored.push({ persona: p, score: 3 });
+      }
+    }
+    scored.sort((a, b) => a.score - b.score || a.persona.id.localeCompare(b.persona.id));
+    hashMatches = scored.slice(0, 12).map((x) => x.persona);
+    atMatches = [];
+    if (hashMatches.length === 0) {
+      hideAtMenu();
+      return;
+    }
+    atMenuMode = 'hash';
+    atTokenRange = { start: hashStart, end: caret };
+    atSelectedIndex = 0;
+    renderAtMenu();
+    return;
+  }
+
   const match = beforeCaret.match(/(?:^|\s)@([^\s@]*)$/);
   if (!match) {
     hideAtMenu();
@@ -858,10 +1015,12 @@ function updateAtAutocomplete() {
   }
   scored.sort((a, b) => a.score - b.score || a.file.length - b.file.length || a.file.localeCompare(b.file));
   atMatches = scored.slice(0, 12).map((s) => s.file);
+  hashMatches = [];
   if (atMatches.length === 0) {
     hideAtMenu();
     return;
   }
+  atMenuMode = 'at';
   atTokenRange = { start: atStart, end: caret };
   atSelectedIndex = 0;
   renderAtMenu();
@@ -944,6 +1103,11 @@ methodologySelect.addEventListener('change', () => {
   vscode.postMessage({ type: 'setMethodology', methodology: methodologySelect.value });
 });
 
+themeSelect?.addEventListener('change', () => {
+  document.body.setAttribute('data-theme', themeSelect.value || 'default');
+  vscode.postMessage({ type: 'setTheme', theme: themeSelect.value });
+});
+
 modelSelect.addEventListener('change', () => {
   updateModelControls();
   vscode.postMessage({ type: 'selectModel', modelId: modelSelect.value });
@@ -975,7 +1139,7 @@ compactNowBtn.addEventListener('click', () => {
 
 clearChatBtn.addEventListener('click', () => {
   chatLog.innerHTML =
-    '<div class="empty-state"><div class="empty-title">Studio Companion</div><div class="empty-sub">Ask about your open file, drag &amp; drop files anywhere here, or switch to <strong>Express</strong> for planned autonomous coding.</div></div>';
+    '<div class="empty-state"><div class="empty-badge">AI · LOCAL</div><div class="empty-title">Studio Companion</div><div class="empty-sub">Use <code>@file</code>, <code>#persona</code>, paste or drop images, speak with the mic, or switch to <strong>Express</strong>.</div><div class="empty-actions"><button type="button" class="quick-pill" data-prompt="Explain what the active file does and highlight any potential issues.">Explain open file</button><button type="button" class="quick-pill" data-prompt="Review the active file for bugs, edge cases, and error handling gaps.">Find bugs</button><button type="button" class="quick-pill" data-prompt="Write comprehensive unit tests for the active file.">Write tests</button><button type="button" class="quick-pill" data-prompt="Refactor the active file to improve clarity and maintainability.">Refactor</button></div></div>';
   expressProgressBar.classList.add('hidden');
   setPlanEditMode(false);
   currentAssistantEl = null;
@@ -985,18 +1149,30 @@ clearChatBtn.addEventListener('click', () => {
   vscode.postMessage({ type: 'clearChat' });
 });
 micBtn.addEventListener('click', () => vscode.postMessage({ type: 'toggleMic' }));
+
+chatLog.addEventListener('click', (e) => {
+  const target = (e.target as HTMLElement | null)?.closest('.quick-pill') as HTMLElement | null;
+  if (!target) return;
+  const prompt = target.getAttribute('data-prompt') || '';
+  if (!prompt) return;
+  promptInput.value = prompt;
+  autoResizeTextarea();
+  promptInput.focus();
+});
+
 sendBtn.addEventListener('click', sendPrompt);
 promptInput.addEventListener('keydown', (e) => {
-  if (!atMenu.classList.contains('hidden') && atMatches.length > 0) {
+  const menuLen = getActiveMenuLength();
+  if (!atMenu.classList.contains('hidden') && menuLen > 0) {
     if (e.key === 'ArrowDown') {
       e.preventDefault();
-      atSelectedIndex = (atSelectedIndex + 1) % atMatches.length;
+      atSelectedIndex = (atSelectedIndex + 1) % menuLen;
       renderAtMenu();
       return;
     }
     if (e.key === 'ArrowUp') {
       e.preventDefault();
-      atSelectedIndex = (atSelectedIndex - 1 + atMatches.length) % atMatches.length;
+      atSelectedIndex = (atSelectedIndex - 1 + menuLen) % menuLen;
       renderAtMenu();
       return;
     }
@@ -1039,7 +1215,7 @@ window.addEventListener('message', (event) => {
       const items = Array.isArray(sess.uiMessages) ? sess.uiMessages : [];
       if (items.length === 0) {
         chatLog.innerHTML =
-          '<div class="empty-state"><div class="empty-title">Studio Companion</div><div class="empty-sub">Ask about your open file, drag &amp; drop files anywhere here, or switch to <strong>Express</strong> for planned autonomous coding.</div></div>';
+          '<div class="empty-state"><div class="empty-badge">AI · LOCAL</div><div class="empty-title">Studio Companion</div><div class="empty-sub">Use <code>@file</code>, <code>#persona</code>, paste or drop images, speak with the mic, or switch to <strong>Express</strong>.</div><div class="empty-actions"><button type="button" class="quick-pill" data-prompt="Explain what the active file does and highlight any potential issues.">Explain open file</button><button type="button" class="quick-pill" data-prompt="Review the active file for bugs, edge cases, and error handling gaps.">Find bugs</button><button type="button" class="quick-pill" data-prompt="Write comprehensive unit tests for the active file.">Write tests</button><button type="button" class="quick-pill" data-prompt="Refactor the active file to improve clarity and maintainability.">Refactor</button></div></div>';
       } else {
         for (const item of items) {
           if (item.type === 'user' || item.type === 'assistant' || item.type === 'error' || item.type === 'info') {
@@ -1140,6 +1316,30 @@ window.addEventListener('message', (event) => {
         updateAtAutocomplete();
       }
       break;
+
+    case 'personas':
+      personas = Array.isArray(msg.personas) ? msg.personas : [];
+      if (!atMenu.classList.contains('hidden') && atMenuMode === 'hash') {
+        updateAtAutocomplete();
+      }
+      break;
+
+    case 'themeChanged': {
+      const themeName = String(msg.theme || 'default');
+      document.body.setAttribute('data-theme', themeName);
+      if (themeSelect) themeSelect.value = themeName;
+      if (typeof msg.fontFamily === 'string' && msg.fontFamily.trim()) {
+        document.documentElement.style.setProperty('--sc-font', msg.fontFamily.trim());
+      }
+      if (msg.overrides && typeof msg.overrides === 'object') {
+        for (const [k, v] of Object.entries(msg.overrides)) {
+          if (k.startsWith('--sc-') && typeof v === 'string') {
+            document.documentElement.style.setProperty(k, v);
+          }
+        }
+      }
+      break;
+    }
 
     case 'micState': {
       const state = msg.state as 'idle' | 'recording' | 'transcribing';

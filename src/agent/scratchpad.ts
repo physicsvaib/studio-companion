@@ -12,7 +12,8 @@ export type ScratchPadFile =
   | 'domain_model.md'
   | 'last_edited.md'
   | 'work_log.md'
-  | 'target_folder.md';
+  | 'target_folder.md'
+  | 'guidance.md';
 
 export interface HandoffTask {
   index: number;

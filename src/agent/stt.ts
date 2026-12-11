@@ -33,14 +33,33 @@ export const DEFAULT_STT_CONFIG: SttConfig = {
 
 const STT_CONFIG_REL = ['.studio_companion', 'config', 'stt_config.json'];
 
-async function commandExists(cmd: string): Promise<boolean> {
+async function resolveBinaryPath(cmd: string): Promise<string | null> {
+  if (!cmd) return null;
+  if (path.isAbsolute(cmd) && fs.existsSync(cmd)) return cmd;
   const checker = process.platform === 'win32' ? 'where' : 'which';
   try {
-    await execFileAsync(checker, [cmd]);
-    return true;
+    const { stdout } = await execFileAsync(checker, [cmd]);
+    const first = stdout.split(/\r?\n/).map((s) => s.trim()).find(Boolean);
+    if (first) return first;
   } catch {
-    return false;
+    // Probe common user-local bin dirs (VS Code GUI often omits ~/.local/bin)
   }
+  const home = os.homedir();
+  const extraDirs = [
+    path.join(home, '.local', 'bin'),
+    path.join(home, '.cargo', 'bin'),
+    path.join(home, 'bin'),
+    '/usr/local/bin',
+  ];
+  for (const dir of extraDirs) {
+    const full = path.join(dir, cmd);
+    if (fs.existsSync(full)) return full;
+  }
+  return null;
+}
+
+async function commandExists(cmd: string): Promise<boolean> {
+  return (await resolveBinaryPath(cmd)) !== null;
 }
 
 export async function readSttConfig(): Promise<SttConfig> {
@@ -275,13 +294,52 @@ async function transcribeViaWhisperCli(wavPath: string, cfg: SttConfig): Promise
 
   let binary = '';
   for (const c of candidates) {
-    if (fs.existsSync(c) || (await commandExists(c))) {
-      binary = c;
+    const resolved = await resolveBinaryPath(c);
+    if (resolved) {
+      binary = resolved;
       break;
     }
   }
+
+  // Fallback: python3 -m faster_whisper / python3 -m whisper
   if (!binary) {
-    throw new Error('No local whisper CLI found');
+    const py = await resolveBinaryPath('python3');
+    if (py) {
+      try {
+        await execFileAsync(py, ['-c', 'import faster_whisper'], { timeout: 5000 });
+        const script = [
+          'import sys, faster_whisper',
+          'm = faster_whisper.WhisperModel(sys.argv[2], device="cpu", compute_type="int8")',
+          'segs, _ = m.transcribe(sys.argv[1], language=sys.argv[3] or None)',
+          'print(" ".join(s.text.strip() for s in segs).strip())',
+        ].join('; ');
+        const { stdout } = await execFileAsync(
+          py,
+          ['-c', script, wavPath, cfg.whisperModelPath || 'base', cfg.language || 'en'],
+          { timeout: 60000 }
+        );
+        return stdout.trim();
+      } catch {
+        try {
+          await execFileAsync(py, ['-c', 'import whisper'], { timeout: 5000 });
+          const outDir = path.dirname(wavPath);
+          await execFileAsync(
+            py,
+            ['-m', 'whisper', wavPath, '--model', cfg.whisperModelPath || 'base', '--language', cfg.language || 'en', '--output_format', 'txt', '--output_dir', outDir],
+            { timeout: 60000 }
+          );
+          const txtPath = wavPath.replace(/\.wav$/i, '.txt');
+          try {
+            return fs.existsSync(txtPath) ? fs.readFileSync(txtPath, 'utf8').trim() : '';
+          } finally {
+            if (fs.existsSync(txtPath)) fs.unlinkSync(txtPath);
+          }
+        } catch {
+          // Neither python module installed
+        }
+      }
+    }
+    throw new Error('No local whisper CLI or Python whisper module found');
   }
 
   const baseBin = path.basename(binary);

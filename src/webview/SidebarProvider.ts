@@ -1,20 +1,24 @@
 import * as vscode from 'vscode';
 import { LMStudioClient } from '../lmstudio/client';
 import { failLoudly, logError, logInfo, logWarn, showLogs } from '../logger';
-import { AgentMode, AttachedImageInfo, ChatContentPart, ChatMessage, InteractiveDoubt, LMStudioModel, MethodologyMode, ToolCall, getMessageTextContent } from '../lmstudio/types';
+import { AgentMode, ChatContentPart, ChatMessage, InteractiveDoubt, LMStudioModel, MethodologyMode, ToolCall, getMessageTextContent } from '../lmstudio/types';
 import {
-  AttachedFileInfo,
   estimateTextTokens,
-  getActiveFileSnapshot,
   getActiveSelection,
-  readUriAsAttachment,
 } from '../agent/context';
 import { compactConversation, estimateHistoryTokens } from '../agent/compactor';
 import { DiffContentProvider } from '../agent/diffProvider';
 import { refineExpressPlan, runExpressPlanner, runExpressWorkerLoop, summarizeExpressCompletion } from '../agent/express';
 import { buildSystemPrompt, runAgentLoop } from '../agent/loop';
-import { appendLastEdited, appendWorkLog, clearLastEdited, clearSessionScratchFiles, getSavedTargetFolder, getScratchFileUri, markLastEditedCompleted, setSavedTargetFolder } from '../agent/scratchpad';
+import { appendWorkLog, clearLastEdited, clearSessionScratchFiles, getSavedTargetFolder, getScratchFileUri, markLastEditedCompleted, setSavedTargetFolder } from '../agent/scratchpad';
 import { NativeMicRecorder } from '../agent/stt';
+import { ensureRulesetFile, generateGuidanceFromRuleset, getRulesetUri, hasGuidanceOrRuleset } from '../agent/ruleset';
+import { isPersonaFileUri, listPersonas, resolvePersonaFromPrompt } from '../agent/personas';
+import { getThemeConfigUri, normalizeThemeName, readThemeConfig, writeThemeSelection } from '../agent/themeConfig';
+import { AttachmentManager } from './attachments';
+import { ChangedFileRecord, ChangedFilesManager } from './changedFiles';
+import { showSessionsQuickPick } from './sessionPicker';
+import { getWebviewHtml } from './webviewHtml';
 import { getMethodologyLabel, runMethodologyDiscovery, saveDiscoveryToScratchpad } from '../agent/methodology';
 import {
   ContextConfig,
@@ -29,32 +33,17 @@ import {
   ChatSession,
   UiMessageRecord,
   createSessionId,
-  deleteSession,
-  deleteSessions,
   generateSessionTitle,
-  listSessions,
   loadLatestSession,
   saveSession,
 } from '../agent/sessions';
 import {
   DiffSummary,
   FileSnapshot,
-  computeFileDiffFromSnapshot,
   ensureTerminalConfig,
-  openSnapshotDiff,
   pushGitBranch,
-  resolveWorkspaceUri,
   revertSnapshots,
 } from '../agent/tools';
-
-interface ChangedFileRecord {
-  filePath: string;
-  existed: boolean;
-  previousContent: string;
-  added: number;
-  removed: number;
-  status: 'pending' | 'kept';
-}
 
 export class SidebarProvider implements vscode.WebviewViewProvider, vscode.Disposable {
   public static readonly viewType = 'studioCompanion.chatView';
@@ -76,18 +65,21 @@ export class SidebarProvider implements vscode.WebviewViewProvider, vscode.Dispo
   private contextConfig: ContextConfig = { ...DEFAULT_CONTEXT_CONFIG };
   private lastPromptTokens: number | null = null;
   private awaitingExpressPlanConfirm = false;
+  private guidancePromptedThisSession = false;
+  private stickyPersonaId: string | null = null;
 
-  private includeActiveFile = true;
-  private activeFile: AttachedFileInfo | null = null;
-  private manualFiles: AttachedFileInfo[] = [];
-  private attachedImages: AttachedImageInfo[] = [];
+  private readonly attachments = new AttachmentManager({
+    post: (m) => this.post(m),
+    getSelectedModel: () => this.models.find((m) => m.id === this.selectedModelId),
+    onAttachmentsChanged: () => this.emitContextUsage(),
+  });
 
   private abortController?: AbortController;
   private pendingApprovals = new Map<string, (approved: boolean) => void>();
   private pendingEscalation?: (d: { action: 'retry' | 'skip' | 'stop'; guidance?: string }) => void;
   private pendingDoubt?: (answer: { skipped: boolean; selected: string[]; otherText: string }) => void;
   private snapshotHistory = new Map<string, FileSnapshot[]>();
-  private pendingChangedFiles = new Map<string, ChangedFileRecord>();
+  private readonly changedFiles = new ChangedFilesManager();
 
   constructor(
     private readonly extensionUri: vscode.Uri,
@@ -104,8 +96,36 @@ export class SidebarProvider implements vscode.WebviewViewProvider, vscode.Dispo
           ensureTerminalConfig();
           this.emitContextUsage();
         }
+        const rulesetUri = getRulesetUri();
+        if (rulesetUri && doc.uri.toString() === rulesetUri.toString() && this.selectedModelId) {
+          this.post({ type: 'agentStatus', status: 'Distilling ruleset.md into guidance.md...', phase: 'GUIDANCE' });
+          await generateGuidanceFromRuleset(this.client, this.selectedModelId);
+          this.post({ type: 'agentStatus', status: '', phase: '' });
+          vscode.window.showInformationMessage('Studio Companion: Updated .studio_companion/scratch_pad/guidance.md from ruleset.md.');
+        }
+        if (isPersonaFileUri(doc.uri)) {
+          void this.emitPersonas();
+          const themeCfg = await readThemeConfig();
+          this.post({ type: 'themeChanged', theme: themeCfg.theme, fontFamily: themeCfg.fontFamily, overrides: themeCfg.overrides });
+        }
+        const themeUri = getThemeConfigUri();
+        if (themeUri && doc.uri.toString() === themeUri.toString()) {
+          const cfg = await readThemeConfig();
+          this.post({ type: 'themeChanged', theme: cfg.theme, fontFamily: cfg.fontFamily, overrides: cfg.overrides });
+        }
       })
     );
+
+    const personaWatcher = vscode.workspace.createFileSystemWatcher('**/.studio_companion/personas/*.md');
+    personaWatcher.onDidCreate(() => void this.emitPersonas());
+    personaWatcher.onDidDelete(() => void this.emitPersonas());
+    personaWatcher.onDidChange(() => void this.emitPersonas());
+    const configWatcher = vscode.workspace.createFileSystemWatcher('**/.studio_companion/config/*.json');
+    configWatcher.onDidChange(async () => {
+      const cfg = await readThemeConfig();
+      this.post({ type: 'themeChanged', theme: cfg.theme, fontFamily: cfg.fontFamily, overrides: cfg.overrides });
+    });
+    this.disposables.push(personaWatcher, configWatcher);
   }
 
   dispose(): void {
@@ -121,7 +141,7 @@ export class SidebarProvider implements vscode.WebviewViewProvider, vscode.Dispo
       localResourceRoots: [vscode.Uri.joinPath(this.extensionUri, 'dist')],
     };
 
-    webviewView.webview.html = this.getHtml(webviewView.webview);
+    webviewView.webview.html = getWebviewHtml(webviewView.webview, this.extensionUri);
 
     webviewView.webview.onDidReceiveMessage(async (msg) => {
       try {
@@ -157,6 +177,9 @@ export class SidebarProvider implements vscode.WebviewViewProvider, vscode.Dispo
           this.emitContextUsage();
           this.emitChangedFiles();
           void this.emitWorkspaceFiles();
+          void this.emitPersonas();
+          const themeCfg = await readThemeConfig();
+          this.post({ type: 'themeChanged', theme: themeCfg.theme, fontFamily: themeCfg.fontFamily, overrides: themeCfg.overrides });
           break;
         }
 
@@ -172,6 +195,12 @@ export class SidebarProvider implements vscode.WebviewViewProvider, vscode.Dispo
           this.emitContextUsage();
           if (this.currentSessionId) void this.persistCurrentSession();
           break;
+
+        case 'setTheme': {
+          const cfg = await writeThemeSelection(normalizeThemeName(msg.theme));
+          this.post({ type: 'themeChanged', theme: cfg.theme, fontFamily: cfg.fontFamily, overrides: cfg.overrides });
+          break;
+        }
 
         case 'doubtResponse':
           if (this.pendingDoubt) {
@@ -208,49 +237,43 @@ export class SidebarProvider implements vscode.WebviewViewProvider, vscode.Dispo
           break;
 
         case 'toggleActiveFile':
-          this.includeActiveFile = Boolean(msg.enabled);
-          this.emitAttachments();
-          this.emitContextUsage();
+          this.attachments.toggleActiveFile(Boolean(msg.enabled));
           break;
 
         case 'attachUris':
-          await this.handleAttachUris(msg.uris as string[]);
+          await this.attachments.attachUris(msg.uris as string[]);
           break;
 
         case 'attachDroppedContent':
-          this.handleAttachDroppedContent(String(msg.name || 'dropped.txt'), String(msg.content || ''));
+          this.attachments.attachDroppedContent(String(msg.name || 'dropped.txt'), String(msg.content || ''));
           break;
 
         case 'pickFiles':
-          await this.handlePickFiles();
+          await this.attachments.pickFiles();
           break;
 
         case 'listWorkspaceFiles':
           await this.emitWorkspaceFiles();
           break;
 
+        case 'listPersonas':
+          await this.emitPersonas();
+          break;
+
         case 'attachRelativePaths':
-          await this.handleAttachRelativePaths(Array.isArray(msg.paths) ? msg.paths.map(String) : []);
+          await this.attachments.attachRelativePaths(Array.isArray(msg.paths) ? msg.paths.map(String) : []);
           break;
 
         case 'removeFile':
-          this.manualFiles = this.manualFiles.filter((f) => f.id !== msg.id);
-          this.emitAttachments();
-          this.emitContextUsage();
+          this.attachments.removeFile(String(msg.id || ''));
           break;
 
         case 'attachImage':
-          this.handleAttachImage(String(msg.name || 'image.png'), String(msg.mimeType || 'image/png'), String(msg.dataUrl || ''));
+          this.attachments.attachImage(String(msg.name || 'image.png'), String(msg.mimeType || 'image/png'), String(msg.dataUrl || ''));
           break;
 
         case 'removeImage':
-          this.attachedImages = this.attachedImages.filter((img) => img.id !== msg.id);
-          this.emitAttachments();
-          this.emitContextUsage();
-          break;
-
-        case 'attachSelection':
-          this.attachActiveSelection();
+          this.attachments.removeImage(String(msg.id || ''));
           break;
 
         case 'insertCode':
@@ -278,7 +301,7 @@ export class SidebarProvider implements vscode.WebviewViewProvider, vscode.Dispo
           break;
 
         case 'keepAllChangedFiles':
-          this.pendingChangedFiles.clear();
+          this.changedFiles.clear();
           this.emitChangedFiles();
           void markLastEditedCompleted();
           void this.persistCurrentSession();
@@ -326,7 +349,7 @@ export class SidebarProvider implements vscode.WebviewViewProvider, vscode.Dispo
             const count = await revertSnapshots(snaps);
             this.snapshotHistory.delete(msg.turnId);
             for (const s of snaps) {
-              this.pendingChangedFiles.delete(s.path);
+              this.changedFiles.deleteBySnapshots([s]);
             }
             this.emitChangedFiles();
             this.post({ type: 'reverted', turnId: msg.turnId, count });
@@ -367,7 +390,7 @@ export class SidebarProvider implements vscode.WebviewViewProvider, vscode.Dispo
           this.lastPromptTokens = null;
           this.awaitingExpressPlanConfirm = false;
           this.snapshotHistory.clear();
-          this.pendingChangedFiles.clear();
+          this.changedFiles.clear();
           void clearLastEdited();
           this.emitChangedFiles();
           this.emitContextUsage();
@@ -474,128 +497,50 @@ export class SidebarProvider implements vscode.WebviewViewProvider, vscode.Dispo
   }
 
   private async recordSnapshots(snapshots: FileSnapshot[]): Promise<void> {
-    for (const snap of snapshots) {
-      if (!this.pendingChangedFiles.has(snap.path)) {
-        this.pendingChangedFiles.set(snap.path, {
-          filePath: snap.path,
-          existed: snap.existed,
-          previousContent: snap.previousContent,
-          added: 0,
-          removed: 0,
-          status: 'pending',
-        });
-      }
-      const record = this.pendingChangedFiles.get(snap.path)!;
-      record.status = 'pending';
-      const delta = await computeFileDiffFromSnapshot({
-        path: record.filePath,
-        existed: record.existed,
-        previousContent: record.previousContent,
-      });
-      record.added = delta.added;
-      record.removed = delta.removed;
-    }
-    await appendLastEdited(
-      snapshots.map((s) => {
-        const rec = this.pendingChangedFiles.get(s.path);
-        return {
-          path: s.path,
-          existed: s.existed,
-          added: rec?.added ?? 0,
-          removed: rec?.removed ?? 0,
-          source: this.currentMode === 'express' ? 'Express' : 'Agent',
-        };
-      })
-    );
+    await this.changedFiles.recordSnapshots(snapshots, this.currentMode === 'express' ? 'Express' : 'Agent');
     this.emitChangedFiles();
   }
 
   private emitChangedFiles(): void {
-    const files = Array.from(this.pendingChangedFiles.values()).map((f) => ({
-      filePath: f.filePath,
-      added: f.added,
-      removed: f.removed,
-      existed: f.existed,
-      status: f.status,
-    }));
     this.post({
       type: 'changedFilesUpdated',
-      files,
+      files: this.changedFiles.toWebviewPayload(),
       isExpress: this.currentMode === 'express',
     });
   }
 
   private async handleDiffChangedFile(filePath: string): Promise<void> {
-    const rec = this.pendingChangedFiles.get(filePath);
-    if (!rec) {
-      await this.openWorkspaceFile(filePath);
-      return;
-    }
     try {
-      await openSnapshotDiff(this.diffProvider, {
-        path: rec.filePath,
-        existed: rec.existed,
-        previousContent: rec.previousContent,
-      });
+      const opened = await this.changedFiles.openDiff(this.diffProvider, filePath);
+      if (!opened) await this.openWorkspaceFile(filePath);
     } catch (err) {
       vscode.window.showErrorMessage(`Could not open diff for ${filePath}: ${err}`);
     }
   }
 
   private handleKeepChangedFile(filePath: string): void {
-    this.pendingChangedFiles.delete(filePath);
+    this.changedFiles.keep(filePath);
     this.emitChangedFiles();
     void this.persistCurrentSession();
   }
 
   private async handleUndoChangedFile(filePath: string): Promise<void> {
-    const rec = this.pendingChangedFiles.get(filePath);
-    if (!rec) return;
-    await revertSnapshots([
-      { path: rec.filePath, existed: rec.existed, previousContent: rec.previousContent },
-    ]);
-    this.pendingChangedFiles.delete(filePath);
+    const ok = await this.changedFiles.undo(filePath);
+    if (!ok) return;
     this.emitChangedFiles();
     void this.persistCurrentSession();
     this.post({ type: 'info', message: `Reverted ${filePath}.` });
   }
 
   private async handleUndoAllChangedFiles(): Promise<void> {
-    const snaps: FileSnapshot[] = Array.from(this.pendingChangedFiles.values()).map((r) => ({
-      path: r.filePath,
-      existed: r.existed,
-      previousContent: r.previousContent,
-    }));
-    const count = await revertSnapshots(snaps);
-    this.pendingChangedFiles.clear();
+    const count = await this.changedFiles.undoAll();
     this.emitChangedFiles();
     void this.persistCurrentSession();
     this.post({ type: 'info', message: `Reverted ${count} file(s).` });
   }
 
   private syncActiveFile(): void {
-    this.activeFile = getActiveFileSnapshot();
-    this.emitAttachments();
-    this.emitContextUsage();
-  }
-
-  private emitAttachments(): void {
-    this.post({
-      type: 'attachmentsUpdated',
-      activeFile: this.activeFile,
-      includeActiveFile: this.includeActiveFile,
-      manualFiles: this.manualFiles.map((f) => ({
-        id: f.id,
-        filePath: f.filePath,
-        estimatedTokens: f.estimatedTokens,
-      })),
-      images: this.attachedImages.map((img) => ({
-        id: img.id,
-        name: img.name,
-        dataUrl: img.dataUrl,
-        estimatedTokens: img.estimatedTokens,
-      })),
-    });
+    this.attachments.syncActiveFile();
   }
 
   private applyLoadedSession(session: ChatSession): void {
@@ -611,19 +556,18 @@ export class SidebarProvider implements vscode.WebviewViewProvider, vscode.Dispo
     this.lastPromptTokens = session.lastPromptTokens ?? null;
     this.awaitingExpressPlanConfirm = false;
     this.snapshotHistory.clear();
-    this.pendingChangedFiles.clear();
-    for (const ch of session.pendingChanges || []) {
-      if (ch && typeof ch.filePath === 'string') {
-        this.pendingChangedFiles.set(ch.filePath, {
+    this.changedFiles.restore(
+      (session.pendingChanges || [])
+        .filter((ch) => ch && typeof ch.filePath === 'string')
+        .map((ch) => ({
           filePath: ch.filePath,
           existed: Boolean(ch.existed),
           previousContent: typeof ch.previousContent === 'string' ? ch.previousContent : '',
           added: Number(ch.added || 0),
           removed: Number(ch.removed || 0),
           status: ch.status === 'kept' ? 'kept' : 'pending',
-        });
-      }
-    }
+        }))
+    );
   }
 
   private async persistCurrentSession(): Promise<void> {
@@ -642,7 +586,7 @@ export class SidebarProvider implements vscode.WebviewViewProvider, vscode.Dispo
       history: this.history,
       uiMessages: this.uiMessages,
       lastPromptTokens: this.lastPromptTokens,
-      pendingChanges: Array.from(this.pendingChangedFiles.values()),
+      pendingChanges: this.changedFiles.getAll(),
     });
   }
 
@@ -699,7 +643,7 @@ export class SidebarProvider implements vscode.WebviewViewProvider, vscode.Dispo
     this.lastPromptTokens = null;
     this.awaitingExpressPlanConfirm = false;
     this.snapshotHistory.clear();
-    this.pendingChangedFiles.clear();
+    this.changedFiles.clear();
     void clearLastEdited();
     this.post({
       type: 'restoreSession',
@@ -716,148 +660,31 @@ export class SidebarProvider implements vscode.WebviewViewProvider, vscode.Dispo
   }
 
   private async handleShowSessions(): Promise<void> {
-    await this.persistCurrentSession();
-
-    type SessionPickItem = vscode.QuickPickItem & {
-      kindAction?: 'deleteAllOlder' | 'deleteMulti';
-      session?: ChatSession;
-    };
-
-    const buildItems = (sessions: ChatSession[]): SessionPickItem[] => {
-      const items: SessionPickItem[] = [];
-      const olderCount = sessions.filter((s) => s.id !== this.currentSessionId).length;
-      if (olderCount > 0) {
-        items.push({
-          label: `$(trash) Delete All Older Sessions (${olderCount})`,
-          description: 'Keep only the current active session',
-          kindAction: 'deleteAllOlder',
-          alwaysShow: true,
+    await showSessionsQuickPick({
+      currentSessionId: this.currentSessionId,
+      persistCurrentSession: () => this.persistCurrentSession(),
+      resetActiveSessionView: () => this.resetActiveSessionView(),
+      onSelectSession: (session) => {
+        this.abortController?.abort();
+        this.applyLoadedSession(session);
+        this.post({ type: 'initMode', mode: this.currentMode, methodology: this.currentMethodology });
+        this.post({
+          type: 'restoreSession',
+          session: {
+            id: this.currentSessionId,
+            title: session.title,
+            mode: this.currentMode,
+            methodology: this.currentMethodology,
+            uiMessages: this.uiMessages,
+          },
         });
-      }
-      if (sessions.length > 0) {
-        items.push({
-          label: '$(checklist) Select Sessions to Delete...',
-          description: 'Multi-select sessions to remove',
-          kindAction: 'deleteMulti',
-          alwaysShow: true,
-        });
-        items.push({ label: 'Saved Sessions', kind: vscode.QuickPickItemKind.Separator });
-      }
-      for (const s of sessions) {
-        const userCount = s.uiMessages.filter((m) => m.type === 'user').length;
-        const isCurrent = s.id === this.currentSessionId;
-        items.push({
-          label: `${isCurrent ? '$(check) ' : ''}${s.title}`,
-          description: `${s.mode} · ${userCount} msg${userCount === 1 ? '' : 's'} · ${new Date(s.updatedAt).toLocaleString()}`,
-          detail: s.id,
-          session: s,
-          buttons: [
-            {
-              iconPath: new vscode.ThemeIcon('trash'),
-              tooltip: 'Delete this session',
-            },
-          ],
-        });
-      }
-      return items;
-    };
-
-    let sessions = await listSessions();
-    if (sessions.length === 0) {
-      vscode.window.showInformationMessage('No saved sessions in .studio_companion/sessions/ yet.');
-      return;
-    }
-
-    const qp = vscode.window.createQuickPick<SessionPickItem>();
-    qp.title = 'Studio Companion Sessions (.studio_companion/sessions/)';
-    qp.placeholder = 'Select a session to switch, or click the trash icon to delete';
-    qp.items = buildItems(sessions);
-
-    qp.onDidTriggerItemButton(async (ev) => {
-      const target = ev.item.session;
-      if (!target) return;
-      const ok = await deleteSession(target.id);
-      if (ok) {
-        if (target.id === this.currentSessionId) {
-          this.resetActiveSessionView();
+        if (this.selectedModelId) {
+          this.post({ type: 'models', models: this.models, selectedModelId: this.selectedModelId });
         }
-        sessions = await listSessions();
-        if (sessions.length === 0) {
-          qp.hide();
-          vscode.window.showInformationMessage('All saved sessions deleted.');
-        } else {
-          qp.items = buildItems(sessions);
-        }
-      }
+        this.emitChangedFiles();
+        this.emitContextUsage();
+      },
     });
-
-    qp.onDidAccept(async () => {
-      const picked = qp.selectedItems[0];
-      if (!picked) return;
-
-      if (picked.kindAction === 'deleteAllOlder') {
-        const olderIds = sessions.filter((s) => s.id !== this.currentSessionId).map((s) => s.id);
-        if (olderIds.length === 0) return;
-        qp.hide();
-        const confirm = await vscode.window.showWarningMessage(
-          `Delete ${olderIds.length} older session(s) from .studio_companion/sessions/?`,
-          { modal: true },
-          'Delete'
-        );
-        if (confirm === 'Delete') {
-          const count = await deleteSessions(olderIds);
-          vscode.window.showInformationMessage(`Deleted ${count} older session(s).`);
-        }
-        return;
-      }
-
-      if (picked.kindAction === 'deleteMulti') {
-        qp.hide();
-        const multiItems = sessions.map((s) => ({
-          label: `${s.id === this.currentSessionId ? '$(check) ' : ''}${s.title}`,
-          description: `${s.mode} · ${new Date(s.updatedAt).toLocaleString()}`,
-          detail: s.id,
-          picked: s.id !== this.currentSessionId,
-          sessionId: s.id,
-        }));
-        const toDelete = await vscode.window.showQuickPick(multiItems, {
-          canPickMany: true,
-          placeHolder: 'Select sessions to delete (older sessions pre-selected)',
-        });
-        if (!toDelete || toDelete.length === 0) return;
-        const count = await deleteSessions(toDelete.map((x) => x.sessionId));
-        if (this.currentSessionId && toDelete.some((x) => x.sessionId === this.currentSessionId)) {
-          this.resetActiveSessionView();
-        }
-        vscode.window.showInformationMessage(`Deleted ${count} session(s).`);
-        return;
-      }
-
-      if (!picked.session) return;
-      qp.hide();
-
-      this.abortController?.abort();
-      this.applyLoadedSession(picked.session);
-      this.post({ type: 'initMode', mode: this.currentMode, methodology: this.currentMethodology });
-      this.post({
-        type: 'restoreSession',
-        session: {
-          id: this.currentSessionId,
-          title: picked.session.title,
-          mode: this.currentMode,
-          methodology: this.currentMethodology,
-          uiMessages: this.uiMessages,
-        },
-      });
-      if (this.selectedModelId) {
-        this.post({ type: 'models', models: this.models, selectedModelId: this.selectedModelId });
-      }
-      this.emitChangedFiles();
-      this.emitContextUsage();
-    });
-
-    qp.onDidHide(() => qp.dispose());
-    qp.show();
   }
 
   private async handlePushExpressBranch(branchName: string): Promise<void> {
@@ -945,10 +772,7 @@ export class SidebarProvider implements vscode.WebviewViewProvider, vscode.Dispo
     const manualLimit = perModelLimit ?? this.contextConfig.manual_context_limit;
     const sysTokens = estimateTextTokens(getMessageTextContent(buildSystemPrompt(this.currentMode, this.currentMethodology).content));
     const historyTokens = estimateHistoryTokens(this.history);
-    const activeTokens =
-      this.includeActiveFile && this.activeFile ? this.activeFile.estimatedTokens : 0;
-    const manualTokens = this.manualFiles.reduce((acc, f) => acc + f.estimatedTokens, 0) + this.attachedImages.reduce((acc, img) => acc + img.estimatedTokens, 0);
-    const attachmentTokens = activeTokens + manualTokens;
+    const attachmentTokens = this.attachments.getEstimatedTokens();
     const estimatedTotal = sysTokens + historyTokens + attachmentTokens;
     const totalTokens =
       this.lastPromptTokens !== null
@@ -967,6 +791,18 @@ export class SidebarProvider implements vscode.WebviewViewProvider, vscode.Dispo
     });
   }
 
+  private async emitPersonas(): Promise<void> {
+    try {
+      const personas = await listPersonas();
+      this.post({
+        type: 'personas',
+        personas: personas.map((p) => ({ id: p.id, name: p.name, description: p.description })),
+      });
+    } catch (err) {
+      logWarn('Personas', 'Failed emitting personas', err);
+    }
+  }
+
   private async emitWorkspaceFiles(): Promise<void> {
     try {
       const uris = await vscode.workspace.findFiles(
@@ -981,170 +817,6 @@ export class SidebarProvider implements vscode.WebviewViewProvider, vscode.Dispo
     } catch (err) {
       logWarn('WorkspaceFiles', 'Failed listing workspace files', err);
     }
-  }
-
-  private async handleAttachRelativePaths(paths: string[]): Promise<void> {
-    let attachedCount = 0;
-    const failed: string[] = [];
-    for (const rel of paths) {
-      try {
-        const trimmed = rel.trim();
-        if (!trimmed) continue;
-        const uri = resolveWorkspaceUri(trimmed);
-        if (await this.tryAttachUriAsImage(uri)) {
-          attachedCount++;
-          continue;
-        }
-        if (this.manualFiles.some((f) => f.id === uri.toString())) continue;
-        const info = await readUriAsAttachment(uri);
-        if (info) {
-          this.manualFiles.push(info);
-          attachedCount++;
-        } else {
-          failed.push(`${trimmed} (not a readable text file)`);
-        }
-      } catch (err) {
-        logWarn('AttachRelativePath', `Failed attaching ${rel}`, err);
-        failed.push(`${rel} (${err instanceof Error ? err.message : String(err)})`);
-      }
-    }
-    if (attachedCount > 0) {
-      this.emitAttachments();
-      this.emitContextUsage();
-    } else if (failed.length > 0) {
-      failLoudly('AttachRelativePath', `Could not attach ${failed.join(', ')}`, new Error(failed[0]), {
-        postToWebview: (m) => this.post(m),
-      });
-    }
-  }
-
-
-  private handleAttachImage(name: string, mimeType: string, dataUrl: string): void {
-    if (!dataUrl || !dataUrl.startsWith('data:image/')) return;
-    const id = `img:${name}:${dataUrl.length}:${Date.now()}`;
-    this.attachedImages.push({
-      id,
-      name,
-      mimeType,
-      dataUrl,
-      estimatedTokens: 512,
-    });
-    this.emitAttachments();
-    this.emitContextUsage();
-    const model = this.models.find((m) => m.id === this.selectedModelId);
-    if (model && model.vision === false) {
-      this.post({
-        type: 'info',
-        message: `Attached image ${name}. Note: "${model.id}" may not support vision (VLM).`,
-      });
-    } else {
-      this.post({ type: 'info', message: `Attached image ${name} to context.` });
-    }
-  }
-
-  private async tryAttachUriAsImage(uri: vscode.Uri): Promise<boolean> {
-    const ext = uri.path.split('.').pop()?.toLowerCase() || '';
-    const mimeByExt: Record<string, string> = {
-      png: 'image/png',
-      jpg: 'image/jpeg',
-      jpeg: 'image/jpeg',
-      webp: 'image/webp',
-      gif: 'image/gif',
-      bmp: 'image/bmp',
-    };
-    const mime = mimeByExt[ext];
-    if (!mime) return false;
-    const bytes = await vscode.workspace.fs.readFile(uri);
-    const dataUrl = `data:${mime};base64,${Buffer.from(bytes).toString('base64')}`;
-    const name = uri.path.split('/').pop() || `image.${ext}`;
-    this.handleAttachImage(name, mime, dataUrl);
-    return true;
-  }
-
-  private async handleAttachUris(rawUris: string[]): Promise<void> {
-    let attachedCount = 0;
-    const failed: string[] = [];
-    for (const raw of rawUris) {
-      try {
-        const trimmed = raw.trim();
-        if (!trimmed) continue;
-        let uri: vscode.Uri;
-        if (trimmed.includes('://')) {
-          uri = vscode.Uri.parse(trimmed);
-        } else if (trimmed.startsWith('/') || /^[a-zA-Z]:[\\/]/.test(trimmed)) {
-          uri = vscode.Uri.file(trimmed);
-        } else {
-          uri = resolveWorkspaceUri(trimmed);
-        }
-        if (this.manualFiles.some((f) => f.id === uri.toString())) continue;
-        const info = await readUriAsAttachment(uri);
-        if (info) {
-          this.manualFiles.push(info);
-          attachedCount++;
-        } else {
-          failed.push(`${trimmed} (unreadable or directory)`);
-        }
-      } catch (err) {
-        logWarn('AttachUri', `Failed attaching dropped URI ${raw}`, err);
-        failed.push(`${raw} (${err instanceof Error ? err.message : String(err)})`);
-      }
-    }
-    this.emitAttachments();
-    this.emitContextUsage();
-    if (attachedCount > 0) {
-      this.post({ type: 'info', message: `Attached ${attachedCount} file(s) to context.` });
-    } else if (failed.length > 0) {
-      failLoudly('AttachUri', 'Could not attach dropped file(s)', new Error(failed.join('; ')), {
-        postToWebview: (m) => this.post(m),
-      });
-    }
-  }
-
-  private handleAttachDroppedContent(name: string, content: string): void {
-    if (!content) return;
-    const id = `dropped:${name}:${content.length}`;
-    if (this.manualFiles.some((f) => f.id === id)) return;
-    const clipped = content.slice(0, 20000);
-    this.manualFiles.push({
-      id,
-      filePath: name,
-      languageId: name.split('.').pop() || 'text',
-      content: clipped,
-      estimatedTokens: estimateTextTokens(clipped),
-    });
-    this.emitAttachments();
-    this.emitContextUsage();
-    this.post({ type: 'info', message: `Attached ${name} to context.` });
-  }
-
-  private async handlePickFiles(): Promise<void> {
-    const uris = await vscode.workspace.findFiles(
-      '**/*',
-      '**/{node_modules,.git,dist,__pycache__,.venv}/**',
-      300
-    );
-    if (uris.length === 0) return;
-
-    const items = uris
-      .map((u) => ({
-        label: vscode.workspace.asRelativePath(u, false),
-        uri: u,
-      }))
-      .sort((a, b) => a.label.localeCompare(b.label));
-
-    const picked = await vscode.window.showQuickPick(items, {
-      canPickMany: true,
-      placeHolder: 'Select files to attach to Studio Companion context',
-    });
-    if (!picked || picked.length === 0) return;
-
-    for (const item of picked) {
-      if (this.manualFiles.some((f) => f.id === item.uri.toString())) continue;
-      const info = await readUriAsAttachment(item.uri);
-      if (info) this.manualFiles.push(info);
-    }
-    this.emitAttachments();
-    this.emitContextUsage();
   }
 
   private async insertCodeAtCursor(code: string): Promise<void> {
@@ -1298,14 +970,15 @@ export class SidebarProvider implements vscode.WebviewViewProvider, vscode.Dispo
               );
             }),
         },
-        this.currentMethodology
+        this.currentMethodology,
+        activePersona
       );
 
       const doneMsg = summary.stoppedEarly
         ? `Express paused (${summary.completed}/${summary.total} tasks completed).`
         : `Express complete (${summary.completed}/${summary.total} tasks finished).`;
       this.post({ type: 'agentStatus', status: 'Summarizing completed work...', phase: 'SUMMARY' });
-      const touchedFiles = Array.from(this.pendingChangedFiles.keys());
+      const touchedFiles = this.changedFiles.getKeys();
       const finalSummary = await summarizeExpressCompletion(
         this.client,
         this.selectedModelId,
@@ -1347,6 +1020,38 @@ export class SidebarProvider implements vscode.WebviewViewProvider, vscode.Dispo
     }
   }
 
+
+  private async ensureProjectGuidanceIfNeeded(modelId: string): Promise<void> {
+    if (this.guidancePromptedThisSession || this.currentMode === 'readonly') return;
+    if (!vscode.workspace.workspaceFolders?.length) return;
+    this.guidancePromptedThisSession = true;
+    if (await hasGuidanceOrRuleset()) return;
+
+    const choice = await vscode.window.showInformationMessage(
+      'Studio Companion: No project guidance found. Add custom rules or generate stack best practices?',
+      'Accept Defaults (Best Practices)',
+      'Add Custom Rules',
+      'Skip'
+    );
+
+    if (choice === 'Accept Defaults (Best Practices)') {
+      this.post({ type: 'agentStatus', status: 'Generating project guidance.md...', phase: 'GUIDANCE' });
+      await generateGuidanceFromRuleset(this.client, modelId);
+      this.post({ type: 'agentStatus', status: '', phase: '' });
+      vscode.window.showInformationMessage(
+        'Studio Companion: Created .studio_companion/scratch_pad/guidance.md with stack best practices.'
+      );
+    } else if (choice === 'Add Custom Rules') {
+      const uri = await ensureRulesetFile();
+      if (uri) {
+        const doc = await vscode.workspace.openTextDocument(uri);
+        await vscode.window.showTextDocument(doc, { preview: false });
+        vscode.window.showInformationMessage(
+          'Edit .studio_companion/config/ruleset.md and save — Studio Companion will distill it into guidance.md automatically.'
+        );
+      }
+    }
+  }
 
   private async promptForTargetFolderIfUnspecified(userText: string): Promise<string | null> {
     const folders = vscode.workspace.workspaceFolders;
@@ -1459,11 +1164,11 @@ export class SidebarProvider implements vscode.WebviewViewProvider, vscode.Dispo
 
     const trimmedCmd = text.trim().toLowerCase();
     if (trimmedCmd === '/clear' || trimmedCmd.startsWith('/clear ')) {
-      this.manualFiles = [];
-      this.attachedImages = [];
+      this.stickyPersonaId = null;
+      this.attachments.clearManualAndImages();
       this.resetActiveSessionView();
       await clearSessionScratchFiles();
-      this.emitAttachments();
+      this.attachments.emitAttachments();
       this.emitContextUsage();
       void appendWorkLog({ phase: 'SYSTEM', action: 'Executed /clear (reset chat, attachments, and scratchpad)' });
       this.post({ type: 'info', message: 'Cleared chat history, attached files, and scratchpad context.' });
@@ -1476,24 +1181,55 @@ export class SidebarProvider implements vscode.WebviewViewProvider, vscode.Dispo
       return;
     }
 
+    if (trimmedCmd.startsWith('/theme')) {
+      const arg = text.trim().slice('/theme'.length).trim();
+      const cfg = await writeThemeSelection(normalizeThemeName(arg));
+      this.post({ type: 'themeChanged', theme: cfg.theme, fontFamily: cfg.fontFamily, overrides: cfg.overrides });
+      this.post({ type: 'info', message: `Switched panel theme to "${cfg.theme}".` });
+      return;
+    }
+
+    if (trimmedCmd.startsWith('/persona')) {
+      const arg = text.trim().slice('/persona'.length).trim().replace(/^#/, '');
+      if (!arg || arg.toLowerCase() === 'off' || arg.toLowerCase() === 'none') {
+        this.stickyPersonaId = null;
+        this.post({ type: 'info', message: 'Cleared sticky persona.' });
+        return;
+      }
+      const all = await listPersonas();
+      const match = all.find((x) => x.id.toLowerCase() === arg.toLowerCase());
+      if (!match) {
+        this.post({ type: 'error', message: `Persona "${arg}" not found in .studio_companion/personas/.` });
+        return;
+      }
+      this.stickyPersonaId = match.id;
+      this.post({ type: 'info', message: `Pinned sticky persona: #${match.id} (${match.name}). Use /persona off to clear.` });
+      return;
+    }
+
+    if (trimmedCmd === '/ruleset') {
+      const uri = await ensureRulesetFile();
+      if (uri) {
+        const doc = await vscode.workspace.openTextDocument(uri);
+        await vscode.window.showTextDocument(doc, { preview: false });
+      }
+      return;
+    }
+
+    if (trimmedCmd === '/export') {
+      await this.exportChatMarkdown();
+      return;
+    }
+
+    await this.ensureProjectGuidanceIfNeeded(modelId);
+    const { persona: activePersona, cleanedText: promptWithoutPersona } = await resolvePersonaFromPrompt(text, this.stickyPersonaId);
+    const turnModelId =
+      activePersona?.model && this.models.some((m) => m.id === activePersona.model)
+        ? activePersona.model
+        : modelId;
+    const effectivePrompt = activePersona ? promptWithoutPersona : text;
     this.syncActiveFile();
-    const contextBlocks: string[] = [];
-    if (this.includeActiveFile && this.activeFile) {
-      contextBlocks.push(
-        `Active open file (${this.activeFile.filePath}):\n\`\`\`${this.activeFile.languageId}\n${this.activeFile.content}\n\`\`\``
-      );
-    }
-    for (const file of this.manualFiles) {
-      if (this.includeActiveFile && this.activeFile?.filePath === file.filePath) continue;
-      contextBlocks.push(
-        `Attached file (${file.filePath}):\n\`\`\`${file.languageId}\n${file.content}\n\`\`\``
-      );
-    }
-    if (attachment) {
-      contextBlocks.push(
-        `Selected code (${attachment.filePath}:${attachment.startLine}-${attachment.endLine}):\n\`\`\`${attachment.languageId}\n${attachment.text}\n\`\`\``
-      );
-    }
+    const contextBlocks = this.attachments.buildContextBlocks(attachment);
     const targetFolder = await this.promptForTargetFolderIfUnspecified(text);
     if (targetFolder && targetFolder !== '.') {
       contextBlocks.unshift(`Target Folder Selected by User: ${targetFolder}`);
@@ -1524,14 +1260,15 @@ export class SidebarProvider implements vscode.WebviewViewProvider, vscode.Dispo
             )
           : await runExpressPlanner(
               this.client,
-              modelId,
+              turnModelId,
               this.getActiveContextLength(),
-              text,
+              effectivePrompt,
               attachedContext,
               this.abortController.signal,
               (s, phase) => this.post({ type: 'agentStatus', status: s, phase }),
               this.currentMethodology,
-              discoveryContext
+              discoveryContext,
+              activePersona
             );
 
         this.history = [];
@@ -1616,8 +1353,8 @@ export class SidebarProvider implements vscode.WebviewViewProvider, vscode.Dispo
     }
 
     const combinedContext = [attachedContext, discoveryContext].filter(Boolean).join('\n\n');
-    const userText = combinedContext ? `${text}\n\n${combinedContext}` : text;
-    const turnImages = [...this.attachedImages];
+    const userText = combinedContext ? `${effectivePrompt}\n\n${combinedContext}` : effectivePrompt;
+    const turnImages = [...this.attachments.attachedImages];
     if (turnImages.length > 0) {
       const parts: ChatContentPart[] = [
         { type: 'text', text: userText },
@@ -1627,8 +1364,8 @@ export class SidebarProvider implements vscode.WebviewViewProvider, vscode.Dispo
         })),
       ];
       this.history.push({ role: 'user', content: parts });
-      this.attachedImages = [];
-      this.emitAttachments();
+      this.attachments.attachedImages = [];
+      this.attachments.emitAttachments();
     } else {
       this.history.push({ role: 'user', content: userText });
     }
@@ -1652,12 +1389,17 @@ export class SidebarProvider implements vscode.WebviewViewProvider, vscode.Dispo
       this.history = await runAgentLoop(
         this.client,
         this.diffProvider,
-        modelId,
+        turnModelId,
         mode,
         this.history,
         this.abortController.signal,
         {
-          onStatus: (status) => this.post({ type: 'agentStatus', status, phase: mode.toUpperCase() }),
+          onStatus: (status) =>
+            this.post({
+              type: 'agentStatus',
+              status: activePersona ? `#${activePersona.id} · ${status}` : status,
+              phase: activePersona ? `#${activePersona.id.toUpperCase()}` : mode.toUpperCase(),
+            }),
           onReasoning: (delta) => {
             turnReasoning += delta;
             this.post({ type: 'reasoningToken', delta });
@@ -1750,136 +1492,32 @@ export class SidebarProvider implements vscode.WebviewViewProvider, vscode.Dispo
     }
   }
 
+  private async exportChatMarkdown(): Promise<void> {
+    const root = vscode.workspace.workspaceFolders?.[0]?.uri;
+    if (!root || this.uiMessages.length === 0) {
+      this.post({ type: 'info', message: 'Nothing to export yet.' });
+      return;
+    }
+    const dirUri = vscode.Uri.joinPath(root, '.studio_companion', 'exports');
+    await vscode.workspace.fs.createDirectory(dirUri);
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+    const fileUri = vscode.Uri.joinPath(dirUri, `chat-${stamp}.md`);
+    const lines: string[] = [
+      `# Studio Companion Export (${new Date().toLocaleString()})`,
+      '',
+    ];
+    for (const m of this.uiMessages) {
+      if (m.type === 'user') lines.push(`## User\n\n${m.text}\n`);
+      else if (m.type === 'assistant') lines.push(`## Assistant\n\n${m.text}\n`);
+      else if (m.type === 'info') lines.push(`> _${m.text}_\n`);
+    }
+    await vscode.workspace.fs.writeFile(fileUri, Buffer.from(lines.join('\n'), 'utf8'));
+    const doc = await vscode.workspace.openTextDocument(fileUri);
+    await vscode.window.showTextDocument(doc, { preview: false });
+  }
+
   private post(message: unknown): void {
     this.view?.webview.postMessage(message);
   }
 
-  private getHtml(webview: vscode.Webview): string {
-    const scriptUri = webview.asWebviewUri(vscode.Uri.joinPath(this.extensionUri, 'dist', 'webview.js'));
-    const styleUri = webview.asWebviewUri(vscode.Uri.joinPath(this.extensionUri, 'dist', 'styles.css'));
-    const nonce = getNonce();
-
-    return `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${webview.cspSource}; script-src 'nonce-${nonce}';" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <link href="${styleUri}" rel="stylesheet" />
-  <title>Studio Companion</title>
-</head>
-<body>
-  <div id="dropOverlay" class="drop-overlay hidden">
-    <div class="drop-box">
-      <div class="drop-icon">+</div>
-      <div class="drop-title">Drop files to attach</div>
-      <div class="drop-sub">Files will be added to your prompt context</div>
-    </div>
-  </div>
-
-  <header class="toolbar">
-    <div class="model-row">
-      <span id="statusDot" class="dot unloaded" title="Model status"></span>
-      <select id="modelSelect" title="Select LM Studio model">
-        <option value="">Loading models...</option>
-      </select>
-      <button id="loadBtn" class="btn secondary mini" title="Load or unload model">Load</button>
-      <button id="refreshBtn" class="btn icon" title="Refresh models" aria-label="Refresh models">
-        <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M13.5 2v4h-4l1.5-1.5A4.5 4.5 0 1 0 12.4 9h1.5a6 6 0 1 1-1.9-5.5L13.5 2z"/></svg>
-      </button>
-      <button id="sessionsBtn" class="btn icon" title="Past sessions (.studio_companion/sessions)" aria-label="Past sessions">
-        <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1.5a6.5 6.5 0 1 0 6.5 6.5A6.51 6.51 0 0 0 8 1.5zm0 11.7A5.2 5.2 0 1 1 13.2 8 5.21 5.21 0 0 1 8 13.2zm.65-8.45H7.35v3.9l3.38 2.03.67-1.1-2.75-1.63V4.75z"/></svg>
-      </button>
-      <button id="clearChatBtn" class="btn icon" title="New chat" aria-label="New chat">
-        <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M7 2v5H2v2h5v5h2V9h5V7H9V2H7z"/></svg>
-      </button>
-    </div>
-    <div id="expressProgressBar" class="express-progress-bar hidden">
-      <div class="epb-top">
-        <span id="epbLabel">Task 1/1</span>
-        <span id="epbAttempt" class="epb-attempt">Attempt 1/3</span>
-      </div>
-      <div class="epb-track"><div id="epbFill" class="epb-fill"></div></div>
-    </div>
-  </header>
-
-  <main id="chatLog" class="chat-log">
-    <div class="empty-state">
-      <div class="empty-title">Studio Companion</div>
-      <div class="empty-sub">Ask about your open file, drag &amp; drop files anywhere here, or switch to <strong>Express</strong> for planned autonomous coding.</div>
-    </div>
-  </main>
-
-  <div id="liveStatus" class="live-status hidden">
-    <span class="pulse-dot"></span>
-    <span id="livePhase" class="live-phase">WORKING</span>
-    <span id="liveStatusText" class="live-status-text">Working...</span>
-    <span id="liveTimer" class="live-timer">0.0s</span>
-  </div>
-
-  <div id="changedFilesTray" class="changed-files-tray hidden"></div>
-
-  <footer id="composer" class="composer">
-    <div id="planEditBanner" class="plan-edit-banner hidden">
-      <span>Editing Express Plan — describe what to add or change</span>
-      <button id="cancelPlanEditBtn" class="btn ghost mini">Cancel</button>
-    </div>
-    <div id="atMenu" class="at-menu hidden"></div>
-    <div class="composer-card">
-      <div id="chipsRow" class="chips-row"></div>
-      <textarea id="promptInput" rows="2" placeholder="Ask anything, @file to attach, Shift+drag from Explorer, or /compact..."></textarea>
-      <div class="composer-bottom">
-        <div class="left-actions">
-          <select id="modeSelect" class="mode-select" title="Execution mode">
-            <option value="readonly">Ask</option>
-            <option value="manual" selected>Agent</option>
-            <option value="auto">Auto</option>
-            <option value="express">Express</option>
-          </select>
-          <select id="methodologySelect" class="mode-select methodology-select" title="Development methodology (Standard, TDD, BDD, DDD, HDD)">
-            <option value="standard" selected>Std</option>
-            <option value="tdd">TDD</option>
-            <option value="bdd">BDD</option>
-            <option value="ddd">DDD</option>
-            <option value="hdd">HDD</option>
-          </select>
-          <button id="pickFilesBtn" class="btn ghost mini" title="Add workspace files">+ Files</button>
-          <button id="attachBtn" class="btn ghost mini" title="Attach current selection">+ Sel</button>
-        </div>
-        <div class="right-actions">
-          <button id="contextMeterBtn" class="context-pill" title="Click for token breakdown &amp; compaction">
-            <span class="meter-ring"><span id="meterFill" class="meter-fill"></span></span>
-            <span id="meterLabel">--</span>
-          </button>
-          <button id="micBtn" class="btn icon mic-btn" title="Voice input (record &amp; transcribe)" aria-label="Voice input">
-            <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1a2.5 2.5 0 0 0-2.5 2.5v4a2.5 2.5 0 0 0 5 0v-4A2.5 2.5 0 0 0 8 1zm-4 6.5a.5.5 0 0 0-1 0A5 5 0 0 0 7.5 12.47V14.5H5.5a.5.5 0 0 0 0 1h5a.5.5 0 0 0 0-1H8.5v-2.03A5 5 0 0 0 13 7.5a.5.5 0 0 0-1 0 4 4 0 0 1-8 0z"/></svg>
-          </button>
-          <button id="sendBtn" class="btn primary send-btn" title="Send message">
-            <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M1.5 1.5l13 6.5-13 6.5 2-5.5 6-1-6-1-2-5.5z"/></svg>
-          </button>
-        </div>
-      </div>
-    </div>
-    <div id="contextPopover" class="context-popover hidden">
-      <div id="contextBreakdown" class="context-breakdown"></div>
-      <div class="context-popover-actions">
-        <button id="editContextLimitBtn" class="btn ghost mini" title="Open .studio_companion/config/context_config.json">Edit Limit</button>
-        <button id="compactNowBtn" class="btn secondary mini">Compact Now</button>
-      </div>
-    </div>
-  </footer>
-
-  <script nonce="${nonce}" src="${scriptUri}"></script>
-</body>
-</html>`;
-  }
-}
-
-function getNonce(): string {
-  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-  let out = '';
-  for (let i = 0; i < 32; i++) {
-    out += chars.charAt(Math.floor(Math.random() * chars.length));
-  }
-  return out;
 }

@@ -2,7 +2,7 @@
   "name": "studio-companion",
   "displayName": "Studio Companion",
   "description": "Local LM Studio chat, model manager, and Express coding agent in the VS Code Activity Bar.",
-  "version": "0.10.7",
+  "version": "0.10.10",
   "publisher": "studio-companion",
   "engines": {
     "vscode": "^1.90.0"
@@ -57,6 +57,18 @@
       {
         "command": "studioCompanion.editSystemPrompt",
         "title": "Studio Companion: Edit Project System Prompt"
+      },
+      {
+        "command": "studioCompanion.editRuleset",
+        "title": "Studio Companion: Edit Project Ruleset"
+      },
+      {
+        "command": "studioCompanion.createPersona",
+        "title": "Studio Companion: Create or Open Persona"
+      },
+      {
+        "command": "studioCompanion.editThemeConfig",
+        "title": "Studio Companion: Edit Panel Theme Config"
       }
     ],
     "menus": {
@@ -138,7 +150,8 @@
     "watch": "node esbuild.config.mjs --watch",
     "typecheck": "tsc --noEmit",
     "package": "npm run build && vsce package --allow-missing-repository",
-    "vsix": "npm run typecheck && npm run package"
+    "vsix": "npm run typecheck && npm run package",
+    "test": "node --test src/test/*.test.mjs"
   },
   "devDependencies": {
     "@types/node": "^20.11.0",

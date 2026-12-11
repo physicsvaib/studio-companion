@@ -1,12 +1,10 @@
 # TDD Alignment
 
 ## Assumptions Taken In
-- Using Rust with cargo test
-- Standard tictactoe rules apply
+- Tests are written in JavaScript/TypeScript using Jest (npm test)
+- Target folder is tictactoe/
+- Active editor is context_config.json
 
-## Question: Which feature or edge case should be tested next? Confirm your test framework (e.g., cargo test).
-### Selected Cases / Choices
-- Win condition validation
-- Draw detection
-- Invalid move handling
-- Board state persistence
+## Question: Which specific test case or edge case should we cover next?
+### Additional User Input
+- no i am asking if we are done or not?

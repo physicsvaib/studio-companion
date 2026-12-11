@@ -7,6 +7,8 @@ import { getMethodologyPromptNote } from './methodology';
 import { getWorkspaceSummary } from './context';
 import { DiffContentProvider } from './diffProvider';
 import { appendWorkLog } from './scratchpad';
+import { detectShellFileWrite, estimateResultingFileLines, extractMaxFileLinesLimit, readGuidanceTextSync } from './ruleset';
+import { ActivePersona } from './personas';
 import {
   DiffSummary,
   FileSnapshot,
@@ -64,7 +66,8 @@ function readCustomSystemInstructions(): string {
 
 export function buildSystemPrompt(
   mode: AgentMode,
-  methodology: MethodologyMode = 'standard'
+  methodology: MethodologyMode = 'standard',
+  persona?: ActivePersona | null
 ): ChatMessage {
   const modeNote =
     mode === 'readonly'
@@ -79,11 +82,15 @@ export function buildSystemPrompt(
     role: 'system',
     content: [
       'You are Studio Companion, a local coding agent inside VS Code supporting all programming languages.',
+      persona
+        ? `=== ACTIVE PERSONA (#${persona.id} · ${persona.name}) ===\n${persona.prompt}\nAdopt this persona's role, perspective, priorities, and instructions for this turn while following project guidance and workspace rules.`
+        : '',
       modeNote,
       methNote,
       'Prefer get_symbols + read_file before editing, and prefer replace_lines or edit_file for targeted changes.',
       'Use git tools (git_status, git_diff, git_log, git_create_branch, git_commit) proactively to inspect repo state, branch, and commit clean milestones; only git_push requires human approval.',
       readCustomSystemInstructions(),
+      (() => { const g = readGuidanceTextSync(); return g ? `Project Guidance (.studio_companion/scratch_pad/guidance.md):\n${g}` : ''; })(),
       getToolCatalogPrompt(mode === 'readonly'),
       getWorkspaceSummary(),
     ]
@@ -100,7 +107,8 @@ export async function runAgentLoop(
   history: ChatMessage[],
   signal: AbortSignal,
   callbacks: AgentCallbacks,
-  methodology: MethodologyMode = 'standard'
+  methodology: MethodologyMode = 'standard',
+  persona?: ActivePersona | null
 ): Promise<ChatMessage[]> {
   const maxSteps =
     vscode.workspace.getConfiguration('studioCompanion').get<number>('maxAgentSteps') ?? 12;
@@ -115,7 +123,7 @@ export async function runAgentLoop(
       .map((name) => allowedToolMap.get(name))
       .filter((t): t is NonNullable<typeof t> => Boolean(t)),
   ];
-  const systemPrompt = buildSystemPrompt(mode, methodology);
+  const systemPrompt = buildSystemPrompt(mode, methodology, persona);
   const messages: ChatMessage[] = [systemPrompt, ...history];
   const turnSnapshots: FileSnapshot[] = [];
 
@@ -227,9 +235,15 @@ export async function runAgentLoop(
       let isEscalation = false;
 
       if (tc.function.name === 'run_terminal') {
+        const cmdStr = String(parsedArgs.command || '');
         const wsRoot = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
-        const guard = evaluateTerminalCommand(String(parsedArgs.command || ''), wsRoot);
-        if (guard.tier === 'safe_project') {
+        const guard = evaluateTerminalCommand(cmdStr, wsRoot);
+        const maxLines = extractMaxFileLinesLimit();
+        if (maxLines !== null && detectShellFileWrite(cmdStr)) {
+          needsApproval = true;
+          isEscalation = true;
+          guardrailReason = `Shell file write detected while ${maxLines}-line file limit is active — approval required.`;
+        } else if (guard.tier === 'safe_project') {
           needsApproval = false;
         } else if (guard.tier === 'outside_project_escalate') {
           needsApproval = true;
@@ -243,6 +257,20 @@ export async function runAgentLoop(
         needsApproval = true;
         isEscalation = true;
         guardrailReason = 'Pushing to remote repository always requires human confirmation';
+      } else if (
+        tc.function.name === 'create_file' ||
+        tc.function.name === 'edit_file' ||
+        tc.function.name === 'replace_lines'
+      ) {
+        const maxLines = extractMaxFileLinesLimit();
+        if (maxLines !== null) {
+          const resultingLines = estimateResultingFileLines(tc.function.name, parsedArgs);
+          if (resultingLines !== null && resultingLines > maxLines) {
+            needsApproval = true;
+            isEscalation = true;
+            guardrailReason = `Exceeds ${maxLines}-line file limit (${resultingLines} lines). Strong justification & user approval required.`;
+          }
+        }
       }
 
       let previewDiff: DiffSummary | undefined;

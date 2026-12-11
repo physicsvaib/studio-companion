@@ -8,7 +8,7 @@ body {
   height: 100vh;
   display: flex;
   flex-direction: column;
-  font-family: var(--vscode-font-family);
+  font-family: var(--sc-font, 'JetBrains Mono', 'Fira Code', var(--vscode-font-family), monospace);
   font-size: calc(var(--vscode-font-size, 13px) * 1.05);
   color: var(--vscode-foreground);
   background: var(--vscode-sideBar-background);
@@ -470,7 +470,7 @@ select {
   border: 1px solid var(--vscode-input-border, var(--vscode-panel-border));
   background: var(--vscode-input-background);
   color: var(--vscode-input-foreground);
-  font-family: var(--vscode-font-family);
+  font-family: var(--sc-font, 'JetBrains Mono', 'Fira Code', var(--vscode-font-family), monospace);
   font-size: 0.9em;
 }
 
@@ -720,7 +720,7 @@ textarea {
   border: none;
   background: transparent;
   color: var(--vscode-input-foreground);
-  font-family: var(--vscode-font-family);
+  font-family: var(--sc-font, 'JetBrains Mono', 'Fira Code', var(--vscode-font-family), monospace);
   font-size: 1rem;
   line-height: 1.45;
 }
@@ -1014,4 +1014,336 @@ textarea:focus { outline: none; }
   border-radius: 3px;
   object-fit: cover;
   flex-shrink: 0;
+}
+
+/* === Modern UI Polish === */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(128, 128, 128, 0.28);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(128, 128, 128, 0.45);
+}
+
+@keyframes fadeSlideIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.toolbar {
+  padding: 9px 11px;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.16);
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.12);
+}
+
+.btn, select, .ctx-chip, .quick-pill, .cft-row {
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
+}
+
+.btn.icon {
+  border-radius: 7px;
+  padding: 5px;
+}
+
+select {
+  border-radius: 7px;
+  border: 1px solid rgba(128, 128, 128, 0.25);
+}
+
+.empty-state {
+  margin: auto 8px;
+  padding: 24px 16px;
+  border-radius: 14px;
+  border: 1px solid rgba(128, 128, 128, 0.2);
+  background: linear-gradient(160deg, rgba(14, 112, 192, 0.08), rgba(128, 128, 128, 0.04));
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.14);
+}
+
+.empty-badge {
+  display: inline-block;
+  padding: 2px 9px;
+  margin-bottom: 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  background: rgba(14, 112, 192, 0.2);
+  color: var(--vscode-textLink-foreground, #4ea8de);
+  border: 1px solid rgba(14, 112, 192, 0.35);
+}
+
+.empty-title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.empty-actions {
+  margin-top: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.quick-pill {
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(128, 128, 128, 0.28);
+  background: var(--vscode-editor-background);
+  color: var(--vscode-foreground);
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+
+.quick-pill:hover {
+  border-color: var(--vscode-focusBorder, #0e70c0);
+  background: rgba(14, 112, 192, 0.14);
+  transform: translateY(-1px);
+}
+
+.msg, .tool-card, .think-card, .express-card {
+  animation: fadeSlideIn 0.16s ease-out;
+}
+
+.msg.user {
+  background: rgba(14, 112, 192, 0.13);
+  border: 1px solid rgba(14, 112, 192, 0.28);
+  padding: 9px 13px;
+  border-radius: 13px 13px 4px 13px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.tool-card {
+  border-radius: 10px;
+  border: 1px solid rgba(128, 128, 128, 0.22);
+  padding: 9px 11px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.tool-card.running {
+  box-shadow: 0 0 0 1px var(--vscode-focusBorder), 0 4px 14px rgba(14, 112, 192, 0.16);
+}
+
+.tool-badge {
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-weight: 600;
+}
+
+.code-block, .diff-box {
+  border-radius: 8px;
+  border: 1px solid rgba(128, 128, 128, 0.22);
+}
+
+.changed-files-tray {
+  border-top: 1px solid rgba(14, 112, 192, 0.35);
+  background: var(--vscode-editorWidget-background);
+  padding: 7px 10px;
+}
+
+.cft-row {
+  border-radius: 7px;
+  border: 1px solid rgba(128, 128, 128, 0.2);
+}
+
+.cft-row:hover {
+  border-color: rgba(128, 128, 128, 0.4);
+}
+
+.composer {
+  padding: 8px 10px 11px;
+  border-top: 1px solid rgba(128, 128, 128, 0.16);
+}
+
+.composer-card {
+  border-radius: 14px;
+  border: 1px solid rgba(128, 128, 128, 0.28);
+  padding: 9px 11px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.16);
+}
+
+.composer-card:focus-within {
+  border-color: var(--vscode-focusBorder, #0e70c0);
+  box-shadow: 0 0 0 1px var(--vscode-focusBorder, #0e70c0), 0 6px 20px rgba(14, 112, 192, 0.16);
+}
+
+.ctx-chip {
+  border-radius: 999px;
+  padding: 3px 9px;
+  border: 1px solid rgba(128, 128, 128, 0.25);
+}
+
+.btn.send-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+}
+
+.mic-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+}
+
+
+/* === JetBrains Mono & 6 Panel Themes (default + 5 vibrant presets) === */
+:root {
+  --sc-font: 'JetBrains Mono', 'Fira Code', var(--vscode-editor-font-family), monospace;
+  --sc-bg: var(--vscode-sideBar-background);
+  --sc-fg: var(--vscode-foreground);
+  --sc-muted: var(--vscode-descriptionForeground);
+  --sc-surface: var(--vscode-editorWidget-background);
+  --sc-surface-2: var(--vscode-input-background);
+  --sc-border: var(--vscode-panel-border);
+  --sc-accent: var(--vscode-button-background);
+  --sc-accent-fg: var(--vscode-button-foreground);
+  --sc-accent-2: var(--vscode-focusBorder, #0e70c0);
+  --sc-user-bg: rgba(14, 112, 192, 0.16);
+  --sc-glow: transparent;
+}
+
+body[data-theme="cyberpunk"] {
+  --sc-bg: #0b0e1a;
+  --sc-fg: #eaf2ff;
+  --sc-muted: #93a4c3;
+  --sc-surface: #12172b;
+  --sc-surface-2: #171d36;
+  --sc-border: rgba(0, 245, 212, 0.28);
+  --sc-accent: #ff2a85;
+  --sc-accent-fg: #ffffff;
+  --sc-accent-2: #00f5d4;
+  --sc-user-bg: linear-gradient(135deg, rgba(255, 42, 133, 0.22), rgba(0, 245, 212, 0.14));
+  --sc-glow: 0 0 18px rgba(0, 245, 212, 0.16);
+}
+
+body[data-theme="aurora"] {
+  --sc-bg: #0c141d;
+  --sc-fg: #e8fff6;
+  --sc-muted: #8fb8ac;
+  --sc-surface: #121f2c;
+  --sc-surface-2: #162636;
+  --sc-border: rgba(46, 229, 157, 0.26);
+  --sc-accent: #2ee59d;
+  --sc-accent-fg: #062116;
+  --sc-accent-2: #8b5cf6;
+  --sc-user-bg: linear-gradient(135deg, rgba(46, 229, 157, 0.2), rgba(139, 92, 246, 0.18));
+  --sc-glow: 0 0 18px rgba(46, 229, 157, 0.14);
+}
+
+body[data-theme="sunset"] {
+  --sc-bg: #171018;
+  --sc-fg: #fff1eb;
+  --sc-muted: #cfa49b;
+  --sc-surface: #221623;
+  --sc-surface-2: #2a1b2b;
+  --sc-border: rgba(255, 123, 84, 0.3);
+  --sc-accent: #ff7b54;
+  --sc-accent-fg: #1b0b08;
+  --sc-accent-2: #ff4d8d;
+  --sc-user-bg: linear-gradient(135deg, rgba(255, 123, 84, 0.24), rgba(255, 77, 141, 0.18));
+  --sc-glow: 0 0 18px rgba(255, 123, 84, 0.16);
+}
+
+body[data-theme="oceanic"] {
+  --sc-bg: #081221;
+  --sc-fg: #e6f6ff;
+  --sc-muted: #8ab4d6;
+  --sc-surface: #0e1c33;
+  --sc-surface-2: #122440;
+  --sc-border: rgba(56, 189, 248, 0.28);
+  --sc-accent: #38bdf8;
+  --sc-accent-fg: #041524;
+  --sc-accent-2: #22d3ee;
+  --sc-user-bg: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(34, 211, 238, 0.14));
+  --sc-glow: 0 0 18px rgba(56, 189, 248, 0.16);
+}
+
+body[data-theme="synthwave"] {
+  --sc-bg: #120b20;
+  --sc-fg: #f7ecff;
+  --sc-muted: #b89ad4;
+  --sc-surface: #1b1130;
+  --sc-surface-2: #241740;
+  --sc-border: rgba(192, 132, 252, 0.3);
+  --sc-accent: #c084fc;
+  --sc-accent-fg: #140826;
+  --sc-accent-2: #facc15;
+  --sc-user-bg: linear-gradient(135deg, rgba(192, 132, 252, 0.24), rgba(250, 204, 21, 0.14));
+  --sc-glow: 0 0 18px rgba(192, 132, 252, 0.18);
+}
+
+body[data-theme] {
+  background: var(--sc-bg);
+  color: var(--sc-fg);
+  font-family: var(--sc-font);
+}
+
+body[data-theme] code,
+body[data-theme] pre,
+body[data-theme] textarea,
+body[data-theme] select,
+body[data-theme] button {
+  font-family: var(--sc-font);
+}
+
+body[data-theme]:not([data-theme="default"]) .toolbar,
+body[data-theme]:not([data-theme="default"]) .composer {
+  background: var(--sc-surface);
+  border-color: var(--sc-border);
+}
+
+body[data-theme]:not([data-theme="default"]) .composer-card,
+body[data-theme]:not([data-theme="default"]) .at-menu,
+body[data-theme]:not([data-theme="default"]) .express-card,
+body[data-theme]:not([data-theme="default"]) .changed-files-tray,
+body[data-theme]:not([data-theme="default"]) .context-popover {
+  background: var(--sc-surface-2);
+  border-color: var(--sc-border);
+  box-shadow: var(--sc-glow);
+}
+
+body[data-theme]:not([data-theme="default"]) .composer-card:focus-within {
+  border-color: var(--sc-accent-2);
+}
+
+body[data-theme]:not([data-theme="default"]) .msg.user {
+  background: var(--sc-user-bg);
+  border-color: var(--sc-border);
+}
+
+body[data-theme]:not([data-theme="default"]) .msg.assistant {
+  background: var(--sc-surface);
+  border-color: var(--sc-border);
+}
+
+body[data-theme]:not([data-theme="default"]) .btn.primary,
+body[data-theme]:not([data-theme="default"]) .send-btn {
+  background: var(--sc-accent);
+  color: var(--sc-accent-fg);
+}
+
+body[data-theme]:not([data-theme="default"]) .empty-badge {
+  color: var(--sc-accent-2);
+  border-color: var(--sc-border);
+  background: var(--sc-surface);
+  box-shadow: var(--sc-glow);
+}
+
+body[data-theme]:not([data-theme="default"]) .quick-pill:hover,
+body[data-theme]:not([data-theme="default"]) .at-item.active,
+body[data-theme]:not([data-theme="default"]) .at-item:hover {
+  border-color: var(--sc-accent-2);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+body[data-theme]:not([data-theme="default"]) .at-item-name {
+  color: var(--sc-accent-2);
 }

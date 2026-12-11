@@ -4,6 +4,8 @@ import { getMethodologyLabel, getMethodologyPromptNote } from './methodology';
 import { estimateTextTokens, getWorkspaceSummary } from './context';
 import { DiffContentProvider } from './diffProvider';
 import { runAgentLoop } from './loop';
+import { readGuidanceTextSync } from './ruleset';
+import { ActivePersona } from './personas';
 import {
   HandoffTask,
   appendProblemFaced,
@@ -58,7 +60,8 @@ export async function runExpressPlanner(
   signal: AbortSignal,
   onStatus: (s: string, phase?: string) => void,
   methodology: MethodologyMode = 'standard',
-  discoveryContext = ''
+  discoveryContext = '',
+  persona?: ActivePersona | null
 ): Promise<ExpressPlanOutcome> {
   onStatus('Inspecting workspace & context budget...', 'PLANNING');
 
@@ -86,8 +89,10 @@ export async function runExpressPlanner(
       role: 'system',
       content: [
         'You are the Express Planning Agent for Studio Companion.',
+        persona ? `=== ACTIVE PERSONA (#${persona.id} · ${persona.name}) ===\n${persona.prompt}` : '',
         ctxNote,
         getMethodologyPromptNote(methodology),
+        (() => { const g = readGuidanceTextSync(); return g ? `Project Guidance:\n${g}` : ''; })(),
         'Break the user request into small, modular, single-context-window tasks that a fresh worker agent can execute one at a time.',
         'Be CONCISE: keep "user_outcome" to 1-2 short sentences, and keep each task in "tasks" to one short line naming exact file(s).',
         'Include an "assumptions" array listing ALL assumptions, methodology constraints, and workspace/user inputs being taken in.',
