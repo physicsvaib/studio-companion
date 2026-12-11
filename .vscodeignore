@@ -1,0 +1,11 @@
+.vscode/**
+.studio_companion/**
+src/**
+webview-ui/**
+node_modules/**
+tsconfig.json
+esbuild.config.mjs
+*.ts
+*.py
+*.vsix
+dist/*.map

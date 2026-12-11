@@ -1,0 +1,155 @@
+{
+  "name": "studio-companion",
+  "displayName": "Studio Companion",
+  "description": "Local LM Studio chat, model manager, and Express coding agent in the VS Code Activity Bar.",
+  "version": "0.10.7",
+  "publisher": "studio-companion",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "AI",
+    "Chat",
+    "Programming Languages"
+  ],
+  "activationEvents": [],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "studio-companion",
+          "title": "Studio Companion",
+          "icon": "media/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "studio-companion": [
+        {
+          "type": "webview",
+          "id": "studioCompanion.chatView",
+          "name": "Chat"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "studioCompanion.openChat",
+        "title": "Studio Companion: Open Chat"
+      },
+      {
+        "command": "studioCompanion.attachSelection",
+        "title": "Studio Companion: Send Selection to Chat"
+      },
+      {
+        "command": "studioCompanion.refreshModels",
+        "title": "Studio Companion: Refresh Models"
+      },
+      {
+        "command": "studioCompanion.askWithContext",
+        "title": "Studio Companion: Ask About Code"
+      },
+      {
+        "command": "studioCompanion.openLogs",
+        "title": "Studio Companion: Open Logs"
+      },
+      {
+        "command": "studioCompanion.editSystemPrompt",
+        "title": "Studio Companion: Edit Project System Prompt"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "command": "studioCompanion.attachSelection",
+          "when": "editorHasSelection",
+          "group": "navigation"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Studio Companion",
+      "properties": {
+        "studioCompanion.baseUrl": {
+          "type": "string",
+          "default": "http://localhost:1234",
+          "description": "Base URL of the local LM Studio server."
+        },
+        "studioCompanion.apiToken": {
+          "type": "string",
+          "default": "",
+          "description": "Optional LM Studio API Bearer token (if authentication is enabled)."
+        },
+        "studioCompanion.defaultMode": {
+          "type": "string",
+          "enum": [
+            "manual",
+            "auto",
+            "readonly",
+            "express"
+          ],
+          "default": "manual",
+          "description": "Default agent mode: readonly (Ask), manual (Agent), auto (Auto-Accept), or express (Planner + stateless worker loop)."
+        },
+        "studioCompanion.defaultMethodology": {
+          "type": "string",
+          "enum": [
+            "standard",
+            "tdd",
+            "bdd",
+            "ddd",
+            "hdd"
+          ],
+          "default": "standard",
+          "description": "Default development methodology: standard, tdd, bdd, ddd, or hdd (Human-Driven Development)."
+        },
+        "studioCompanion.autoCompactThreshold": {
+          "type": "number",
+          "default": 0.8,
+          "minimum": 0.5,
+          "maximum": 0.95,
+          "description": "Fraction of max context length at which auto-compaction triggers."
+        },
+        "studioCompanion.maxAgentSteps": {
+          "type": "number",
+          "default": 12,
+          "minimum": 1,
+          "maximum": 30,
+          "description": "Maximum tool-calling iterations per agent turn."
+        },
+        "studioCompanion.temperature": {
+          "type": "number",
+          "default": 0.2,
+          "minimum": 0,
+          "maximum": 2,
+          "description": "Sampling temperature for chat completions."
+        },
+        "studioCompanion.customSystemPrompt": {
+          "type": "string",
+          "default": "",
+          "description": "Global custom instructions appended to Studio Companion's system prompt across all workspaces."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "node esbuild.config.mjs",
+    "watch": "node esbuild.config.mjs --watch",
+    "typecheck": "tsc --noEmit",
+    "package": "npm run build && vsce package --allow-missing-repository",
+    "vsix": "npm run typecheck && npm run package"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "@types/vscode": "^1.90.0",
+    "@vscode/vsce": "^2.26.0",
+    "esbuild": "^0.21.0",
+    "typescript": "^5.4.0"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/studio-companion/studio-companion"
+  }
+}

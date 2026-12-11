@@ -1,0 +1,4 @@
+{
+  "extra_safe_prefixes": [],
+  "notes": "Add project-safe command prefixes (e.g. \"poetry run pytest\", \"make test\") to allow auto-run in Auto/Express mode. Out-of-project paths and destructive commands still require human approval."
+}

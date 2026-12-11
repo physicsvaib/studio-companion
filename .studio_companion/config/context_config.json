@@ -1,0 +1,19 @@
+{
+  "default_context_limit": 32768,
+  "manual_context_limit": 8192,
+  "model_context_limits": {
+    "wukong-4b-qwen3.5-claude-opus-deepseek-slerp-2xmerge-heretic": 40000,
+    "qwen/qwen3.5-9b": null,
+    "google/gemma-4-e4b": null,
+    "text-embedding-nomic-embed-text-v1.5": null
+  },
+  "auto_compact_threshold": 0.75,
+  "lmstudio_load_defaults": {
+    "context_length": null,
+    "eval_batch_size": 512,
+    "max_concurrent_predictions": 1,
+    "unified_kv_cache": false,
+    "gpu_offload": null
+  },
+  "notes": "Edit model_context_limits (e.g. \"model-id\": 8192), manual_context_limit, and lmstudio_load_defaults (eval_batch_size, max_concurrent_predictions, unified_kv_cache, gpu_offload). Falls back to default_context_limit (32768) if undetected."
+}
