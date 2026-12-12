@@ -1,0 +1,62 @@
+import type { SlashItem } from './autocomplete';
+
+export type AgentMode = 'manual' | 'auto' | 'readonly' | 'express' | 'harness';
+
+export interface VsCodeApi {
+  postMessage(msg: unknown): void;
+}
+
+export interface ModelItem {
+  id: string;
+  state: 'loaded' | 'not-loaded';
+  instance_id?: string;
+  active_context_length?: number | null;
+  max_context_length?: number | null;
+}
+
+export interface SelectionAttachment {
+  filePath: string;
+  languageId: string;
+  startLine: number;
+  endLine: number;
+  text: string;
+}
+
+export interface FileChip {
+  id: string;
+  filePath: string;
+  estimatedTokens: number;
+}
+
+export interface ImageChip {
+  id: string;
+  name: string;
+  dataUrl: string;
+  estimatedTokens: number;
+}
+
+export interface ChangedFileEntry {
+  filePath: string;
+  added: number;
+  removed: number;
+  existed: boolean;
+  status: 'pending' | 'kept';
+}
+
+export const SLASH_COMMANDS: SlashItem[] = [
+  { cmd: '/clear', description: 'Reset chat, attachments & scratchpad' },
+  { cmd: '/compact', description: 'Summarize & compact conversation' },
+  { cmd: '/project_read', description: 'Index codebase into .studio_companion/project_pad/' },
+  { cmd: '/persona ', description: 'Pin sticky #persona (or /persona off)' },
+  { cmd: '/theme ', description: 'Switch theme (cyberpunk, aurora, sunset, oceanic, synthwave, default)' },
+  { cmd: '/ruleset', description: 'Open .studio_companion/config/ruleset.md' },
+  { cmd: '/export', description: 'Export chat transcript to Markdown' },
+  { cmd: '/push', description: 'Commit self-made changes & push branch' },
+];
+
+export const DEFAULT_PLACEHOLDER = 'Ask anything, @file to attach, #persona to summon, or /compact...';
+export const STEERING_PLACEHOLDER = 'Type steering guidance & press Enter to redirect mid-run...';
+
+export function formatK(n: number): string {
+  return n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n);
+}

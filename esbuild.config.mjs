@@ -21,6 +21,16 @@ const extensionCtx = await esbuild.context({
   sourcemap: true,
 });
 
+const workerCtx = await esbuild.context({
+  entryPoints: ['src/workers/repoWorker.ts'],
+  bundle: true,
+  outfile: 'dist/repoWorker.js',
+  format: 'cjs',
+  platform: 'node',
+  target: 'node18',
+  sourcemap: true,
+});
+
 const webviewCtx = await esbuild.context({
   entryPoints: ['webview-ui/main.ts'],
   bundle: true,
@@ -32,10 +42,10 @@ const webviewCtx = await esbuild.context({
 });
 
 if (watch) {
-  await Promise.all([extensionCtx.watch(), webviewCtx.watch()]);
+  await Promise.all([extensionCtx.watch(), workerCtx.watch(), webviewCtx.watch()]);
   console.log('Watching Studio Companion...');
 } else {
-  await Promise.all([extensionCtx.rebuild(), webviewCtx.rebuild()]);
-  await Promise.all([extensionCtx.dispose(), webviewCtx.dispose()]);
+  await Promise.all([extensionCtx.rebuild(), workerCtx.rebuild(), webviewCtx.rebuild()]);
+  await Promise.all([extensionCtx.dispose(), workerCtx.dispose(), webviewCtx.dispose()]);
   console.log('Build complete.');
 }

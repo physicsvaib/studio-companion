@@ -36,6 +36,7 @@ export interface ChatSession {
   uiMessages: UiMessageRecord[];
   lastPromptTokens: number | null;
   pendingChanges?: PendingChangeRecord[];
+  scratchPad?: Record<string, string>;
 }
 
 const SESSIONS_REL = ['.studio_companion', 'sessions'];
@@ -67,7 +68,7 @@ export async function saveSession(session: ChatSession): Promise<void> {
   try {
     await vscode.workspace.fs.createDirectory(dir);
     const fileUri = vscode.Uri.joinPath(dir, `${session.id}.json`);
-    const payload = JSON.stringify(session, null, 2) + '\n';
+    const payload = JSON.stringify(session);
     await vscode.workspace.fs.writeFile(fileUri, Buffer.from(payload, 'utf8'));
   } catch (err) {
     logWarn('Sessions', `Failed saving session ${session.id}`, err);
@@ -104,17 +105,31 @@ export async function loadSession(sessionId: string): Promise<ChatSession | null
   }
 }
 
-export async function listSessions(): Promise<ChatSession[]> {
+async function listSessionIdsByMtime(limit = 25): Promise<string[]> {
   const dir = getSessionsDirUri();
   if (!dir) return [];
-
   try {
     const entries = await vscode.workspace.fs.readDirectory(dir);
-    const sessions: ChatSession[] = [];
+    const stats: Array<{ id: string; mtime: number }> = [];
     for (const [name, fileType] of entries) {
-      if (fileType !== vscode.FileType.File) continue;
-      if (!name.startsWith('session_') || !name.endsWith('.json')) continue;
-      const id = name.slice(0, -'.json'.length);
+      if (fileType !== vscode.FileType.File || !name.startsWith('session_') || !name.endsWith('.json')) continue;
+      try {
+        const st = await vscode.workspace.fs.stat(vscode.Uri.joinPath(dir, name));
+        stats.push({ id: name.slice(0, -'.json'.length), mtime: st.mtime });
+      } catch { /* ignore */ }
+    }
+    stats.sort((a, b) => b.mtime - a.mtime);
+    return stats.slice(0, limit).map((x) => x.id);
+  } catch {
+    return [];
+  }
+}
+
+export async function listSessions(): Promise<ChatSession[]> {
+  try {
+    const ids = await listSessionIdsByMtime(25);
+    const sessions: ChatSession[] = [];
+    for (const id of ids) {
       const loaded = await loadSession(id);
       if (loaded) sessions.push(loaded);
     }
@@ -127,8 +142,12 @@ export async function listSessions(): Promise<ChatSession[]> {
 }
 
 export async function loadLatestSession(): Promise<ChatSession | null> {
-  const sessions = await listSessions();
-  return sessions.length > 0 ? sessions[0] : null;
+  const ids = await listSessionIdsByMtime(3);
+  for (const id of ids) {
+    const loaded = await loadSession(id);
+    if (loaded) return loaded;
+  }
+  return null;
 }
 
 export async function deleteSession(sessionId: string): Promise<boolean> {

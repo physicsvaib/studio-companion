@@ -13,7 +13,8 @@ export type ScratchPadFile =
   | 'last_edited.md'
   | 'work_log.md'
   | 'target_folder.md'
-  | 'guidance.md';
+  | 'guidance.md'
+  | 'compaction_summary.md';
 
 export interface HandoffTask {
   index: number;
@@ -130,95 +131,4 @@ export async function getRecentProblemsSlice(maxChars = 1600): Promise<string> {
   return content.length > maxChars ? '...' + content.slice(-maxChars) : content;
 }
 
-export async function appendLastEdited(
-  entries: Array<{ path: string; existed: boolean; added: number; removed: number; source?: string }>
-): Promise<void> {
-  if (entries.length === 0) return;
-  const existing = await readScratchFile('last_edited.md');
-  const header = existing.trim()
-    ? existing.trim() + '\n'
-    : '# Last Edited Files (Session)\n';
-  const ts = new Date().toLocaleTimeString();
-  const lines = entries.map((e) => {
-    const kind = e.existed ? 'MODIFIED' : 'CREATED';
-    const src = e.source ? ` [${e.source}]` : '';
-    return `- [${ts}]${src} **${kind}** \`${e.path}\` (+${e.added} / -${e.removed})`;
-  });
-  await writeScratchFile('last_edited.md', header + lines.join('\n'));
-}
-
-export async function markLastEditedCompleted(): Promise<void> {
-  const existing = await readScratchFile('last_edited.md');
-  if (!existing.trim()) return;
-  if (existing.includes('## Session Completed')) return;
-  await writeScratchFile(
-    'last_edited.md',
-    `${existing.trim()}\n\n## Session Completed (${new Date().toLocaleString()})`
-  );
-}
-
-export async function clearLastEdited(): Promise<void> {
-  try {
-    await vscode.workspace.fs.delete(getScratchFileUri('last_edited.md'), { useTrash: false });
-  } catch {
-    // Ignore if not present
-  }
-}
-
-export async function appendWorkLog(entry: {
-  phase: string;
-  action: string;
-  detail?: string;
-}): Promise<void> {
-  try {
-    const existing = await readScratchFile('work_log.md');
-    const header = existing.trim()
-      ? existing.trim() + '\n'
-      : '# Studio Companion Work Log\n';
-    const ts = new Date().toISOString();
-    const cleanDetail = entry.detail
-      ? '\n  ' + entry.detail.replace(/\r?\n/g, '\n  ').slice(0, 600)
-      : '';
-    const line = `- **[${ts}] [${entry.phase}]** ${entry.action}${cleanDetail}`;
-    await writeScratchFile('work_log.md', header + line);
-  } catch {
-    // Non-fatal if workspace is unavailable
-  }
-}
-
-export async function clearSessionScratchFiles(): Promise<void> {
-  const targets: ScratchPadFile[] = [
-    'goal.md',
-    'user_given_context.md',
-    'handoff.md',
-    'extracted_entities.md',
-    'relations.md',
-    'problem_faced.md',
-    'test_cases.md',
-    'bdd_scenarios.md',
-    'domain_model.md',
-    'last_edited.md',
-    'target_folder.md',
-  ];
-  for (const file of targets) {
-    try {
-      await vscode.workspace.fs.delete(getScratchFileUri(file), { useTrash: false });
-    } catch {
-      // Ignore missing files
-    }
-  }
-}
-
-export async function getSavedTargetFolder(): Promise<string | null> {
-  const raw = (await readScratchFile('target_folder.md')).trim();
-  if (!raw) return null;
-  const m = raw.match(/^Target Folder:\s*(.+)$/m);
-  return m ? m[1].trim() : null;
-}
-
-export async function setSavedTargetFolder(folder: string): Promise<void> {
-  await writeScratchFile(
-    'target_folder.md',
-    `# Target Working Folder\n\nTarget Folder: ${folder}\n`
-  );
-}
+export * from './scratchpadLogs';

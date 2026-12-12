@@ -80,6 +80,9 @@ export function activate(context: vscode.ExtensionContext) {
       const doc = await vscode.workspace.openTextDocument(uri);
       await vscode.window.showTextDocument(doc, { preview: false });
     }),
+    vscode.commands.registerCommand('studioCompanion.inlineEdit', () => {
+      void provider.runInlineEdit();
+    }),
     vscode.commands.registerCommand('studioCompanion.openLogs', () => {
       showLogs();
     }),

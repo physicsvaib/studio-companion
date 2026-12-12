@@ -42,79 +42,32 @@ export async function ensureRulesetFile(initialContent = DEFAULT_RULESET_TEMPLAT
   }
 }
 
+let rulesetCache: { path: string; at: number; text: string } | null = null;
 export function readRulesetTextSync(): string {
   const root = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
   if (!root) return '';
   const filePath = path.join(root, ...RULESET_REL);
+  const now = Date.now();
+  if (guidanceCache && guidanceCache.path === filePath && now - guidanceCache.at < 2000) return guidanceCache.text;
   try {
-    return fs.existsSync(filePath) ? fs.readFileSync(filePath, 'utf8').trim() : '';
-  } catch {
-    return '';
-  }
+    const text = fs.existsSync(filePath) ? fs.readFileSync(filePath, 'utf8').trim() : '';
+    guidanceCache = { path: filePath, at: now, text };
+    return text;
+  } catch { return ''; }
 }
 
+let guidanceCache: { path: string; at: number; text: string } | null = null;
 export function readGuidanceTextSync(): string {
   const root = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
   if (!root) return '';
   const filePath = path.join(root, '.studio_companion', 'scratch_pad', 'guidance.md');
+  const now = Date.now();
+  if (rulesetCache && rulesetCache.path === filePath && now - rulesetCache.at < 2000) return rulesetCache.text;
   try {
-    return fs.existsSync(filePath) ? fs.readFileSync(filePath, 'utf8').trim() : '';
-  } catch {
-    return '';
-  }
-}
-
-export function extractMaxFileLinesLimit(): number | null {
-  const guidance = readGuidanceTextSync();
-  const ruleset = readRulesetTextSync();
-  const combined = `${guidance}\n${ruleset}`;
-  const metaMatch = combined.match(/max_file_lines\s*:\s*(\d+)/i);
-  if (metaMatch) {
-    const n = Number(metaMatch[1]);
-    if (Number.isFinite(n) && n >= 20) return n;
-  }
-  const nlpMatch = combined.match(
-    /(?:no\s+files?\s+(?:should\s+be\s+)?(?:beyond|over|exceed(?:ing)?)|max(?:imum)?\s+file\s+(?:length|lines?)\s*(?:of|:)?)\s*(\d+)\s*lines?/i
-  );
-  if (nlpMatch) {
-    const n = Number(nlpMatch[1]);
-    if (Number.isFinite(n) && n >= 20) return n;
-  }
-  return null;
-}
-
-export function estimateResultingFileLines(toolName: string, args: Record<string, unknown>): number | null {
-  const relPath = String(args.path || '');
-  if (!relPath) return null;
-  if (toolName === 'create_file') {
-    return String(args.content ?? '').split('\n').length;
-  }
-  const root = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
-  if (!root) return null;
-  const fullPath = path.join(root, path.normalize(relPath).replace(/^(\.\.[/\\])+/, ''));
-  let original = '';
-  try {
-    if (fs.existsSync(fullPath)) {
-      original = fs.readFileSync(fullPath, 'utf8');
-    }
-  } catch {
-    return null;
-  }
-  if (toolName === 'edit_file') {
-    const oldText = String(args.oldText ?? '');
-    const newText = String(args.newText ?? '');
-    if (!oldText || !original.includes(oldText)) return null;
-    return original.replace(oldText, newText).split('\n').length;
-  }
-  if (toolName === 'replace_lines') {
-    const lines = original.split('\n');
-    const start = Math.max(1, Number(args.startLine) || 1);
-    const end = Math.min(lines.length, Number(args.endLine) || start);
-    const newLines = String(args.newText ?? '').split('\n');
-    lines.splice(start - 1, end - start + 1, ...newLines);
-    return lines.length;
-  }
-  return null;
+    const text = fs.existsSync(filePath) ? fs.readFileSync(filePath, 'utf8').trim() : '';
+    rulesetCache = { path: filePath, at: now, text };
+    return text;
+  } catch { return ''; }
 }
 
 function detectWorkspaceStackSummary(): string {
@@ -191,6 +144,7 @@ export async function generateGuidanceFromRuleset(
   }
 
   await writeScratchFile('guidance.md', distilled);
+  guidanceCache = null;
   logInfo('Ruleset', 'Generated .studio_companion/scratch_pad/guidance.md');
   return distilled;
 }
@@ -202,11 +156,4 @@ export async function hasGuidanceOrRuleset(): Promise<boolean> {
   return false;
 }
 
-export function detectShellFileWrite(command: string): boolean {
-  const cleaned = command
-    .replace(/2>&1|1>&2|>&2/g, '')
-    .replace(/>>?\s*\/dev\/null/gi, '');
-  if (/(?:^|\s)(?:>>?|tee\s+)/.test(cleaned)) return true;
-  if (/\bcat\s+<</.test(cleaned)) return true;
-  return false;
-}
+export * from './fileLimitGuard';

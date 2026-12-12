@@ -2,7 +2,7 @@
   "name": "studio-companion",
   "displayName": "Studio Companion",
   "description": "Local LM Studio chat, model manager, and Express coding agent in the VS Code Activity Bar.",
-  "version": "0.10.10",
+  "version": "0.11.7",
   "publisher": "studio-companion",
   "engines": {
     "vscode": "^1.90.0"
@@ -69,6 +69,10 @@
       {
         "command": "studioCompanion.editThemeConfig",
         "title": "Studio Companion: Edit Panel Theme Config"
+      },
+      {
+        "command": "studioCompanion.inlineEdit",
+        "title": "Studio Companion: Inline Quick Edit"
       }
     ],
     "menus": {
@@ -127,8 +131,8 @@
           "type": "number",
           "default": 12,
           "minimum": 1,
-          "maximum": 30,
-          "description": "Maximum tool-calling iterations per agent turn."
+          "maximum": 100,
+          "description": "Maximum tool-calling iterations per agent turn (can also be overridden per workspace via .studio_companion/config/context_config.json -> max_agent_steps)."
         },
         "studioCompanion.temperature": {
           "type": "number",
@@ -141,9 +145,22 @@
           "type": "string",
           "default": "",
           "description": "Global custom instructions appended to Studio Companion's system prompt across all workspaces."
+        },
+        "studioCompanion.fastModel": {
+          "type": "string",
+          "default": "",
+          "description": "Optional fast/small LM Studio model ID for background tasks (compaction, /project_read). Overridden by context_config.json -> fast_model."
         }
       }
-    }
+    },
+    "keybindings": [
+      {
+        "command": "studioCompanion.inlineEdit",
+        "key": "ctrl+alt+k",
+        "mac": "cmd+alt+k",
+        "when": "editorTextFocus"
+      }
+    ]
   },
   "scripts": {
     "build": "node esbuild.config.mjs",

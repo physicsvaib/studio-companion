@@ -1,0 +1,82 @@
+import type { AutocompleteController } from './autocomplete';
+import type { ModelItem, VsCodeApi } from './types';
+import type { WebviewUiRefs } from './webviewHandlers';
+
+export function bindWebviewDomEvents(opts: {
+  refs: WebviewUiRefs;
+  statusDot: HTMLSpanElement;
+  contextPopover: HTMLDivElement;
+  vscode: VsCodeApi;
+  ac: AutocompleteController;
+  getModels: () => ModelItem[];
+  onSendPrompt: (fromEnter: boolean) => void;
+  onClearChat: () => void;
+  onSetPlanEditMode: (enabled: boolean) => void;
+  onAutoResize: () => void;
+  onPrefillAndFocus: (text: string) => void;
+}) {
+  const { refs, statusDot, contextPopover, vscode, ac } = opts;
+  const btn = (id: string) => document.getElementById(id) as HTMLButtonElement;
+
+  btn('cancelPlanEditBtn').onclick = () => opts.onSetPlanEditMode(false);
+  btn('refreshBtn').onclick = () => vscode.postMessage({ type: 'refreshModels' });
+  btn('sessionsBtn').onclick = () => vscode.postMessage({ type: 'showSessions' });
+  btn('pickFilesBtn').onclick = () => vscode.postMessage({ type: 'pickFiles' });
+  btn('attachBtn').onclick = () => vscode.postMessage({ type: 'attachSelection' });
+  refs.contextMeterBtn.onclick = () => contextPopover.classList.toggle('hidden');
+  btn('editContextLimitBtn').onclick = () => {
+    contextPopover.classList.add('hidden');
+    vscode.postMessage({ type: 'openContextConfig' });
+  };
+  refs.compactNowBtn.onclick = () => {
+    contextPopover.classList.add('hidden');
+    vscode.postMessage({ type: 'compactNow' });
+  };
+  refs.micBtn.onclick = () => vscode.postMessage({ type: 'toggleMic' });
+  refs.sendBtn.onclick = () => opts.onSendPrompt(false);
+  refs.modeSelect.onchange = () => vscode.postMessage({ type: 'setMode', mode: refs.modeSelect.value });
+  refs.methodologySelect.onchange = () => vscode.postMessage({ type: 'setMethodology', methodology: refs.methodologySelect.value });
+  refs.modelSelect.onchange = () => {
+    const sel = opts.getModels().find((m) => m.id === refs.modelSelect.value);
+    const loaded = sel?.state === 'loaded';
+    statusDot.className = `dot ${loaded ? 'loaded' : 'unloaded'}`;
+    refs.loadBtn.textContent = loaded ? 'Unload' : 'Load';
+    refs.loadBtn.disabled = !sel;
+    vscode.postMessage({ type: 'selectModel', modelId: refs.modelSelect.value });
+  };
+  refs.loadBtn.onclick = () => {
+    const sel = opts.getModels().find((m) => m.id === refs.modelSelect.value);
+    if (sel) {
+      vscode.postMessage({
+        type: sel.state === 'loaded' ? 'unloadModel' : 'loadModel',
+        instanceId: sel.instance_id || sel.id,
+        modelId: sel.id,
+      });
+    }
+  };
+  btn('clearChatBtn').onclick = () => opts.onClearChat();
+  refs.promptInput.addEventListener('input', () => { opts.onAutoResize(); ac.update(); });
+  refs.promptInput.addEventListener('keydown', (e) => {
+    if (ac.handleKeyDown(e)) return;
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); opts.onSendPrompt(true); }
+  });
+  refs.promptInput.addEventListener('paste', (e) => {
+    for (const item of Array.from(e.clipboardData?.items || [])) {
+      if (!item.type.startsWith('image/')) continue;
+      const file = item.getAsFile();
+      if (!file) continue;
+      e.preventDefault();
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result === 'string' && reader.result) {
+          vscode.postMessage({ type: 'attachImage', name: file.name || `pasted-${Date.now()}.png`, mimeType: item.type, dataUrl: reader.result });
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+  });
+  refs.chatLog.addEventListener('click', (e) => {
+    const p = (e.target as HTMLElement | null)?.closest('.quick-pill')?.getAttribute('data-prompt');
+    if (p) opts.onPrefillAndFocus(p);
+  });
+}

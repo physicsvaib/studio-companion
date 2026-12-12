@@ -2,6 +2,12 @@
   box-sizing: border-box;
 }
 
+html, body {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
 body {
   margin: 0;
   padding: 0;
@@ -691,13 +697,21 @@ select {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  max-width: 100%;
+  min-width: 0;
   padding: 3px 8px;
   border-radius: 5px;
-  font-size: 0.88rem;
+  font-size: 0.85rem;
   border: 1px solid var(--vscode-panel-border);
   background: var(--vscode-editor-background);
   color: var(--vscode-foreground);
   cursor: pointer;
+}
+.ctx-chip > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
 }
 
 .ctx-chip.active-on { border-color: var(--vscode-focusBorder); }
@@ -729,15 +743,28 @@ textarea:focus { outline: none; }
 
 .composer-bottom {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 6px;
+  min-width: 0;
 }
 
 .left-actions, .right-actions {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
+  min-width: 0;
+}
+
+.left-actions {
+  flex-wrap: wrap;
+  flex: 1 1 auto;
+}
+
+.right-actions {
+  flex-shrink: 0;
+  margin-left: auto;
 }
 
 .mode-select {
@@ -1347,3 +1374,125 @@ body[data-theme]:not([data-theme="default"]) .at-item:hover {
 body[data-theme]:not([data-theme="default"]) .at-item-name {
   color: var(--sc-accent-2);
 }
+
+/* === Collapsible Tool Cards, Language Picker & Turn Complete Feedback === */
+details.tool-card summary.tool-header-row {
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+details.tool-card summary.tool-header-row::-webkit-details-marker {
+  display: none;
+}
+details.tool-card summary.tool-header-row::before {
+  content: '▸';
+  font-size: 0.8em;
+  margin-right: 6px;
+  color: var(--vscode-descriptionForeground);
+  transition: transform 0.15s ease;
+}
+details.tool-card[open] summary.tool-header-row::before {
+  content: '▾';
+}
+.tool-card-body {
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+details.older-tools-group {
+  border: 1px dashed rgba(128, 128, 128, 0.28);
+  border-radius: 8px;
+  padding: 6px 8px;
+  margin: 4px 0;
+  background: rgba(128, 128, 128, 0.05);
+}
+details.older-tools-group > summary {
+  cursor: pointer;
+  font-size: 0.82em;
+  font-weight: 600;
+  color: var(--vscode-descriptionForeground);
+  user-select: none;
+}
+details.older-tools-group[open] > summary {
+  margin-bottom: 6px;
+}
+
+.lang-picker-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 10px 0 4px;
+  flex-wrap: wrap;
+}
+.lang-picker-label {
+  font-size: 0.82em;
+  color: var(--vscode-descriptionForeground);
+}
+.lang-picker-select {
+  font-size: 0.82em;
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--vscode-dropdown-border, rgba(128, 128, 128, 0.35));
+  background: var(--vscode-dropdown-background);
+  color: var(--vscode-dropdown-foreground);
+}
+
+.turn-complete-card {
+  margin: 8px 0 4px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(128, 128, 128, 0.24);
+  background: rgba(128, 128, 128, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.turn-complete-title {
+  font-size: 0.84em;
+  font-weight: 600;
+  color: var(--vscode-foreground);
+}
+
+.jump-latest-btn {
+  align-self: center;
+  margin: 4px auto;
+  padding: 4px 12px;
+  font-size: 0.78em;
+  font-weight: 600;
+  border-radius: 999px;
+  border: 1px solid var(--vscode-button-background, #0e639c);
+  background: var(--vscode-editor-background);
+  color: var(--vscode-foreground);
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  z-index: 5;
+}
+.jump-latest-btn:hover {
+  background: var(--vscode-button-background, #0e639c);
+  color: var(--vscode-button-foreground, #fff);
+}
+
+/* Responsive narrow-sidebar containment */
+.toolbar, .chat-log, .composer, .composer-card, .model-row {
+  min-width: 0;
+  max-width: 100%;
+}
+#modelSelect {
+  min-width: 0;
+  flex: 1 1 70px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.chat-log {
+  overflow-x: hidden;
+}
+.msg {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.tool-stream-log { margin: 6px 0 4px; padding: 6px 8px; max-height: 180px; overflow-y: auto; background: rgba(0, 0, 0, 0.25); border-radius: 4px; font-size: 11px; white-space: pre-wrap; word-break: break-word; }
+.term-kill-btn { margin-top: 4px; }

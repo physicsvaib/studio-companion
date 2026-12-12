@@ -97,6 +97,7 @@ export function getWebviewHtml(webview: vscode.Webview, extensionUri: vscode.Uri
             <option value="manual" selected>Agent</option>
             <option value="auto">Auto</option>
             <option value="express">Express</option>
+            <option value="harness">Harness</option>
           </select>
           <select id="methodologySelect" class="mode-select methodology-select" title="Development methodology (Standard, TDD, BDD, DDD, HDD)">
             <option value="standard" selected>Std</option>
@@ -104,14 +105,6 @@ export function getWebviewHtml(webview: vscode.Webview, extensionUri: vscode.Uri
             <option value="bdd">BDD</option>
             <option value="ddd">DDD</option>
             <option value="hdd">HDD</option>
-          </select>
-          <select id="themeSelect" class="mode-select theme-select" title="Panel theme (.studio_companion/config/theme_config.json)">
-            <option value="default" selected>Default</option>
-            <option value="cyberpunk">Cyber</option>
-            <option value="aurora">Aurora</option>
-            <option value="sunset">Sunset</option>
-            <option value="oceanic">Ocean</option>
-            <option value="synthwave">Synth</option>
           </select>
           <button id="pickFilesBtn" class="btn ghost mini" title="Add workspace files">+ Files</button>
           <button id="attachBtn" class="btn ghost mini" title="Attach current selection">+ Sel</button>

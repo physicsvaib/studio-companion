@@ -1,4 +1,4 @@
-export type AgentMode = 'manual' | 'auto' | 'readonly' | 'express';
+export type AgentMode = 'manual' | 'auto' | 'readonly' | 'express' | 'harness';
 export type MethodologyMode = 'standard' | 'tdd' | 'bdd' | 'ddd' | 'hdd';
 
 export interface InteractiveDoubt {
@@ -75,4 +75,5 @@ export interface TokenUsage {
   prompt_tokens: number;
   completion_tokens: number;
   total_tokens: number;
+  tokensPerSec?: number;
 }
