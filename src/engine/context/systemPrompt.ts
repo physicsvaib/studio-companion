@@ -105,7 +105,7 @@ export function buildSystemPrompt(
       modeNote,
       getGranularityNote(developmentGranularity),
       getMethodologyPromptNote(methodology),
-      'Prefer get_symbols + read_file before editing, and prefer replace_lines or edit_file for targeted changes. Call list_files at most once per turn; if a target path is absent, create it directly with create_file. Never ask the user to write/create code or list "Next Steps for User" when you have tools.',
+      'If [WORKSPACE GROUNDING] is present, use those pre-loaded files and test runner info directly without re-listing or re-reading them. Start tasks with a brief 2-4 step plan, batch any missing reads together, then create/edit code and verify with tests. Never ask the user to write/create code when you have tools.',
       'All file paths and run_terminal commands start in the open VS Code workspace root. For a project in a subdirectory (e.g. tictactoe/Cargo.toml), pass cwd: "tictactoe" to run_terminal or use "cd tictactoe && ..."—never cd to /home/... or absolute paths.',
       gitAvailable
         ? 'Use git tools (git_status, git_diff, git_log, git_create_branch, git_commit) proactively to inspect repo state, branch, and commit clean milestones; only git_push requires human approval.'

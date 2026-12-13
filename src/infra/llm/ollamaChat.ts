@@ -83,7 +83,8 @@ export async function streamOllamaChat(opts: {
       reader.read().then((r) => { clearTimeout(t); resolve(r); }, (e) => { clearTimeout(t); reject(e); });
     });
 
-  while (true) {
+  let streamDone = false;
+  while (!streamDone) {
     const { done, value } = await readWithWatchdog();
     if (done) break;
     buffer += decoder.decode(value, { stream: true });
@@ -121,6 +122,7 @@ export async function streamOllamaChat(opts: {
             ? Math.round((c / (chunk.eval_duration / 1e9)) * 10) / 10
             : undefined;
           usage = { prompt_tokens: p, completion_tokens: c, total_tokens: p + c, tokensPerSec: tps };
+          streamDone = true; void reader.cancel().catch(() => {}); break;
         }
       } catch (err) {
         if (err instanceof Error && err.message.startsWith('Ollama error:')) throw err;

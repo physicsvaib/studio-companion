@@ -1,4 +1,7 @@
 import { ChildProcess, spawn } from 'child_process';
+import * as fs from 'fs';
+import * as path from 'path';
+import { logInfo, logWarn } from '../core/logging/logger';
 
 const activeProcesses = new Map<string, ChildProcess>();
 let lastTerminalOutput = '';
@@ -31,7 +34,18 @@ export function runStreamingTerminal(
   timeoutMs = 45000
 ): Promise<string> {
   return new Promise((resolve) => {
-    const child = spawn(command, { cwd, shell: true, env: process.env });
+    const env: NodeJS.ProcessEnv = { ...process.env };
+    const extraBins: string[] = [];
+    for (const vName of ['.venv', 'venv']) {
+      const vDir = path.join(cwd, vName);
+      const binDir = path.join(vDir, process.platform === 'win32' ? 'Scripts' : 'bin');
+      if (fs.existsSync(binDir)) { extraBins.push(binDir); env.VIRTUAL_ENV = vDir; break; }
+    }
+    const nmBin = path.join(cwd, 'node_modules', '.bin');
+    if (fs.existsSync(nmBin)) extraBins.push(nmBin);
+    if (extraBins.length > 0) env.PATH = `${extraBins.join(path.delimiter)}${path.delimiter}${env.PATH || ''}`;
+    logInfo('Terminal', `Exec cmd="${command}" cwd="${cwd}" venv=${env.VIRTUAL_ENV || 'none'}`);
+    const child = spawn(command, { cwd, shell: true, env });
     activeProcesses.set(callId, child);
 
     let out = '';
@@ -79,9 +93,9 @@ export function runStreamingTerminal(
       const body = (combined || '(command exited with no output)').slice(0, 12000);
       lastTerminalOutput = `$ ${command}\n${body}`.slice(0, 12000);
 
-      if (killedByTimeout) resolve(`Tool error: Command timed out after ${Math.round(timeoutMs / 1000)}s.\n${body}`);
+      if (killedByTimeout) { logWarn('Terminal', `Timeout cmd="${command}"`); resolve(`Tool error: Command timed out after ${Math.round(timeoutMs / 1000)}s.\n${body}`); }
       else if (signal) resolve(`Tool error: Command terminated (${signal}).\n${body}`);
-      else if (code && code !== 0) resolve(`Tool error: Command failed (exit ${code}): ${command}\n${body}`);
+      else if (code && code !== 0) { logWarn('Terminal', `Exit ${code} cmd="${command}"`); resolve(`Tool error: Command failed (exit ${code}): ${command}\n${body}`); }
       else resolve(body);
     };
 

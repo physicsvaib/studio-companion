@@ -1,5 +1,5 @@
 import { TokenUsage, ToolCall } from './types';
-import { logWarn } from '../../core/logging/logger';
+import { logInfo, logWarn } from '../../core/logging/logger';
 
 export async function readSseChatStream(
   body: ReadableStream<Uint8Array>,
@@ -17,6 +17,7 @@ export async function readSseChatStream(
   let tagCarry = '';
   const startedAt = Date.now();
   let streamedChunks = 0;
+  let firstByteAt = 0;
 
   const emitContentChunk = (chunk: string) => {
     let text = tagCarry + chunk;
@@ -61,13 +62,15 @@ export async function readSseChatStream(
   const timeoutSec = Math.round(idleTimeoutMs / 1000);
   const readWithWatchdog = (): Promise<ReadableStreamReadResult<Uint8Array>> =>
     new Promise((resolve, reject) => {
-      const t = setTimeout(() => { void reader.cancel().catch(() => {}); reject(new Error(`LM Studio stream idle timeout (${timeoutSec}s)`)); }, idleTimeoutMs);
+      const t = setTimeout(() => { logWarn('LLM:SSE', `Idle timeout (${timeoutSec}s) chunks=${streamedChunks} chars=${fullContent.length} firstByte=${firstByteAt ? `${firstByteAt - startedAt}ms` : 'never'}`); void reader.cancel().catch(() => {}); reject(new Error(`LM Studio stream idle timeout (${timeoutSec}s)`)); }, idleTimeoutMs);
       reader.read().then((r) => { clearTimeout(t); resolve(r); }, (e) => { clearTimeout(t); reject(e); });
     });
 
-  while (true) {
+  let streamDone = false;
+  while (!streamDone) {
     const { done, value } = await readWithWatchdog();
-    if (done) break;
+    if (done) { logInfo('LLM:SSE', `Stream EOF chunks=${streamedChunks} chars=${fullContent.length} ms=${Date.now() - startedAt}`); break; }
+    if (!firstByteAt) { firstByteAt = Date.now(); logInfo('LLM:SSE', `First byte in ${firstByteAt - startedAt}ms`); }
     buffer += decoder.decode(value, { stream: true });
     if (buffer.length > 2 * 1024 * 1024) throw new Error('LM Studio SSE buffer exceeded 2MB without newline.');
     const lines = buffer.split('\n');
@@ -77,7 +80,7 @@ export async function readSseChatStream(
       const line = rawLine.trim();
       if (!line || !line.startsWith('data:')) continue;
       const payload = line.slice(5).trim();
-      if (payload === '[DONE]') continue;
+      if (payload === '[DONE]') { logInfo('LLM:SSE', `Received [DONE] chunks=${streamedChunks} chars=${fullContent.length} ms=${Date.now() - startedAt}`); streamDone = true; void reader.cancel().catch(() => {}); break; }
       try {
         const parsed = JSON.parse(payload) as {
           error?: { message?: string } | string;

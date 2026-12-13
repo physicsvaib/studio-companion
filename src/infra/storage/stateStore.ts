@@ -1,5 +1,6 @@
 import { HarnessCheckpoint, readHarnessCheckpoint } from '../../engine/modes/harness/harnessPad';
 import { PipelineCheckpoint, readPipelineCheckpoint } from '../../pipelines/pipelineRunner';
+import { AutoTaskLedger, readAutoLedger } from '../../engine/modes/auto/taskLedger';
 
 export interface StateStore<T> {
   read(): Promise<T | null>;
@@ -17,7 +18,8 @@ export class MemoryStateStore<T> implements StateStore<T> {
 
 export type ActiveCheckpoint =
   | { kind: 'harness'; checkpoint: HarnessCheckpoint }
-  | { kind: 'pipeline'; checkpoint: PipelineCheckpoint };
+  | { kind: 'pipeline'; checkpoint: PipelineCheckpoint }
+  | { kind: 'auto'; checkpoint: AutoTaskLedger };
 
 export class WorkspaceCheckpointStore {
   async getActiveCheckpoint(): Promise<ActiveCheckpoint | null> {
@@ -25,6 +27,8 @@ export class WorkspaceCheckpointStore {
     if (hCp && hCp.stage !== 'done') return { kind: 'harness', checkpoint: hCp };
     const pCp = await readPipelineCheckpoint();
     if (pCp && !pCp.done) return { kind: 'pipeline', checkpoint: pCp };
+    const aCp = await readAutoLedger();
+    if (aCp && aCp.phase !== 'DONE') return { kind: 'auto', checkpoint: aCp };
     return null;
   }
 }

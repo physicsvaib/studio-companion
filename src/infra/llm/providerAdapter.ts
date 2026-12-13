@@ -4,6 +4,7 @@ import { LocalProvider, applyProviderReasoning } from './providerDetect';
 import { completeOllamaOnce, streamOllamaChat } from './ollamaChat';
 import { readSseChatStream } from './sseStreamParser';
 import { requestInlineCompletion } from './fimClient';
+import { logInfo, logWarn } from '../../core/logging/logger';
 
 export interface ProviderCallContext {
   baseUrl: string;
@@ -46,16 +47,27 @@ const openAiCompatibleAdapter: LlmProviderAdapter = {
   id: 'openai-compatible',
   supports: () => true,
   async completeOnce(ctx, model, messages, signal, temperature = 0.1) {
-    const body: Record<string, unknown> = { model, messages, temperature, stream: false };
+    const t0 = Date.now();
+    logInfo('LLM', `completeOnce(stream) start model=${model} msgs=${messages.length}`);
+    const body: Record<string, unknown> = { model, messages, temperature, stream: true };
     const effectiveMsgs = applyProviderReasoning(body, messages, ctx.provider, 'none', 'auto');
-    const res = await ctx.safeFetch(`${ctx.baseUrl}/v1/chat/completions`, { method: 'POST', headers: ctx.headers, body: JSON.stringify({ ...body, messages: effectiveMsgs }), signal }, `Chat completion (${model})`);
-    if (!res.ok) throw new Error(`LLM error (${res.status}): ${await res.text().catch(() => '')}`);
-    const json = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
-    return json.choices?.[0]?.message?.content ?? '';
+    let res = await ctx.safeFetch(`${ctx.baseUrl}/v1/chat/completions`, { method: 'POST', headers: ctx.headers, body: JSON.stringify({ ...body, messages: effectiveMsgs }), signal }, `Chat completion (${model})`);
+    if (!res.ok && res.status === 400 && (body.reasoning_effort !== undefined || body.chat_template_kwargs !== undefined)) {
+      const errTxt = await res.text().catch(() => '');
+      if (/reasoning_effort|chat_template_kwargs|invalid_request_error/i.test(errTxt)) {
+        const cleanBody = { ...body }; delete cleanBody.reasoning_effort; delete cleanBody.chat_template_kwargs;
+        res = await ctx.safeFetch(`${ctx.baseUrl}/v1/chat/completions`, { method: 'POST', headers: ctx.headers, body: JSON.stringify({ ...cleanBody, messages: effectiveMsgs }), signal }, `Chat completion (${model})`);
+      } else { throw new Error(`LLM error (400): ${errTxt}`); }
+    }
+    if (!res.ok || !res.body) throw new Error(`LLM error (${res.status}): ${await res.text().catch(() => '')}`);
+    const streamed = await readSseChatStream(res.body, () => {}, undefined, ctx.streamIdleTimeoutMs);
+    logInfo('LLM', `completeOnce(stream) done model=${model} ms=${Date.now() - t0} chars=${streamed.content.length}`);
+    return streamed.content;
   },
   completeInline: (ctx, model, prefix, suffix, maxTokens, languageId, signal) =>
     requestInlineCompletion({ baseUrl: ctx.baseUrl, headers: ctx.headers, safeFetch: ctx.safeFetch, provider: ctx.provider, model, prefix, suffix, maxTokens, languageId, signal }),
   async streamChat(ctx, opts) {
+    logInfo('LLM', `streamChat start model=${opts.model} msgs=${opts.messages.length} tools=${opts.tools.length} effort=${opts.reasoningEffort ?? 'default'}`);
     const body: Record<string, unknown> = { model: opts.model, messages: opts.messages, temperature: opts.temperature, stream: true, stream_options: { include_usage: true } };
     if (typeof opts.maxTokens === 'number' && opts.maxTokens > 0) body.max_tokens = opts.maxTokens;
     if (opts.tools.length > 0) { body.tools = opts.tools; body.tool_choice = 'auto'; }
@@ -78,7 +90,8 @@ const openAiCompatibleAdapter: LlmProviderAdapter = {
     catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       const emitted = Boolean((err as { _emitted?: boolean })?._emitted);
-      if (!emitted && !opts.signal.aborted && /ECONNRESET|socket hang up|terminated/i.test(msg)) {
+      if (!emitted && !opts.signal.aborted && /ECONNRESET|socket hang up|terminated|fetch failed|stream idle timeout/i.test(msg)) {
+        logWarn('LLM', `Retrying streamChat after zero-token failure: ${msg}`);
         await new Promise((r) => setTimeout(r, 400));
         return await attemptStream(effectiveMsgs.length > 8 ? [effectiveMsgs[0], ...effectiveMsgs.slice(-7)] : effectiveMsgs);
       }

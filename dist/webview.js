@@ -1633,7 +1633,7 @@
     bindNum("settingAutocompleteDebounceMs", "autocompleteDebounceMs", 50, 2e3, true);
     bindNum("settingAutocompleteMaxTokens", "autocompleteMaxTokens", 16, 256, true);
     bindNum("settingAutocompleteContextLines", "autocompleteContextLines", 10, 150, true);
-    bindNum("settingMaxAgentSteps", "maxAgentSteps", 1, 100, true);
+    bindNum("settingMaxAgentSteps", "maxAgentSteps", 1, 200, true);
     bindNum("settingMaxToolRetries", "maxToolRetries", 1, 10, true);
     bindNum("settingTemperature", "temperature", 0, 2, false);
     bindNum("settingAutoCompact", "autoCompactThreshold", 0.3, 0.95, false);

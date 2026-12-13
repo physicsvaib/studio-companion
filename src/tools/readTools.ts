@@ -10,7 +10,8 @@ export async function executeReadTool(
 ): Promise<ToolExecutionResult | null> {
   switch (name) {
     case 'list_files': {
-      const glob = (args.glob as string) || '**/*';
+      const rawGlob = String(args.glob || '**/*').trim();
+      const glob = rawGlob.includes(',') && !rawGlob.startsWith('{') ? `{${rawGlob}}` : rawGlob;
       const limit = Math.min(Number(args.limit) || 100, 300);
       const uris = await vscode.workspace.findFiles(
         glob,
@@ -59,10 +60,14 @@ export async function executeReadTool(
     case 'search_text': {
       const query = String(args.query || '');
       if (!query) return { output: 'Query cannot be empty.' };
-      const glob = (args.glob as string) || '**/*';
+      const rawGlob = String(args.glob || '**/*').trim();
+      const glob = rawGlob.includes(',') && !rawGlob.startsWith('{') ? `{${rawGlob}}` : rawGlob;
       const rootDir = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
+      const isAlternation = query.includes('|');
+      let queryRe: RegExp | null = null;
+      if (isAlternation) { try { queryRe = new RegExp(query, 'i'); } catch { queryRe = null; } }
       const simpleExt = glob === '**/*' ? undefined : glob.match(/^\*\*\/\*(\.[a-zA-Z0-9]+)$/)?.[1];
-      if (rootDir && (glob === '**/*' || simpleExt)) {
+      if (!queryRe && rootDir && (glob === '**/*' || simpleExt)) {
         const workerHits = await runRepoWorkerTask<string[]>('searchText', { rootDir, query, extFilter: simpleExt });
         if (workerHits) return { output: workerHits.length ? workerHits.join('\n') : 'No matches found.' };
       }
@@ -79,11 +84,12 @@ export async function executeReadTool(
         if (stat.size > 512 * 1024) continue;
         const bytes = await vscode.workspace.fs.readFile(uri);
         const text = Buffer.from(bytes).toString('utf8');
-        if (!text.includes(query)) continue;
+        const matched = queryRe ? queryRe.test(text) : text.includes(query);
+        if (!matched) continue;
         const rel = vscode.workspace.asRelativePath(uri, false);
         const lines = text.split('\n');
         lines.forEach((line, i) => {
-          if (hits.length < 50 && line.includes(query)) {
+          if (hits.length < 50 && (queryRe ? queryRe.test(line) : line.includes(query))) {
             hits.push(`${rel}:${i + 1}: ${line.trim()}`);
           }
         });

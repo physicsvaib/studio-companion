@@ -645,11 +645,11 @@ async function ensureRulesetFile(initialContent = DEFAULT_RULESET_TEMPLATE) {
 function readRulesetTextSync() {
   const root = vscode27.workspace.workspaceFolders?.[0]?.uri.fsPath;
   if (!root) return "";
-  const filePath = path16.join(root, ...RULESET_REL);
+  const filePath = path17.join(root, ...RULESET_REL);
   const now = Date.now();
   if (rulesetCache && rulesetCache.path === filePath && now - rulesetCache.at < 2e3) return rulesetCache.text;
   try {
-    const text = fs14.existsSync(filePath) ? fs14.readFileSync(filePath, "utf8").trim() : "";
+    const text = fs15.existsSync(filePath) ? fs15.readFileSync(filePath, "utf8").trim() : "";
     rulesetCache = { path: filePath, at: now, text };
     return text;
   } catch {
@@ -659,11 +659,11 @@ function readRulesetTextSync() {
 function readGuidanceTextSync() {
   const root = vscode27.workspace.workspaceFolders?.[0]?.uri.fsPath;
   if (!root) return "";
-  const filePath = path16.join(root, ".studio_companion", "scratch_pad", "guidance.md");
+  const filePath = path17.join(root, ".studio_companion", "scratch_pad", "guidance.md");
   const now = Date.now();
   if (guidanceCache && guidanceCache.path === filePath && now - guidanceCache.at < 2e3) return guidanceCache.text;
   try {
-    const text = fs14.existsSync(filePath) ? fs14.readFileSync(filePath, "utf8").trim() : "";
+    const text = fs15.existsSync(filePath) ? fs15.readFileSync(filePath, "utf8").trim() : "";
     guidanceCache = { path: filePath, at: now, text };
     return text;
   } catch {
@@ -683,7 +683,7 @@ function detectWorkspaceStackSummary() {
     "pom.xml",
     "build.gradle"
   ];
-  const found = markers.filter((m) => fs14.existsSync(path16.join(root, m)));
+  const found = markers.filter((m) => fs15.existsSync(path17.join(root, m)));
   return found.length > 0 ? `Detected project files: ${found.join(", ")}` : "General workspace";
 }
 async function generateGuidanceFromRuleset(client, modelId, signal) {
@@ -711,10 +711,14 @@ ${rulesetText}` : "No custom user ruleset provided; generate sensible, balanced 
     }
   ];
   let distilled = "";
-  try {
-    distilled = (await client.completeOnce(modelId, messages, signal)).replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
-  } catch (err) {
-    logWarn("Ruleset", "LLM guidance distillation failed; using structured fallback", err);
+  if (rulesetText) {
+    try {
+      const timeoutSig = AbortSignal.timeout(3e4);
+      const sig = signal ? AbortSignal.any([signal, timeoutSig]) : timeoutSig;
+      distilled = (await client.completeOnce(modelId, messages, sig)).replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
+    } catch (err) {
+      logWarn("Ruleset", "LLM guidance distillation failed; using structured fallback", err);
+    }
   }
   if (!distilled) {
     distilled = [
@@ -742,13 +746,13 @@ async function hasGuidanceOrRuleset() {
   if (readRulesetTextSync().trim()) return true;
   return false;
 }
-var vscode27, fs14, path16, RULESET_REL, DEFAULT_RULESET_TEMPLATE, rulesetCache, guidanceCache;
+var vscode27, fs15, path17, RULESET_REL, DEFAULT_RULESET_TEMPLATE, rulesetCache, guidanceCache;
 var init_ruleset = __esm({
   "src/core/config/ruleset.ts"() {
     "use strict";
     vscode27 = __toESM(require("vscode"));
-    fs14 = __toESM(require("fs"));
-    path16 = __toESM(require("path"));
+    fs15 = __toESM(require("fs"));
+    path17 = __toESM(require("path"));
     init_logger();
     init_scratchpad();
     init_fileLimitGuard();
@@ -926,18 +930,18 @@ __export(extension_exports, {
   deactivate: () => deactivate
 });
 module.exports = __toCommonJS(extension_exports);
-var vscode54 = __toESM(require("vscode"));
+var vscode58 = __toESM(require("vscode"));
 
 // src/ui/sidebar/SidebarProvider.ts
-var vscode50 = __toESM(require("vscode"));
+var vscode54 = __toESM(require("vscode"));
 
 // src/infra/llm/client.ts
 var vscode2 = __toESM(require("vscode"));
 
 // src/core/config/contextConfigTypes.ts
 var DEFAULT_CONTEXT_LIMIT = 8192;
-var DEFAULT_MAX_AGENT_STEPS = 12;
-var MAX_AGENT_STEPS_CAP = 100;
+var DEFAULT_MAX_AGENT_STEPS = 40;
+var MAX_AGENT_STEPS_CAP = 200;
 var DEFAULT_MAX_TOOL_RETRIES = 3;
 var DEFAULT_DEVELOPMENT_GRANULARITY = 1;
 var DEFAULT_STREAM_IDLE_TIMEOUT_SECONDS = 180;
@@ -1288,7 +1292,8 @@ async function streamOllamaChat(opts) {
       reject(e);
     });
   });
-  while (true) {
+  let streamDone = false;
+  while (!streamDone) {
     const { done, value } = await readWithWatchdog();
     if (done) break;
     buffer += decoder.decode(value, { stream: true });
@@ -1320,6 +1325,10 @@ async function streamOllamaChat(opts) {
           const c = chunk.eval_count || 0;
           const tps = chunk.eval_duration && chunk.eval_duration > 0 && c > 0 ? Math.round(c / (chunk.eval_duration / 1e9) * 10) / 10 : void 0;
           usage = { prompt_tokens: p, completion_tokens: c, total_tokens: p + c, tokensPerSec: tps };
+          streamDone = true;
+          void reader.cancel().catch(() => {
+          });
+          break;
         }
       } catch (err) {
         if (err instanceof Error && err.message.startsWith("Ollama error:")) throw err;
@@ -1355,6 +1364,7 @@ async function readSseChatStream(body, onToken, onReasoning, idleTimeoutMs = 18e
   let tagCarry = "";
   const startedAt = Date.now();
   let streamedChunks = 0;
+  let firstByteAt = 0;
   const emitContentChunk = (chunk) => {
     let text = tagCarry + chunk;
     tagCarry = "";
@@ -1406,6 +1416,7 @@ async function readSseChatStream(body, onToken, onReasoning, idleTimeoutMs = 18e
   const timeoutSec = Math.round(idleTimeoutMs / 1e3);
   const readWithWatchdog = () => new Promise((resolve5, reject) => {
     const t = setTimeout(() => {
+      logWarn("LLM:SSE", `Idle timeout (${timeoutSec}s) chunks=${streamedChunks} chars=${fullContent.length} firstByte=${firstByteAt ? `${firstByteAt - startedAt}ms` : "never"}`);
       void reader.cancel().catch(() => {
       });
       reject(new Error(`LM Studio stream idle timeout (${timeoutSec}s)`));
@@ -1418,9 +1429,17 @@ async function readSseChatStream(body, onToken, onReasoning, idleTimeoutMs = 18e
       reject(e);
     });
   });
-  while (true) {
+  let streamDone = false;
+  while (!streamDone) {
     const { done, value } = await readWithWatchdog();
-    if (done) break;
+    if (done) {
+      logInfo("LLM:SSE", `Stream EOF chunks=${streamedChunks} chars=${fullContent.length} ms=${Date.now() - startedAt}`);
+      break;
+    }
+    if (!firstByteAt) {
+      firstByteAt = Date.now();
+      logInfo("LLM:SSE", `First byte in ${firstByteAt - startedAt}ms`);
+    }
     buffer += decoder.decode(value, { stream: true });
     if (buffer.length > 2 * 1024 * 1024) throw new Error("LM Studio SSE buffer exceeded 2MB without newline.");
     const lines = buffer.split("\n");
@@ -1429,7 +1448,13 @@ async function readSseChatStream(body, onToken, onReasoning, idleTimeoutMs = 18e
       const line = rawLine.trim();
       if (!line || !line.startsWith("data:")) continue;
       const payload = line.slice(5).trim();
-      if (payload === "[DONE]") continue;
+      if (payload === "[DONE]") {
+        logInfo("LLM:SSE", `Received [DONE] chunks=${streamedChunks} chars=${fullContent.length} ms=${Date.now() - startedAt}`);
+        streamDone = true;
+        void reader.cancel().catch(() => {
+        });
+        break;
+      }
       try {
         const parsed = JSON.parse(payload);
         if (parsed.error) {
@@ -1551,6 +1576,7 @@ ${p.prefix}<CURSOR>${p.suffix}`
 }
 
 // src/infra/llm/providerAdapter.ts
+init_logger();
 var ollamaAdapter = {
   id: "ollama",
   supports: (ctx) => ctx.provider === "ollama" && ctx.ollamaUseNativeChat,
@@ -1578,15 +1604,31 @@ var openAiCompatibleAdapter = {
   id: "openai-compatible",
   supports: () => true,
   async completeOnce(ctx, model, messages, signal, temperature = 0.1) {
-    const body = { model, messages, temperature, stream: false };
+    const t0 = Date.now();
+    logInfo("LLM", `completeOnce(stream) start model=${model} msgs=${messages.length}`);
+    const body = { model, messages, temperature, stream: true };
     const effectiveMsgs = applyProviderReasoning(body, messages, ctx.provider, "none", "auto");
-    const res = await ctx.safeFetch(`${ctx.baseUrl}/v1/chat/completions`, { method: "POST", headers: ctx.headers, body: JSON.stringify({ ...body, messages: effectiveMsgs }), signal }, `Chat completion (${model})`);
-    if (!res.ok) throw new Error(`LLM error (${res.status}): ${await res.text().catch(() => "")}`);
-    const json = await res.json();
-    return json.choices?.[0]?.message?.content ?? "";
+    let res = await ctx.safeFetch(`${ctx.baseUrl}/v1/chat/completions`, { method: "POST", headers: ctx.headers, body: JSON.stringify({ ...body, messages: effectiveMsgs }), signal }, `Chat completion (${model})`);
+    if (!res.ok && res.status === 400 && (body.reasoning_effort !== void 0 || body.chat_template_kwargs !== void 0)) {
+      const errTxt = await res.text().catch(() => "");
+      if (/reasoning_effort|chat_template_kwargs|invalid_request_error/i.test(errTxt)) {
+        const cleanBody = { ...body };
+        delete cleanBody.reasoning_effort;
+        delete cleanBody.chat_template_kwargs;
+        res = await ctx.safeFetch(`${ctx.baseUrl}/v1/chat/completions`, { method: "POST", headers: ctx.headers, body: JSON.stringify({ ...cleanBody, messages: effectiveMsgs }), signal }, `Chat completion (${model})`);
+      } else {
+        throw new Error(`LLM error (400): ${errTxt}`);
+      }
+    }
+    if (!res.ok || !res.body) throw new Error(`LLM error (${res.status}): ${await res.text().catch(() => "")}`);
+    const streamed = await readSseChatStream(res.body, () => {
+    }, void 0, ctx.streamIdleTimeoutMs);
+    logInfo("LLM", `completeOnce(stream) done model=${model} ms=${Date.now() - t0} chars=${streamed.content.length}`);
+    return streamed.content;
   },
   completeInline: (ctx, model, prefix, suffix, maxTokens, languageId, signal) => requestInlineCompletion({ baseUrl: ctx.baseUrl, headers: ctx.headers, safeFetch: ctx.safeFetch, provider: ctx.provider, model, prefix, suffix, maxTokens, languageId, signal }),
   async streamChat(ctx, opts) {
+    logInfo("LLM", `streamChat start model=${opts.model} msgs=${opts.messages.length} tools=${opts.tools.length} effort=${opts.reasoningEffort ?? "default"}`);
     const body = { model: opts.model, messages: opts.messages, temperature: opts.temperature, stream: true, stream_options: { include_usage: true } };
     if (typeof opts.maxTokens === "number" && opts.maxTokens > 0) body.max_tokens = opts.maxTokens;
     if (opts.tools.length > 0) {
@@ -1625,7 +1667,8 @@ var openAiCompatibleAdapter = {
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       const emitted = Boolean(err?._emitted);
-      if (!emitted && !opts.signal.aborted && /ECONNRESET|socket hang up|terminated/i.test(msg)) {
+      if (!emitted && !opts.signal.aborted && /ECONNRESET|socket hang up|terminated|fetch failed|stream idle timeout/i.test(msg)) {
+        logWarn("LLM", `Retrying streamChat after zero-token failure: ${msg}`);
         await new Promise((r) => setTimeout(r, 400));
         return await attemptStream(effectiveMsgs.length > 8 ? [effectiveMsgs[0], ...effectiveMsgs.slice(-7)] : effectiveMsgs);
       }
@@ -3036,7 +3079,8 @@ async function runRepoWorkerTask(type, payload, timeoutMs = 2e4) {
 async function executeReadTool(name, args) {
   switch (name) {
     case "list_files": {
-      const glob = args.glob || "**/*";
+      const rawGlob = String(args.glob || "**/*").trim();
+      const glob = rawGlob.includes(",") && !rawGlob.startsWith("{") ? `{${rawGlob}}` : rawGlob;
       const limit = Math.min(Number(args.limit) || 100, 300);
       const uris = await vscode17.workspace.findFiles(
         glob,
@@ -3082,10 +3126,20 @@ async function executeReadTool(name, args) {
     case "search_text": {
       const query = String(args.query || "");
       if (!query) return { output: "Query cannot be empty." };
-      const glob = args.glob || "**/*";
+      const rawGlob = String(args.glob || "**/*").trim();
+      const glob = rawGlob.includes(",") && !rawGlob.startsWith("{") ? `{${rawGlob}}` : rawGlob;
       const rootDir = vscode17.workspace.workspaceFolders?.[0]?.uri.fsPath;
+      const isAlternation = query.includes("|");
+      let queryRe = null;
+      if (isAlternation) {
+        try {
+          queryRe = new RegExp(query, "i");
+        } catch {
+          queryRe = null;
+        }
+      }
       const simpleExt = glob === "**/*" ? void 0 : glob.match(/^\*\*\/\*(\.[a-zA-Z0-9]+)$/)?.[1];
-      if (rootDir && (glob === "**/*" || simpleExt)) {
+      if (!queryRe && rootDir && (glob === "**/*" || simpleExt)) {
         const workerHits = await runRepoWorkerTask("searchText", { rootDir, query, extFilter: simpleExt });
         if (workerHits) return { output: workerHits.length ? workerHits.join("\n") : "No matches found." };
       }
@@ -3102,11 +3156,12 @@ async function executeReadTool(name, args) {
         if (stat.size > 512 * 1024) continue;
         const bytes = await vscode17.workspace.fs.readFile(uri);
         const text = Buffer.from(bytes).toString("utf8");
-        if (!text.includes(query)) continue;
+        const matched = queryRe ? queryRe.test(text) : text.includes(query);
+        if (!matched) continue;
         const rel = vscode17.workspace.asRelativePath(uri, false);
         const lines = text.split("\n");
         lines.forEach((line, i) => {
-          if (hits.length < 50 && line.includes(query)) {
+          if (hits.length < 50 && (queryRe ? queryRe.test(line) : line.includes(query))) {
             hits.push(`${rel}:${i + 1}: ${line.trim()}`);
           }
         });
@@ -3629,6 +3684,9 @@ function resolveTerminalCommandAndCwd(workspaceRoot, rawCwd, rawCommand) {
 
 // src/tools/terminalExec.ts
 var import_child_process5 = require("child_process");
+var fs8 = __toESM(require("fs"));
+var path9 = __toESM(require("path"));
+init_logger();
 var activeProcesses = /* @__PURE__ */ new Map();
 var lastTerminalOutput = "";
 function getLastTerminalOutput() {
@@ -3654,7 +3712,22 @@ function killTerminalProcess(callId) {
 }
 function runStreamingTerminal(callId, command, cwd, onChunk, timeoutMs = 45e3) {
   return new Promise((resolve5) => {
-    const child = (0, import_child_process5.spawn)(command, { cwd, shell: true, env: process.env });
+    const env2 = { ...process.env };
+    const extraBins = [];
+    for (const vName of [".venv", "venv"]) {
+      const vDir = path9.join(cwd, vName);
+      const binDir = path9.join(vDir, process.platform === "win32" ? "Scripts" : "bin");
+      if (fs8.existsSync(binDir)) {
+        extraBins.push(binDir);
+        env2.VIRTUAL_ENV = vDir;
+        break;
+      }
+    }
+    const nmBin = path9.join(cwd, "node_modules", ".bin");
+    if (fs8.existsSync(nmBin)) extraBins.push(nmBin);
+    if (extraBins.length > 0) env2.PATH = `${extraBins.join(path9.delimiter)}${path9.delimiter}${env2.PATH || ""}`;
+    logInfo("Terminal", `Exec cmd="${command}" cwd="${cwd}" venv=${env2.VIRTUAL_ENV || "none"}`);
+    const child = (0, import_child_process5.spawn)(command, { cwd, shell: true, env: env2 });
     activeProcesses.set(callId, child);
     let out = "";
     let err = "";
@@ -3698,13 +3771,17 @@ function runStreamingTerminal(callId, command, cwd, onChunk, timeoutMs = 45e3) {
       const body = (combined || "(command exited with no output)").slice(0, 12e3);
       lastTerminalOutput = `$ ${command}
 ${body}`.slice(0, 12e3);
-      if (killedByTimeout) resolve5(`Tool error: Command timed out after ${Math.round(timeoutMs / 1e3)}s.
+      if (killedByTimeout) {
+        logWarn("Terminal", `Timeout cmd="${command}"`);
+        resolve5(`Tool error: Command timed out after ${Math.round(timeoutMs / 1e3)}s.
 ${body}`);
-      else if (signal) resolve5(`Tool error: Command terminated (${signal}).
+      } else if (signal) resolve5(`Tool error: Command terminated (${signal}).
 ${body}`);
-      else if (code && code !== 0) resolve5(`Tool error: Command failed (exit ${code}): ${command}
+      else if (code && code !== 0) {
+        logWarn("Terminal", `Exit ${code} cmd="${command}"`);
+        resolve5(`Tool error: Command failed (exit ${code}): ${command}
 ${body}`);
-      else resolve5(body);
+      } else resolve5(body);
     };
     child.on("error", (e) => {
       err += e.message;
@@ -3715,27 +3792,28 @@ ${body}`);
 }
 
 // src/tools/testTools.ts
-var fs8 = __toESM(require("fs"));
-var path9 = __toESM(require("path"));
+var fs9 = __toESM(require("fs"));
+var path10 = __toESM(require("path"));
 function detectRunnerInDir(cwd) {
-  if (fs8.existsSync(path9.join(cwd, "Cargo.toml"))) {
+  if (fs9.existsSync(path10.join(cwd, "Cargo.toml"))) {
     return { stack: "rust", runner: "cargo test", testCommand: "cargo test", checkCommand: "cargo check --message-format=short", cwd };
   }
-  const pkgPath = path9.join(cwd, "package.json");
-  if (fs8.existsSync(pkgPath)) {
+  const pkgPath = path10.join(cwd, "package.json");
+  if (fs9.existsSync(pkgPath)) {
     try {
-      const pkg = JSON.parse(fs8.readFileSync(pkgPath, "utf8"));
-      const hasTsc = fs8.existsSync(path9.join(cwd, "tsconfig.json")) || Boolean(pkg.devDependencies?.typescript);
+      const pkg = JSON.parse(fs9.readFileSync(pkgPath, "utf8"));
+      const hasTsc = fs9.existsSync(path10.join(cwd, "tsconfig.json")) || Boolean(pkg.devDependencies?.typescript);
       const testCmd = pkg.scripts?.test ? "npm test" : null;
       return { stack: "node", runner: testCmd || "node --test", testCommand: testCmd, checkCommand: hasTsc ? "npx tsc --noEmit" : null, cwd };
     } catch {
       return { stack: "node", runner: "npm test", testCommand: "npm test", checkCommand: null, cwd };
     }
   }
-  if (fs8.existsSync(path9.join(cwd, "pyproject.toml")) || fs8.existsSync(path9.join(cwd, "pytest.ini"))) {
-    return { stack: "python", runner: "pytest", testCommand: "pytest -q", checkCommand: "python3 -m compileall -q .", cwd };
+  if (fs9.existsSync(path10.join(cwd, "pyproject.toml")) || fs9.existsSync(path10.join(cwd, "pytest.ini")) || fs9.existsSync(path10.join(cwd, "uv.lock"))) {
+    const useUv = fs9.existsSync(path10.join(cwd, "uv.lock"));
+    return { stack: "python", runner: useUv ? "uv run pytest" : "pytest", testCommand: useUv ? "uv run pytest -q" : "pytest -q", checkCommand: "python3 -m compileall -q .", cwd };
   }
-  if (fs8.existsSync(path9.join(cwd, "go.mod"))) {
+  if (fs9.existsSync(path10.join(cwd, "go.mod"))) {
     return { stack: "go", runner: "go test", testCommand: "go test ./...", checkCommand: "go vet ./...", cwd };
   }
   return { stack: "unknown", runner: "none", testCommand: null, checkCommand: null, cwd };
@@ -3812,8 +3890,8 @@ ${errLines.slice(0, 10).join("\n")}` : ""}`;
 
 // src/core/permissions/terminalGuardrails.ts
 var vscode18 = __toESM(require("vscode"));
-var fs9 = __toESM(require("fs"));
-var path10 = __toESM(require("path"));
+var fs10 = __toESM(require("fs"));
+var path11 = __toESM(require("path"));
 var SAFE_PROJECT_PREFIXES = [
   "npm test",
   "npm run ",
@@ -3862,12 +3940,12 @@ var OUTSIDE_OR_DANGEROUS_PATTERNS = [
 ];
 function readProjectSafePrefixes(workspaceRoot) {
   if (!workspaceRoot) return [];
-  const cfgPath = path10.join(workspaceRoot, ".studio_companion", "config", "terminal_config.json");
-  const legacyPath = path10.join(workspaceRoot, ".studio_companion", "terminal_config.json");
-  const targetPath = fs9.existsSync(cfgPath) ? cfgPath : legacyPath;
+  const cfgPath = path11.join(workspaceRoot, ".studio_companion", "config", "terminal_config.json");
+  const legacyPath = path11.join(workspaceRoot, ".studio_companion", "terminal_config.json");
+  const targetPath = fs10.existsSync(cfgPath) ? cfgPath : legacyPath;
   try {
-    if (!fs9.existsSync(targetPath)) return [];
-    const raw = JSON.parse(fs9.readFileSync(targetPath, "utf8"));
+    if (!fs10.existsSync(targetPath)) return [];
+    const raw = JSON.parse(fs10.readFileSync(targetPath, "utf8"));
     if (!Array.isArray(raw.extra_safe_prefixes)) return [];
     return raw.extra_safe_prefixes.map((s) => String(s).trim().toLowerCase()).filter((s) => s.length > 0 && !/[;&|`$<>\n]/.test(s));
   } catch {
@@ -3889,8 +3967,8 @@ function evaluateTerminalCommand(command, workspaceRoot) {
     const candidate = rawMatch.trim();
     if (candidate === "/dev/null") continue;
     if (workspaceRoot) {
-      const normalizedRoot = path10.resolve(workspaceRoot);
-      const normalizedCand = path10.resolve(candidate);
+      const normalizedRoot = path11.resolve(workspaceRoot);
+      const normalizedCand = path11.resolve(candidate);
       if (!normalizedCand.startsWith(normalizedRoot)) {
         return {
           tier: "outside_project_escalate",
@@ -3909,17 +3987,17 @@ function evaluateTerminalCommand(command, workspaceRoot) {
 function ensureTerminalConfig() {
   const root = vscode18.workspace.workspaceFolders?.[0]?.uri.fsPath;
   if (!root) return;
-  const legacyPath = path10.join(root, ".studio_companion", "terminal_config.json");
-  const dir = path10.join(root, ".studio_companion", "config");
-  const cfgPath = path10.join(dir, "terminal_config.json");
+  const legacyPath = path11.join(root, ".studio_companion", "terminal_config.json");
+  const dir = path11.join(root, ".studio_companion", "config");
+  const cfgPath = path11.join(dir, "terminal_config.json");
   try {
-    if (!fs9.existsSync(dir)) fs9.mkdirSync(dir, { recursive: true });
-    if (!fs9.existsSync(cfgPath)) {
-      if (fs9.existsSync(legacyPath)) {
-        fs9.renameSync(legacyPath, cfgPath);
+    if (!fs10.existsSync(dir)) fs10.mkdirSync(dir, { recursive: true });
+    if (!fs10.existsSync(cfgPath)) {
+      if (fs10.existsSync(legacyPath)) {
+        fs10.renameSync(legacyPath, cfgPath);
         return;
       }
-      fs9.writeFileSync(
+      fs10.writeFileSync(
         cfgPath,
         JSON.stringify(
           {
@@ -4590,7 +4668,7 @@ init_context();
 var vscode29 = __toESM(require("vscode"));
 
 // src/tools/toolStepExecutor.ts
-var path13 = __toESM(require("path"));
+var path14 = __toESM(require("path"));
 
 // src/personas/personaPolicy.ts
 function matchesGlobPattern(relPath, pattern) {
@@ -4642,19 +4720,19 @@ function checkPersonaToolPolicy(personaId, policy, toolName, args) {
 
 // src/core/permissions/decisionEngine.ts
 var vscode24 = __toESM(require("vscode"));
-var fs11 = __toESM(require("fs"));
-var path12 = __toESM(require("path"));
+var fs12 = __toESM(require("fs"));
+var path13 = __toESM(require("path"));
 
 // src/core/permissions/permissions.ts
 var vscode23 = __toESM(require("vscode"));
 init_workspaceRoot();
-var fs10 = __toESM(require("fs"));
-var path11 = __toESM(require("path"));
+var fs11 = __toESM(require("fs"));
+var path12 = __toESM(require("path"));
 var cachedPrefixes = null;
 var cachedAt = 0;
 function getPermissionsPath() {
   const root = getActiveWorkspaceRootPath();
-  return root ? path11.join(root, ".studio_companion", "config", "permissions.json") : null;
+  return root ? path12.join(root, ".studio_companion", "config", "permissions.json") : null;
 }
 function extractCommandPrefix(command) {
   const cleaned = String(command || "").trim().replace(/\s+/g, " ");
@@ -4671,9 +4749,9 @@ function readAllowedSync() {
   const fromSettings = (vscode23.workspace.getConfiguration("studioCompanion").get("allowedTerminalCommands") || []).map((s) => String(s).trim()).filter(Boolean);
   const p = getPermissionsPath();
   let fromFile = [];
-  if (p && fs10.existsSync(p)) {
+  if (p && fs11.existsSync(p)) {
     try {
-      const parsed = JSON.parse(fs10.readFileSync(p, "utf8"));
+      const parsed = JSON.parse(fs11.readFileSync(p, "utf8"));
       if (Array.isArray(parsed.allowedCommands)) {
         fromFile = parsed.allowedCommands.map((s) => String(s).trim()).filter(Boolean);
       }
@@ -4700,8 +4778,8 @@ async function allowCommandPrefix(command) {
   cachedPrefixes = next;
   cachedAt = Date.now();
   try {
-    fs10.mkdirSync(path11.dirname(p), { recursive: true });
-    await fs10.promises.writeFile(p, JSON.stringify({ allowedCommands: next }, null, 2) + "\n", "utf8");
+    fs11.mkdirSync(path12.dirname(p), { recursive: true });
+    await fs11.promises.writeFile(p, JSON.stringify({ allowedCommands: next }, null, 2) + "\n", "utf8");
   } catch {
   }
   return prefix;
@@ -4710,10 +4788,10 @@ async function allowCommandPrefix(command) {
 // src/core/permissions/decisionEngine.ts
 function readPolicyRuleOutcome(root, keys) {
   if (!root) return null;
-  const full = path12.join(root, ".studio_companion", "config", "permissions.json");
+  const full = path13.join(root, ".studio_companion", "config", "permissions.json");
   try {
-    if (!fs11.existsSync(full)) return null;
-    const parsed = JSON.parse(fs11.readFileSync(full, "utf8"));
+    if (!fs12.existsSync(full)) return null;
+    const parsed = JSON.parse(fs12.readFileSync(full, "utf8"));
     const match = (list) => Array.isArray(list) && keys.some((k) => list.includes(k));
     if (match(parsed.deny)) return "deny";
     if (match(parsed.escalate)) return "escalate";
@@ -4809,12 +4887,17 @@ function composeToolMiddleware(middlewares) {
 // src/tools/toolStepExecutor.ts
 function trimOlderToolOutputs(messages, keepLatest = 2, maxChars = 400, latestMaxChars = 4500) {
   const toolIndices = [];
-  for (let i = 0; i < messages.length; i++) if (messages[i].role === "tool") toolIndices.push(i);
+  const readIndices = [];
+  for (let i = 0; i < messages.length; i++) {
+    if (messages[i].role !== "tool") continue;
+    toolIndices.push(i);
+    if (messages[i].name === "read_file") readIndices.push(i);
+  }
   if (toolIndices.length <= keepLatest) return messages;
-  const keepSet = new Set(toolIndices.slice(-keepLatest));
+  const keepSet = /* @__PURE__ */ new Set([...toolIndices.slice(-keepLatest), ...readIndices.slice(-4)]);
   return messages.map((m, idx) => {
     if (m.role !== "tool" || typeof m.content !== "string") return m;
-    const cap = keepSet.has(idx) ? latestMaxChars : maxChars;
+    const cap = keepSet.has(idx) ? latestMaxChars : m.name === "read_file" ? Math.max(maxChars, 1800) : maxChars;
     return m.content.length <= cap ? m : { ...m, content: `${m.content.slice(0, cap)}
 ...[trimmed tool output]` };
   });
@@ -4847,10 +4930,10 @@ function isOutsideProjectPath(rawPath, workspaceRoot) {
   const p = rawPath.trim();
   if (!p) return false;
   if (p.startsWith("~/") || /(^|[\\/])\.\.([\\/]|$)/.test(p)) return true;
-  if (path13.isAbsolute(p)) {
+  if (path14.isAbsolute(p)) {
     if (!workspaceRoot) return true;
-    const rel = path13.relative(path13.resolve(workspaceRoot), path13.resolve(p));
-    return rel.startsWith("..") || path13.isAbsolute(rel);
+    const rel = path14.relative(path14.resolve(workspaceRoot), path14.resolve(p));
+    return rel.startsWith("..") || path14.isAbsolute(rel);
   }
   return false;
 }
@@ -5021,22 +5104,96 @@ function recordExploreCall(name, args, output, state, loadedToolNames) {
   }
 }
 
+// src/engine/loop/exploreGuard.ts
+init_logger();
+var READ_ONLY_EXPLORE_TOOLS = /* @__PURE__ */ new Set([
+  "list_files",
+  "read_file",
+  "search_text",
+  "get_symbols",
+  "get_diagnostics",
+  "git_status",
+  "git_log",
+  "git_diff"
+]);
+var GATED_EXPLORE_TOOLS = /* @__PURE__ */ new Set(["list_files", "read_file", "search_text", "get_symbols"]);
+var ExploreGuard = class {
+  consecutiveReadSteps = 0;
+  totalReadCallsInPhase = 0;
+  stepsWithoutMutation = 0;
+  mutationsCount = 0;
+  readToolsLocked = false;
+  nudgeIssued = false;
+  shouldIncludeTool(name) {
+    return !(this.readToolsLocked && GATED_EXPLORE_TOOLS.has(name));
+  }
+  recordStep(calledTools, hadMutation, mode) {
+    if (mode === "readonly" || calledTools.length === 0) return { lockReadTools: false };
+    if (hadMutation) {
+      this.consecutiveReadSteps = 0;
+      this.totalReadCallsInPhase = 0;
+      this.stepsWithoutMutation = 0;
+      this.readToolsLocked = false;
+      this.nudgeIssued = false;
+      this.mutationsCount++;
+      return { lockReadTools: false };
+    }
+    this.consecutiveReadSteps++;
+    this.stepsWithoutMutation++;
+    const readCount = calledTools.filter((n) => READ_ONLY_EXPLORE_TOOLS.has(n)).length;
+    this.totalReadCallsInPhase += readCount;
+    if (this.consecutiveReadSteps >= 4 || this.totalReadCallsInPhase >= 8) {
+      logWarn("ExploreGuard", `Locking read tools (consecutiveReads=${this.consecutiveReadSteps}, totalReads=${this.totalReadCallsInPhase})`);
+      this.readToolsLocked = true;
+      return {
+        lockReadTools: true,
+        nudgeMessage: "[EXECUTION GATE]: Exploration budget reached without writing code. Read-only tools are temporarily paused for this step. Immediately call create_file, edit_file, replace_lines, or run_terminal to make progress."
+      };
+    }
+    if ((this.consecutiveReadSteps >= 3 || this.totalReadCallsInPhase >= 6) && !this.nudgeIssued) {
+      this.nudgeIssued = true;
+      return {
+        lockReadTools: false,
+        nudgeMessage: "[EXECUTION GATE]: You already have enough context. Stop listing or reading files and immediately implement changes using create_file, edit_file, or replace_lines."
+      };
+    }
+    return { lockReadTools: this.readToolsLocked };
+  }
+  shouldAutoExtend(mode, step, stepBudget, hardCeiling) {
+    return mode === "auto" && step === stepBudget - 1 && stepBudget < hardCeiling && this.mutationsCount > 0 && this.stepsWithoutMutation < 4;
+  }
+  shouldStopStagnating(mode) {
+    return mode === "auto" && this.stepsWithoutMutation >= 6;
+  }
+};
+function resolveStepReasoningEffort(base, step, hadToolError) {
+  if (!base || base === "none" || step === 0) return base;
+  if (hadToolError) return base === "high" ? "medium" : base;
+  return "low";
+}
+function formatLoopStatus(mode, disableTools, step, stepBudget, lastPhase) {
+  if (disableTools) return "Answering...";
+  logInfo("Loop", `step=${step + 1}/${stepBudget} mode=${mode} phase="${lastPhase}"`);
+  if (mode === "auto") return lastPhase ? `Working \xB7 ${lastPhase}` : "Working \xB7 Thinking...";
+  return `Step ${step + 1}/${stepBudget} \xB7 Thinking...`;
+}
+
 // src/engine/context/systemPrompt.ts
 var vscode28 = __toESM(require("vscode"));
-var fs15 = __toESM(require("fs"));
-var path17 = __toESM(require("path"));
+var fs16 = __toESM(require("fs"));
+var path18 = __toESM(require("path"));
 init_methodology();
 init_context();
 
 // src/infra/storage/projectPad.ts
 var vscode25 = __toESM(require("vscode"));
-var fs13 = __toESM(require("fs"));
-var path15 = __toESM(require("path"));
+var fs14 = __toESM(require("fs"));
+var path16 = __toESM(require("path"));
 init_logger();
 
 // src/infra/storage/projectPadScanner.ts
-var fs12 = __toESM(require("fs"));
-var path14 = __toESM(require("path"));
+var fs13 = __toESM(require("fs"));
+var path15 = __toESM(require("path"));
 var IGNORED_DIRS = /* @__PURE__ */ new Set([
   "node_modules",
   ".git",
@@ -5087,7 +5244,7 @@ async function scanProjectCodeFiles(rootDir, maxFiles = 400, signal) {
     if (results.length >= maxFiles || signal?.aborted) return;
     let entries;
     try {
-      entries = await fs12.promises.readdir(dir, { withFileTypes: true });
+      entries = await fs13.promises.readdir(dir, { withFileTypes: true });
     } catch {
       return;
     }
@@ -5095,19 +5252,19 @@ async function scanProjectCodeFiles(rootDir, maxFiles = 400, signal) {
     for (const entry of entries) {
       if (results.length >= maxFiles || signal?.aborted) break;
       if (entry.isDirectory()) {
-        if (!IGNORED_DIRS.has(entry.name) && !entry.name.startsWith(".")) await walk(path14.join(dir, entry.name));
+        if (!IGNORED_DIRS.has(entry.name) && !entry.name.startsWith(".")) await walk(path15.join(dir, entry.name));
         continue;
       }
       if (!entry.isFile()) continue;
-      const ext = path14.extname(entry.name).toLowerCase();
+      const ext = path15.extname(entry.name).toLowerCase();
       if (!CODE_EXTS.has(ext)) continue;
-      const fullPath = path14.join(dir, entry.name);
+      const fullPath = path15.join(dir, entry.name);
       try {
-        const stat = await fs12.promises.stat(fullPath);
+        const stat = await fs13.promises.stat(fullPath);
         if (stat.size > 256 * 1024) continue;
-        const raw = await fs12.promises.readFile(fullPath, "utf8");
-        const relPath = path14.relative(rootDir, fullPath).replace(/\\/g, "/");
-        const relDir = path14.dirname(relPath).replace(/\\/g, "/");
+        const raw = await fs13.promises.readFile(fullPath, "utf8");
+        const relPath = path15.relative(rootDir, fullPath).replace(/\\/g, "/");
+        const relDir = path15.dirname(relPath).replace(/\\/g, "/");
         results.push({
           relPath,
           relDir: relDir === "." ? "(root)" : relDir,
@@ -5197,17 +5354,17 @@ function dirToPadSlug(relDir) {
 var PAD_REL = [".studio_companion", "scratch_pad", "project_pad"];
 function getPadDirPath() {
   const root = vscode25.workspace.workspaceFolders?.[0]?.uri.fsPath;
-  return root ? path15.join(root, ...PAD_REL) : null;
+  return root ? path16.join(root, ...PAD_REL) : null;
 }
 var cachedPadIdx = null;
 function readProjectPadIndexSync() {
   const dir = getPadDirPath();
   if (!dir) return "";
-  const idxPath = path15.join(dir, "_index.md");
+  const idxPath = path16.join(dir, "_index.md");
   const now = Date.now();
   if (cachedPadIdx && cachedPadIdx.path === idxPath && now - cachedPadIdx.at < 2e3) return cachedPadIdx.text;
   try {
-    const text = fs13.existsSync(idxPath) ? fs13.readFileSync(idxPath, "utf8").trim() : "";
+    const text = fs14.existsSync(idxPath) ? fs14.readFileSync(idxPath, "utf8").trim() : "";
     cachedPadIdx = { path: idxPath, at: now, text };
     return text;
   } catch {
@@ -5223,9 +5380,9 @@ async function ensureProjectPadReady(client, modelId, onStatus, signal) {
 async function runProjectRead(client, modelId, onStatus, signal) {
   const root = vscode25.workspace.workspaceFolders?.[0]?.uri.fsPath;
   if (!root) throw new Error("Open a workspace folder to run /project_read.");
-  const padDir = path15.join(root, ...PAD_REL);
-  await fs13.promises.mkdir(padDir, { recursive: true });
-  const manifestPath = path15.join(padDir, ".manifest.json");
+  const padDir = path16.join(root, ...PAD_REL);
+  await fs14.promises.mkdir(padDir, { recursive: true });
+  const manifestPath = path16.join(padDir, ".manifest.json");
   const manifest = await loadManifest(manifestPath);
   onStatus?.("Scanning workspace files for project_pad...");
   const workerScanned = await runRepoWorkerTask("scanProject", { rootDir: root, maxFiles: 400 });
@@ -5280,21 +5437,21 @@ async function runProjectRead(client, modelId, onStatus, signal) {
         if (f.exports.length) lines.push(`  - Exports: \`${f.exports.slice(0, 6).join("`, `")}\``);
         if (f.imports.length) lines.push(`  - Calls: \`${f.imports.slice(0, 6).join("`, `")}\``);
       }
-      await fs13.promises.writeFile(path15.join(padDir, padFile), lines.join("\n") + "\n", "utf8");
+      await fs14.promises.writeFile(path16.join(padDir, padFile), lines.join("\n") + "\n", "utf8");
     }
     const padRefs = clusters.map((c) => `\`${slug}${c.suffix}.md\``).join(", ");
     indexRows.push(`- **${relDir}** (${files.length} files) \u2192 ${padRefs}`);
   }
   const indexContent = ["# Project Pad Index (.studio_companion/scratch_pad/project_pad)", "", `Indexed ${scanned.length} file(s) across ${byDir.size} directory(s).`, "Read a directory pad below with `read_file` before opening raw source files.", "", "## Directories", ...indexRows].join("\n");
-  await fs13.promises.writeFile(path15.join(padDir, "_index.md"), indexContent + "\n", "utf8");
-  cachedPadIdx = { path: path15.join(padDir, "_index.md"), at: Date.now(), text: indexContent.trim() };
-  await fs13.promises.writeFile(manifestPath, JSON.stringify(manifest, null, 2), "utf8");
+  await fs14.promises.writeFile(path16.join(padDir, "_index.md"), indexContent + "\n", "utf8");
+  cachedPadIdx = { path: path16.join(padDir, "_index.md"), at: Date.now(), text: indexContent.trim() };
+  await fs14.promises.writeFile(manifestPath, JSON.stringify(manifest, null, 2), "utf8");
   logInfo("ProjectPad", `Indexed ${scanned.length} files (${changed.length} updated) into ${writtenPads.size} pad file(s)`);
   return { totalFiles: scanned.length, updatedFiles: changed.length, padFiles: writtenPads.size, indexContent };
 }
 async function loadManifest(manifestPath) {
   try {
-    if (fs13.existsSync(manifestPath)) return JSON.parse(await fs13.promises.readFile(manifestPath, "utf8"));
+    if (fs14.existsSync(manifestPath)) return JSON.parse(await fs14.promises.readFile(manifestPath, "utf8"));
   } catch {
   }
   return {};
@@ -5340,9 +5497,9 @@ function readRecentScratchDigest() {
   const parts = [];
   const readTail = (rel, limit) => {
     try {
-      const p = path17.join(root, ".studio_companion", "scratch_pad", rel);
-      if (!fs15.existsSync(p)) return "";
-      const t = fs15.readFileSync(p, "utf8").trim();
+      const p = path18.join(root, ".studio_companion", "scratch_pad", rel);
+      if (!fs16.existsSync(p)) return "";
+      const t = fs16.readFileSync(p, "utf8").trim();
       if (!t || /^#[^\n]+\n+_(None yet|No pending tasks|Not selected)\._$/i.test(t)) return "";
       return t.length > limit ? t.slice(-limit) : t;
     } catch {
@@ -5367,12 +5524,12 @@ function readCustomSystemInstructions() {
 ${globalCustom}`);
   const root = vscode28.workspace.workspaceFolders?.[0]?.uri.fsPath;
   if (root) {
-    const cfgPromptPath = path17.join(root, ".studio_companion", "config", "system_prompt.md");
-    const legacyPromptPath = path17.join(root, ".studio_companion", "system_prompt.md");
-    const projectPromptPath = fs15.existsSync(cfgPromptPath) ? cfgPromptPath : legacyPromptPath;
+    const cfgPromptPath = path18.join(root, ".studio_companion", "config", "system_prompt.md");
+    const legacyPromptPath = path18.join(root, ".studio_companion", "system_prompt.md");
+    const projectPromptPath = fs16.existsSync(cfgPromptPath) ? cfgPromptPath : legacyPromptPath;
     try {
-      if (fs15.existsSync(projectPromptPath)) {
-        const text = fs15.readFileSync(projectPromptPath, "utf8").trim();
+      if (fs16.existsSync(projectPromptPath)) {
+        const text = fs16.readFileSync(projectPromptPath, "utf8").trim();
         if (text) parts.push(`Project Instructions (.studio_companion/config/system_prompt.md):
 ${text}`);
       }
@@ -5418,7 +5575,7 @@ Adopt this persona's role, perspective, priorities, and instructions for this tu
       modeNote,
       getGranularityNote(developmentGranularity),
       getMethodologyPromptNote(methodology),
-      'Prefer get_symbols + read_file before editing, and prefer replace_lines or edit_file for targeted changes. Call list_files at most once per turn; if a target path is absent, create it directly with create_file. Never ask the user to write/create code or list "Next Steps for User" when you have tools.',
+      "If [WORKSPACE GROUNDING] is present, use those pre-loaded files and test runner info directly without re-listing or re-reading them. Start tasks with a brief 2-4 step plan, batch any missing reads together, then create/edit code and verify with tests. Never ask the user to write/create code when you have tools.",
       'All file paths and run_terminal commands start in the open VS Code workspace root. For a project in a subdirectory (e.g. tictactoe/Cargo.toml), pass cwd: "tictactoe" to run_terminal or use "cd tictactoe && ..."\u2014never cd to /home/... or absolute paths.',
       gitAvailable ? "Use git tools (git_status, git_diff, git_log, git_create_branch, git_commit) proactively to inspect repo state, branch, and commit clean milestones; only git_push requires human approval." : "This workspace is NOT a git repository. Do not run git commands or initialize a git repository.",
       readCustomSystemInstructions(),
@@ -5437,17 +5594,20 @@ async function runAgentLoop(client, diffProvider, modelId, mode, history, signal
   const disableTools = Boolean(options?.disableTools);
   const vsCfg = vscode29.workspace.getConfiguration("studioCompanion");
   const ctxCfg = await readContextConfig();
-  const maxSteps = disableTools ? 1 : options?.maxStepsOverride ?? resolveMaxAgentSteps(ctxCfg, vsCfg.get("maxAgentSteps"));
+  let stepBudget = disableTools ? 1 : options?.maxStepsOverride ?? resolveMaxAgentSteps(ctxCfg, vsCfg.get("maxAgentSteps"));
+  const hardCeiling = Math.min(MAX_AGENT_STEPS_CAP, Math.max(stepBudget * 2, 60));
   const maxToolRetries = resolveMaxToolRetries(ctxCfg, vsCfg.get("maxToolRetries"));
   const granularity = resolveDevelopmentGranularity(ctxCfg, vsCfg.get("developmentGranularity"));
   const toolOutputMaxChars = resolveClampedInt(ctxCfg.tool_output_max_chars, vsCfg.get("toolOutputMaxChars"), DEFAULT_TOOL_OUTPUT_MAX_CHARS, 500, 2e4);
+  const effectiveMaxCtx = options?.maxTokens || ctxCfg.manual_context_limit || ctxCfg.default_context_limit || 8192;
   const gitAvailable = disableTools ? false : await isGitRepo();
   const allowedTools = disableTools ? [] : getToolsForMode(mode === "readonly", gitAvailable, persona?.policy?.tools);
   const allowedToolMap = new Map(allowedTools.map((t) => [t.function.name, t]));
   const allToolNames = new Set(ALL_TOOLS.map((t) => t.function.name));
-  const baseTools = mode === "readonly" ? ["list_files", "read_file", "search_text", "get_diagnostics", "get_symbols"] : ["list_files", "read_file", "create_file", "edit_file", "replace_lines", "search_text", "run_terminal", "get_diagnostics"];
+  const baseTools = mode === "readonly" ? ["list_files", "read_file", "search_text", "get_diagnostics", "get_symbols"] : ["list_files", "read_file", "create_file", "edit_file", "replace_lines", "search_text", "run_terminal", "run_tests", "get_diagnostics"];
   const loadedToolNames = new Set(baseTools.filter((n) => allowedToolMap.has(n)));
-  const getActiveTools = () => disableTools ? [] : [LOAD_TOOLS_DEF, ...Array.from(loadedToolNames).map((n) => allowedToolMap.get(n)).filter((t) => Boolean(t))];
+  const exploreGuard = new ExploreGuard();
+  const getActiveTools = () => disableTools ? [] : [LOAD_TOOLS_DEF, ...Array.from(loadedToolNames).filter((n) => exploreGuard.shouldIncludeTool(n)).map((n) => allowedToolMap.get(n)).filter((t) => Boolean(t))];
   const messages = [buildSystemPrompt(mode, methodology, persona, gitAvailable, disableTools, granularity), ...history];
   const turnSnapshots = [];
   const sameCallFailures = /* @__PURE__ */ new Map();
@@ -5455,16 +5615,19 @@ async function runAgentLoop(client, diffProvider, modelId, mode, history, signal
   let awaitingGuidanceVerification = false;
   let lastUserGuidance = "";
   let hitMaxSteps = false;
+  let hadToolErrorPrevStep = false;
+  let lastPhase = "Thinking...";
   const explore = { fullWorkspaceListed: false, listFilesCalls: 0, seenListFiles: /* @__PURE__ */ new Set(), seenReads: /* @__PURE__ */ new Set() };
   const pushSteering = (notes) => notes.forEach((n) => {
     const m = { role: "user", content: `[USER STEERING]: ${n}` };
     messages.push(m);
     history.push(m);
   });
-  for (let step = 0; step < maxSteps; step++) {
+  for (let step = 0; step < stepBudget; step++) {
     if (signal.aborted) break;
     pushSteering(callbacks.consumeSteeringMessages?.() || []);
-    callbacks.onStatus(disableTools ? "Answering..." : `Step ${step + 1}/${maxSteps} \xB7 Thinking...`);
+    callbacks.onStatus(formatLoopStatus(mode, disableTools, step, stepBudget, lastPhase));
+    const stepEffort = resolveStepReasoningEffort(options?.reasoningEffort, step, hadToolErrorPrevStep);
     const streamRes = await runSteerAwareStream({
       client,
       modelId,
@@ -5475,7 +5638,7 @@ async function runAgentLoop(client, diffProvider, modelId, mode, history, signal
       toolOutputMaxChars,
       temperatureOverride: options?.temperatureOverride,
       maxTokensOverride: options?.maxTokensOverride,
-      reasoningEffort: options?.reasoningEffort,
+      reasoningEffort: stepEffort,
       reasoningControl: options?.reasoningControl,
       onToken: callbacks.onToken,
       onReasoning: callbacks.onReasoning,
@@ -5485,7 +5648,7 @@ async function runAgentLoop(client, diffProvider, modelId, mode, history, signal
     if (streamRes.interrupted) continue;
     const { content, toolCalls, usage } = streamRes;
     if (usage) callbacks.onUsage(usage);
-    if (usage?.prompt_tokens && options?.maxTokens && usage.prompt_tokens >= options.maxTokens * (options.autoCompactThreshold ?? 0.75) && history.length >= 4 && !signal.aborted) {
+    if (usage?.prompt_tokens && usage.prompt_tokens >= effectiveMaxCtx * (options?.autoCompactThreshold ?? 0.75) && history.length >= 4 && !signal.aborted) {
       callbacks.onStatus("Compacting context mid-loop...");
       const compacted = await compactConversation(client, modelId, history, void 0, signal).catch(() => null);
       if (compacted) {
@@ -5506,10 +5669,14 @@ async function runAgentLoop(client, diffProvider, modelId, mode, history, signal
       break;
     }
     const finishedCallIds = /* @__PURE__ */ new Set();
+    const calledToolsThisStep = [];
+    let hadMutationThisStep = false;
+    let hadErrorThisStep = false;
     try {
       for (const tc of toolCalls) {
         if (signal.aborted) break;
         const parsedArgs = safeParseArgs(tc.function.arguments);
+        calledToolsThisStep.push(tc.function.name);
         if (tc.function.name === "load_tools") {
           const msg = handleLoadToolsCall(tc, parsedArgs, allowedToolMap, allToolNames, loadedToolNames, callbacks);
           messages.push(msg);
@@ -5538,17 +5705,22 @@ async function runAgentLoop(client, diffProvider, modelId, mode, history, signal
         }
         const exec2 = await executeApprovedToolCall({ tc, parsedArgs, mode, persona, diffProvider, callbacks, turnSnapshots });
         if (exec2.approved && isMutatingTool(tc.function.name)) {
+          hadMutationThisStep = true;
+          lastPhase = tc.function.name === "run_terminal" ? "Running command" : "Editing files";
           explore.fullWorkspaceListed = false;
           explore.listFilesCalls = 0;
           explore.seenListFiles.clear();
           explore.seenReads.clear();
           if (allowedToolMap.has("list_files")) loadedToolNames.add("list_files");
+        } else if (exec2.approved) {
+          lastPhase = "Reading codebase";
         }
         recordExploreCall(tc.function.name, parsedArgs, exec2.output, explore, loadedToolNames);
         let output = exec2.output;
         const callSig = `${tc.function.name}::${(tc.function.arguments || "{}").trim()}`;
         const errSig = `${tc.function.name}::${output.trim().slice(0, 80)}`;
         if (/^(Tool error:|Command failed:|Error:)/i.test(output.trim()) && exec2.approved) {
+          hadErrorThisStep = true;
           failedAttempts.push({ tool: tc.function.name, args: (tc.function.arguments || "{}").trim().slice(0, 140), error: output.trim().slice(0, 220) });
           if (failedAttempts.length > 12) failedAttempts.shift();
           const failCount = Math.max(sameCallFailures.get(callSig) || 0, sameCallFailures.get(errSig) || 0) + 1;
@@ -5606,13 +5778,25 @@ async function runAgentLoop(client, diffProvider, modelId, mode, history, signal
         }
       }
     }
-    if (step === maxSteps - 1 && !signal.aborted) hitMaxSteps = true;
+    hadToolErrorPrevStep = hadErrorThisStep;
+    const guardRes = exploreGuard.recordStep(calledToolsThisStep, hadMutationThisStep, mode);
+    if (guardRes.nudgeMessage) {
+      const gMsg = { role: "user", content: guardRes.nudgeMessage };
+      messages.push(gMsg);
+      history.push(gMsg);
+    }
+    if (exploreGuard.shouldStopStagnating(mode) && !signal.aborted) {
+      lastPhase = "Stopping read-only loop";
+      break;
+    }
+    if (exploreGuard.shouldAutoExtend(mode, step, stepBudget, hardCeiling)) stepBudget = Math.min(hardCeiling, stepBudget + 15);
+    else if (step === stepBudget - 1 && !signal.aborted) hitMaxSteps = true;
   }
   const lastAst = [...messages].reverse().find((m) => m.role === "assistant");
   if (!signal.aborted && !disableTools && lastAst && (Boolean(lastAst.tool_calls?.length) || !String(lastAst.content || "").trim())) {
-    await runLoopWrapSummary({ client, modelId, messages, history, signal, hitMaxSteps, maxSteps, toolOutputMaxChars, temperatureOverride: options?.temperatureOverride, reasoningControl: options?.reasoningControl, onStatus: callbacks.onStatus, onToken: callbacks.onToken, onReasoning: callbacks.onReasoning, onAssistantTurnEnd: callbacks.onAssistantTurnEnd, onUsage: callbacks.onUsage });
+    await runLoopWrapSummary({ client, modelId, messages, history, signal, hitMaxSteps, maxSteps: stepBudget, toolOutputMaxChars, temperatureOverride: options?.temperatureOverride, reasoningControl: options?.reasoningControl, onStatus: callbacks.onStatus, onToken: callbacks.onToken, onReasoning: callbacks.onReasoning, onAssistantTurnEnd: callbacks.onAssistantTurnEnd, onUsage: callbacks.onUsage });
   }
-  if (hitMaxSteps && !signal.aborted && !disableTools) callbacks.onMaxStepsReached?.(maxSteps);
+  if (hitMaxSteps && !signal.aborted && !disableTools) callbacks.onMaxStepsReached?.(stepBudget);
   if (turnSnapshots.length > 0) await callbacks.onSnapshots(turnSnapshots);
   return history;
 }
@@ -5626,7 +5810,7 @@ var vscode30 = __toESM(require("vscode"));
 // src/core/config/settingsSchema.ts
 var SETTINGS_SCHEMA = [
   { key: "developmentGranularity", kind: "integer", defaultValue: 1, min: 1, max: 3, step: 1, label: "Step Granularity", category: "Development & Granularity" },
-  { key: "maxAgentSteps", kind: "integer", defaultValue: 12, min: 1, max: 100, label: "Max Loop Steps", category: "Development & Granularity" },
+  { key: "maxAgentSteps", kind: "integer", defaultValue: 40, min: 1, max: 200, label: "Max Loop Steps", category: "Development & Granularity" },
   { key: "maxToolRetries", kind: "integer", defaultValue: 3, min: 1, max: 10, label: "Max Tool Retries", category: "Development & Granularity" },
   { key: "temperature", kind: "number", defaultValue: 0.2, min: 0, max: 2, step: 0.1, label: "Temperature", category: "Development & Granularity" },
   { key: "verifyCommand", kind: "string", defaultValue: "", label: "Verify Command", category: "Development & Granularity" },
@@ -5729,7 +5913,7 @@ function readUiSettingsPayload() {
     lmstudioLoadUnifiedKvCache: cfg.get("lmstudioLoadUnifiedKvCache") ?? false,
     lmstudioLoadGpuOffload: cfg.get("lmstudioLoadGpuOffload") ?? null,
     lmstudioLoadCpuThreads: cfg.get("lmstudioLoadCpuThreads") ?? null,
-    maxAgentSteps: cfg.get("maxAgentSteps") ?? 12,
+    maxAgentSteps: cfg.get("maxAgentSteps") ?? 40,
     maxToolRetries: cfg.get("maxToolRetries") ?? 3,
     temperature: cfg.get("temperature") ?? 0.2,
     autoCompactThreshold: cfg.get("autoCompactThreshold") ?? 0.8,
@@ -6449,8 +6633,8 @@ var vscode38 = __toESM(require("vscode"));
 
 // src/personas/personas.ts
 var vscode36 = __toESM(require("vscode"));
-var fs16 = __toESM(require("fs"));
-var path18 = __toESM(require("path"));
+var fs17 = __toESM(require("fs"));
+var path19 = __toESM(require("path"));
 init_logger();
 
 // src/personas/starterPersonas.ts
@@ -6599,8 +6783,8 @@ function getPersonasDirUri() {
 function isPersonaFileUri(uri) {
   const dir = getPersonasDirUri();
   if (!dir) return false;
-  const rel = path18.relative(dir.fsPath, uri.fsPath);
-  return Boolean(rel) && !rel.startsWith("..") && !path18.isAbsolute(rel) && rel.toLowerCase().endsWith(".md");
+  const rel = path19.relative(dir.fsPath, uri.fsPath);
+  return Boolean(rel) && !rel.startsWith("..") && !path19.isAbsolute(rel) && rel.toLowerCase().endsWith(".md");
 }
 async function ensurePersonasDir() {
   const dirUri = getPersonasDirUri();
@@ -6635,15 +6819,15 @@ async function listPersonas() {
   if (!dirUri) return [];
   const dirPath = dirUri.fsPath;
   try {
-    const entries = await fs16.promises.readdir(dirPath, { withFileTypes: true });
+    const entries = await fs17.promises.readdir(dirPath, { withFileTypes: true });
     const personas = [];
     for (const entry of entries) {
       if (!entry.isFile() || !entry.name.toLowerCase().endsWith(".md")) continue;
       const id = entry.name.slice(0, -3).trim();
       if (!id) continue;
-      const fullPath = path18.join(dirPath, entry.name);
+      const fullPath = path19.join(dirPath, entry.name);
       try {
-        personas.push(parsePersonaMetadata(id, await fs16.promises.readFile(fullPath, "utf8"), fullPath));
+        personas.push(parsePersonaMetadata(id, await fs17.promises.readFile(fullPath, "utf8"), fullPath));
       } catch {
         personas.push({ id, name: id, description: "", filePath: fullPath });
       }
@@ -6659,7 +6843,7 @@ async function getPersonaById(personaId) {
   const found = personas.find((p) => p.id.toLowerCase() === personaId.toLowerCase());
   if (!found) return null;
   try {
-    const prompt = (await fs16.promises.readFile(found.filePath, "utf8")).trim();
+    const prompt = (await fs17.promises.readFile(found.filePath, "utf8")).trim();
     return { id: found.id, name: found.name, prompt, model: found.model, policy: found.policy };
   } catch {
     return null;
@@ -6688,7 +6872,7 @@ async function resolvePersonaFromPrompt(text, stickyPersonaId) {
     const loaded = [];
     let cleaned = text;
     for (const m of matched) {
-      const prompt = (await fs16.promises.readFile(m.info.filePath, "utf8")).trim();
+      const prompt = (await fs17.promises.readFile(m.info.filePath, "utf8")).trim();
       if (!prompt) continue;
       loaded.push({ info: m.info, prompt });
       if (m.token) {
@@ -6723,8 +6907,8 @@ ${x.prompt}`).join("\n\n"),
 
 // src/pipelines/pipelines.ts
 var vscode37 = __toESM(require("vscode"));
-var fs17 = __toESM(require("fs"));
-var path19 = __toESM(require("path"));
+var fs18 = __toESM(require("fs"));
+var path20 = __toESM(require("path"));
 init_logger();
 
 // src/pipelines/pipelineTypes.ts
@@ -6820,8 +7004,8 @@ function getPipelinesDirUri() {
 function isPipelineFileUri(uri) {
   const dir = getPipelinesDirUri();
   if (!dir) return false;
-  const rel = path19.relative(dir.fsPath, uri.fsPath);
-  return Boolean(rel) && !rel.startsWith("..") && !path19.isAbsolute(rel) && rel.toLowerCase().endsWith(".json");
+  const rel = path20.relative(dir.fsPath, uri.fsPath);
+  return Boolean(rel) && !rel.startsWith("..") && !path20.isAbsolute(rel) && rel.toLowerCase().endsWith(".json");
 }
 async function ensurePipelinesDir() {
   const dirUri = getPipelinesDirUri();
@@ -6870,13 +7054,13 @@ async function listPipelines() {
   const dirUri = await ensurePipelinesDir();
   if (!dirUri) return [];
   try {
-    const entries = await fs17.promises.readdir(dirUri.fsPath, { withFileTypes: true });
+    const entries = await fs18.promises.readdir(dirUri.fsPath, { withFileTypes: true });
     const out = [];
     for (const entry of entries) {
       if (!entry.isFile() || !entry.name.toLowerCase().endsWith(".json")) continue;
       const id = entry.name.slice(0, -5).trim();
-      const fullPath = path19.join(dirUri.fsPath, entry.name);
-      const raw = await fs17.promises.readFile(fullPath, "utf8").catch(() => "");
+      const fullPath = path20.join(dirUri.fsPath, entry.name);
+      const raw = await fs18.promises.readFile(fullPath, "utf8").catch(() => "");
       const def = parsePipelineFile(id, raw);
       if (!def) continue;
       out.push({ id: def.id, name: def.name, description: def.description, stageCount: def.stages.length, filePath: fullPath });
@@ -6890,11 +7074,11 @@ async function listPipelines() {
 async function getPipelineById(pipelineId) {
   const dirUri = await ensurePipelinesDir();
   if (!dirUri) return null;
-  const entries = await fs17.promises.readdir(dirUri.fsPath, { withFileTypes: true }).catch(() => []);
+  const entries = await fs18.promises.readdir(dirUri.fsPath, { withFileTypes: true }).catch(() => []);
   for (const entry of entries) {
     if (!entry.isFile() || !entry.name.toLowerCase().endsWith(".json")) continue;
     const fileId = entry.name.slice(0, -5).trim();
-    const raw = await fs17.promises.readFile(path19.join(dirUri.fsPath, entry.name), "utf8").catch(() => "");
+    const raw = await fs18.promises.readFile(path20.join(dirUri.fsPath, entry.name), "utf8").catch(() => "");
     const def = parsePipelineFile(fileId, raw);
     if (def && (def.id.toLowerCase() === pipelineId.toLowerCase() || fileId.toLowerCase() === pipelineId.toLowerCase())) {
       return def;
@@ -8096,8 +8280,160 @@ ${last || "(no terminal output recorded yet)"}`);
   return blocks;
 }
 
+// src/engine/context/groundingPack.ts
+var vscode44 = __toESM(require("vscode"));
+var fs19 = __toESM(require("fs"));
+var path21 = __toESM(require("path"));
+var STOPWORDS = /* @__PURE__ */ new Set([
+  "the",
+  "and",
+  "for",
+  "with",
+  "that",
+  "this",
+  "from",
+  "are",
+  "was",
+  "were",
+  "have",
+  "has",
+  "had",
+  "will",
+  "would",
+  "should",
+  "could",
+  "you",
+  "your",
+  "our",
+  "can",
+  "not",
+  "all",
+  "already",
+  "written",
+  "continue",
+  "there",
+  "here",
+  "create",
+  "edit",
+  "update",
+  "make",
+  "build",
+  "write",
+  "add",
+  "fix",
+  "test",
+  "tests",
+  "file",
+  "files",
+  "code",
+  "scenario",
+  "scenarios",
+  "active",
+  "exists",
+  "matches"
+]);
+function extractPromptTokens(text) {
+  const raw = text.toLowerCase().match(/[a-z0-9_./-]{3,}/g) || [];
+  const out = /* @__PURE__ */ new Set();
+  for (const tok of raw) {
+    if (STOPWORDS.has(tok)) continue;
+    out.add(tok);
+    for (const part of tok.split(/[./_-]+/)) {
+      if (part.length >= 3 && !STOPWORDS.has(part)) out.add(part);
+    }
+  }
+  return Array.from(out).slice(0, 16);
+}
+function detectManifestSummary(root) {
+  const lines = [];
+  const readSafe = (rel, max = 1800) => {
+    try {
+      const p = path21.join(root, rel);
+      if (!fs19.existsSync(p) || fs19.statSync(p).isDirectory()) return "";
+      return fs19.readFileSync(p, "utf8").slice(0, max);
+    } catch {
+      return "";
+    }
+  };
+  const pkgRaw = readSafe("package.json", 2200);
+  if (pkgRaw) {
+    try {
+      const pkg = JSON.parse(pkgRaw);
+      const deps = [...Object.keys(pkg.dependencies || {}), ...Object.keys(pkg.devDependencies || {})].slice(0, 20);
+      const testScript = pkg.scripts?.test ? `test="${pkg.scripts.test}"` : "";
+      lines.push(`- package.json (${pkg.name || "node"}): ${[testScript, deps.length ? `deps=[${deps.join(", ")}]` : ""].filter(Boolean).join(" \xB7 ")}`);
+    } catch {
+    }
+  }
+  const pyRaw = readSafe("pyproject.toml", 2200);
+  if (pyRaw) {
+    const depMatch = pyRaw.match(/dependencies\s*=\s*\[[\s\S]*?\]/i)?.[0] || pyRaw.slice(0, 900);
+    const runner = /pytest-bdd/i.test(pyRaw) ? "pytest (pytest-bdd)" : /behave/i.test(pyRaw) ? "behave" : /pytest/i.test(pyRaw) ? "pytest" : "python";
+    lines.push(`- pyproject.toml (runner: ${runner}):
+${depMatch.trim()}`);
+  }
+  const hasUv = fs19.existsSync(path21.join(root, "uv.lock"));
+  const hasVenv = fs19.existsSync(path21.join(root, ".venv")) || fs19.existsSync(path21.join(root, "venv"));
+  if (hasUv || hasVenv) {
+    lines.push(`- Python Env: ${hasUv ? "uv (uv.lock) + " : ""}${hasVenv ? ".venv" : "managed env"} active. run_terminal auto-activates .venv; use \`uv run pytest\` or \`pytest\` \u2014 NEVER run pip install --break-system-packages.`);
+  }
+  if (fs19.existsSync(path21.join(root, "pytest.ini"))) lines.push("- pytest.ini present (runner: pytest)");
+  if (fs19.existsSync(path21.join(root, "conftest.py"))) lines.push("- root conftest.py present");
+  if (fs19.existsSync(path21.join(root, "Cargo.toml"))) lines.push("- Cargo.toml present (runner: cargo test)");
+  if (fs19.existsSync(path21.join(root, "go.mod"))) lines.push("- go.mod present (runner: go test ./...)");
+  return lines;
+}
+async function buildGroundingPack(rawText, intent) {
+  if (intent === "conversational") return "";
+  const root = vscode44.workspace.workspaceFolders?.[0]?.uri.fsPath;
+  if (!root) return "";
+  const tokens = extractPromptTokens(rawText);
+  const manifestLines = detectManifestSummary(root);
+  let relPaths = [];
+  try {
+    const uris = await vscode44.workspace.findFiles("**/*", "**/{node_modules,.git,dist,__pycache__,.venv,.studio_companion}/**", 250);
+    relPaths = uris.map((u) => vscode44.workspace.asRelativePath(u, false)).filter((p) => !isSensitiveFilePath(p)).sort();
+  } catch {
+    relPaths = [];
+  }
+  const scored = relPaths.map((p) => {
+    const low = p.toLowerCase();
+    let score = 0;
+    for (const t of tokens) if (low.includes(t)) score += t.includes(".") || t.includes("/") ? 4 : 2;
+    if (/(conftest|pytest|behave|base\.py|models\.py|schema)/i.test(low)) score += 1;
+    return { p, score };
+  });
+  scored.sort((a, b) => b.score - a.score || a.p.localeCompare(b.p));
+  const relevantPaths = scored.filter((s) => s.score > 0).slice(0, 25).map((s) => s.p);
+  const treePreview = relevantPaths.length > 0 ? relevantPaths : relPaths.slice(0, 25);
+  const preloadCandidates = scored.filter((s) => s.score >= 2).slice(0, 3).map((s) => s.p);
+  const preloaded = [];
+  let totalPreloadChars = 0;
+  for (const rel of preloadCandidates) {
+    if (totalPreloadChars >= 3600) break;
+    try {
+      const full = path21.join(root, rel);
+      const stat = fs19.statSync(full);
+      if (stat.isDirectory() || stat.size > 40 * 1024) continue;
+      const numbered = fs19.readFileSync(full, "utf8").split("\n").slice(0, 90).map((l, i) => `${i + 1}: ${l}`).join("\n").slice(0, 1400);
+      totalPreloadChars += numbered.length;
+      preloaded.push(`--- ${rel} ---
+${numbered}`);
+    } catch {
+    }
+  }
+  const sections = ["=== WORKSPACE GROUNDING (AUTO-LOADED) ==="];
+  if (manifestLines.length > 0) sections.push(`Project & Test Runner:
+${manifestLines.join("\n")}`);
+  if (treePreview.length > 0) sections.push(`Relevant Files:
+${treePreview.join("\n")}`);
+  if (preloaded.length > 0) sections.push(`Pre-loaded Key Files (do NOT re-read unless truncated):
+${preloaded.join("\n\n")}`);
+  return sections.length > 1 ? sections.join("\n\n") : "";
+}
+
 // src/ui/controllers/slashCommands.ts
-var vscode45 = __toESM(require("vscode"));
+var vscode46 = __toESM(require("vscode"));
 init_ruleset();
 init_scratchpad();
 
@@ -8130,9 +8466,9 @@ var ExtensionRegistry = class {
 var extensionRegistry = new ExtensionRegistry();
 
 // src/infra/mcp/mcpManager.ts
-var vscode44 = __toESM(require("vscode"));
-var fs18 = __toESM(require("fs"));
-var path20 = __toESM(require("path"));
+var vscode45 = __toESM(require("vscode"));
+var fs20 = __toESM(require("fs"));
+var path22 = __toESM(require("path"));
 init_workspaceRoot();
 init_logger();
 
@@ -8263,26 +8599,26 @@ var McpManager = class {
   clients = /* @__PURE__ */ new Map();
   statuses = [];
   getRoot() {
-    return getActiveWorkspaceRootPath() || vscode44.workspace.workspaceFolders?.[0]?.uri.fsPath || null;
+    return getActiveWorkspaceRootPath() || vscode45.workspace.workspaceFolders?.[0]?.uri.fsPath || null;
   }
   async ensureConfigFile() {
     const root = this.getRoot();
     if (!root) return null;
-    const dir = path20.join(root, ".studio_companion", "config");
-    const full = path20.join(root, ...MCP_REL);
-    await fs18.promises.mkdir(dir, { recursive: true });
-    if (!fs18.existsSync(full)) {
-      await fs18.promises.writeFile(full, JSON.stringify(STARTER_MCP, null, 2) + "\n", "utf8");
+    const dir = path22.join(root, ".studio_companion", "config");
+    const full = path22.join(root, ...MCP_REL);
+    await fs20.promises.mkdir(dir, { recursive: true });
+    if (!fs20.existsSync(full)) {
+      await fs20.promises.writeFile(full, JSON.stringify(STARTER_MCP, null, 2) + "\n", "utf8");
     }
-    return vscode44.Uri.file(full);
+    return vscode45.Uri.file(full);
   }
   readConfig() {
     const root = this.getRoot();
     if (!root) return {};
-    const full = path20.join(root, ...MCP_REL);
+    const full = path22.join(root, ...MCP_REL);
     try {
-      if (!fs18.existsSync(full)) return {};
-      return JSON.parse(fs18.readFileSync(full, "utf8"));
+      if (!fs20.existsSync(full)) return {};
+      return JSON.parse(fs20.readFileSync(full, "utf8"));
     } catch (err) {
       logWarn("MCP", "Invalid .studio_companion/config/mcp.json", err);
       return {};
@@ -8406,7 +8742,7 @@ Use \`/pipeline <id>\` or pick one in the Mode dropdown.` : "No pipelines found 
     const sub = arg.trim().toLowerCase();
     if (sub === "init") {
       const uri = await defaultMcpManager.ensureConfigFile();
-      if (uri) await vscode45.window.showTextDocument(await vscode45.workspace.openTextDocument(uri), { preview: false });
+      if (uri) await vscode46.window.showTextDocument(await vscode46.workspace.openTextDocument(uri), { preview: false });
       return;
     }
     const statuses = sub === "reload" ? await defaultMcpManager.refreshAll() : defaultMcpManager.listStatus();
@@ -8420,7 +8756,7 @@ ${lines.join("\n")}` });
   }],
   ["ruleset", async () => {
     const uri = await ensureRulesetFile();
-    if (uri) await vscode45.window.showTextDocument(await vscode45.workspace.openTextDocument(uri), { preview: false });
+    if (uri) await vscode46.window.showTextDocument(await vscode46.workspace.openTextDocument(uri), { preview: false });
   }],
   ["export", async (host) => {
     await host.exportChatMarkdown();
@@ -8460,31 +8796,31 @@ async function tryHandleSlashCommand(host, text) {
 }
 
 // src/engine/modes/harness/harnessPad.ts
-var vscode46 = __toESM(require("vscode"));
-var fs19 = __toESM(require("fs"));
-var path21 = __toESM(require("path"));
+var vscode47 = __toESM(require("vscode"));
+var fs21 = __toESM(require("fs"));
+var path23 = __toESM(require("path"));
 init_workspaceRoot();
 var HARNESS_REL = [".studio_companion", "scratch_pad", "harness"];
 function getHarnessDirPath() {
-  const root = getActiveWorkspaceRootPath() || vscode46.workspace.workspaceFolders?.[0]?.uri.fsPath;
-  return root ? path21.join(root, ...HARNESS_REL) : null;
+  const root = getActiveWorkspaceRootPath() || vscode47.workspace.workspaceFolders?.[0]?.uri.fsPath;
+  return root ? path23.join(root, ...HARNESS_REL) : null;
 }
 async function ensureHarnessDir() {
   const dir = getHarnessDirPath();
   if (!dir) throw new Error("Open a workspace folder to use Harness Mode.");
-  await fs19.promises.mkdir(dir, { recursive: true });
+  await fs21.promises.mkdir(dir, { recursive: true });
   return dir;
 }
 async function writeHarnessFile(file, content) {
   const dir = await ensureHarnessDir();
-  await fs19.promises.writeFile(path21.join(dir, file), content.trim() + "\n", "utf8");
+  await fs21.promises.writeFile(path23.join(dir, file), content.trim() + "\n", "utf8");
 }
 async function readHarnessFile(file) {
   const dir = getHarnessDirPath();
   if (!dir) return "";
-  const full = path21.join(dir, file);
+  const full = path23.join(dir, file);
   try {
-    return fs19.existsSync(full) ? await fs19.promises.readFile(full, "utf8") : "";
+    return fs21.existsSync(full) ? await fs21.promises.readFile(full, "utf8") : "";
   } catch {
     return "";
   }
@@ -8499,10 +8835,10 @@ ${block.trim()}` : block.trim();
 async function readHarnessCheckpoint() {
   const dir = getHarnessDirPath();
   if (!dir) return null;
-  const full = path21.join(dir, "checkpoint.json");
+  const full = path23.join(dir, "checkpoint.json");
   try {
-    if (!fs19.existsSync(full)) return null;
-    const parsed = JSON.parse(await fs19.promises.readFile(full, "utf8"));
+    if (!fs21.existsSync(full)) return null;
+    const parsed = JSON.parse(await fs21.promises.readFile(full, "utf8"));
     return parsed?.requestText && parsed?.stage ? parsed : null;
   } catch {
     return null;
@@ -8510,18 +8846,18 @@ async function readHarnessCheckpoint() {
 }
 async function writeHarnessCheckpoint(cp) {
   const dir = await ensureHarnessDir();
-  await fs19.promises.writeFile(path21.join(dir, "checkpoint.json"), JSON.stringify(cp, null, 2) + "\n", "utf8");
+  await fs21.promises.writeFile(path23.join(dir, "checkpoint.json"), JSON.stringify(cp, null, 2) + "\n", "utf8");
 }
 function isContinueCommand(text) {
   return /^(?:\/continue|continue|resume|proceed|keep\s+going|pick\s+up|carry\s+on)(?:\s+(?:please|from\s+where.*|harness|pipeline|task|it))?[!.]*$/i.test(text.trim());
 }
 async function clearHarnessFiles() {
   const dir = getHarnessDirPath();
-  if (!dir || !fs19.existsSync(dir)) return;
+  if (!dir || !fs21.existsSync(dir)) return;
   const files = ["00_request.md", "01_prd.md", "02_qa_plan.md", "03_architecture.md", "03_contracts.md", "04_dev_receipts.md", "05_qa_report.md", "checkpoint.json"];
   for (const f of files) {
     try {
-      await fs19.promises.unlink(path21.join(dir, f));
+      await fs21.promises.unlink(path23.join(dir, f));
     } catch {
     }
   }
@@ -8552,9 +8888,9 @@ function parseHarnessTesterIds(qaPlan) {
 }
 
 // src/pipelines/pipelineRunner.ts
-var vscode47 = __toESM(require("vscode"));
-var fs20 = __toESM(require("fs"));
-var path22 = __toESM(require("path"));
+var vscode48 = __toESM(require("vscode"));
+var fs22 = __toESM(require("fs"));
+var path24 = __toESM(require("path"));
 
 // src/pipelines/pipelinePolicy.ts
 var ALL_TOOL_NAMES = [
@@ -8622,9 +8958,9 @@ init_scratchpad();
 async function readPipelineCheckpoint() {
   const dir = getPipelinesDirUri()?.fsPath;
   if (!dir) return null;
-  const p = path22.join(dir, ".checkpoint.json");
+  const p = path24.join(dir, ".checkpoint.json");
   try {
-    return fs20.existsSync(p) ? JSON.parse(await fs20.promises.readFile(p, "utf8")) : null;
+    return fs22.existsSync(p) ? JSON.parse(await fs22.promises.readFile(p, "utf8")) : null;
   } catch {
     return null;
   }
@@ -8632,8 +8968,8 @@ async function readPipelineCheckpoint() {
 async function writePipelineCheckpoint(cp) {
   const dir = getPipelinesDirUri()?.fsPath;
   if (!dir) return;
-  await fs20.promises.mkdir(dir, { recursive: true });
-  await fs20.promises.writeFile(path22.join(dir, ".checkpoint.json"), JSON.stringify(cp, null, 2) + "\n", "utf8");
+  await fs22.promises.mkdir(dir, { recursive: true });
+  await fs22.promises.writeFile(path24.join(dir, ".checkpoint.json"), JSON.stringify(cp, null, 2) + "\n", "utf8");
 }
 async function buildStagePersona(stage) {
   const base = stage.persona ? await getPersonaById(stage.persona) : null;
@@ -8682,7 +9018,7 @@ async function runCustomPipeline(host, pipeline, rawInput) {
     const stageMode = stage.sandbox?.readOnly ? "readonly" : "manual";
     const stageModel = persona?.model || (stage.modelTier === "fast" && host.fastModelId ? host.fastModelId : host.modelId);
     const phaseLabel = `${pipeline.name} \xB7 ${stage.name}`;
-    const batcher = createStreamBatcher(host.post, resolveClampedInt(null, vscode47.workspace.getConfiguration("studioCompanion").get("streamBatchIntervalMs"), DEFAULT_STREAM_BATCH_INTERVAL_MS, 0, 250));
+    const batcher = createStreamBatcher(host.post, resolveClampedInt(null, vscode48.workspace.getConfiguration("studioCompanion").get("streamBatchIntervalMs"), DEFAULT_STREAM_BATCH_INTERVAL_MS, 0, 250));
     let lastText = "";
     host.post({ type: "expressProgress", taskIndex: stageIdx, totalTasks: pipeline.stages.length, title: `${pipeline.name}: ${stage.name}${stage.persona ? ` (#${stage.persona})` : ""}`, attempt: retries + 1 });
     host.post({ type: "info", message: `**Stage ${stageIdx + 1}/${pipeline.stages.length} \xB7 ${stage.name}**${stage.persona ? ` (#${stage.persona})` : ""}: Running...` });
@@ -8753,6 +9089,67 @@ async function runCustomPipeline(host, pipeline, rawInput) {
   host.post({ type: "info", message: `Pipeline "${pipeline.name}" finished (${pipeline.stages.length} stage(s)).` });
 }
 
+// src/engine/modes/auto/taskLedger.ts
+var vscode49 = __toESM(require("vscode"));
+var fs23 = __toESM(require("fs"));
+var path25 = __toESM(require("path"));
+function getLedgerPath() {
+  const root = vscode49.workspace.workspaceFolders?.[0]?.uri.fsPath;
+  return root ? path25.join(root, ".studio_companion", "scratch_pad", "auto_ledger.json") : null;
+}
+async function readAutoLedger() {
+  const p = getLedgerPath();
+  if (!p || !fs23.existsSync(p)) return null;
+  try {
+    const raw = await fs23.promises.readFile(p, "utf8");
+    const parsed = JSON.parse(raw);
+    return parsed && Array.isArray(parsed.steps) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+async function writeAutoLedger(ledger) {
+  const p = getLedgerPath();
+  if (!p) return;
+  ledger.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
+  await fs23.promises.mkdir(path25.dirname(p), { recursive: true });
+  await fs23.promises.writeFile(p, JSON.stringify(ledger, null, 2), "utf8");
+}
+async function clearAutoLedger() {
+  const p = getLedgerPath();
+  if (!p || !fs23.existsSync(p)) return;
+  await fs23.promises.unlink(p).catch(() => void 0);
+}
+function reconcileLedgerWithDisk(ledger, root) {
+  const completed = new Set(ledger.completedFiles);
+  for (const step of ledger.steps) {
+    if (step.action === "create" && step.targetPath) {
+      const full = path25.join(root, step.targetPath);
+      if (fs23.existsSync(full) && fs23.statSync(full).size > 0) {
+        step.status = "done";
+        completed.add(step.targetPath);
+      }
+    }
+  }
+  ledger.completedFiles = Array.from(completed);
+  return ledger;
+}
+function formatLedgerAwareness(ledger, currentStepId) {
+  const done = ledger.steps.filter((s) => s.status === "done");
+  const pending = ledger.steps.filter((s) => s.status !== "done");
+  const lines = [
+    `=== TASK STATE (${ledger.phase}) ===`,
+    `Goal: ${ledger.goal}`,
+    `Completed (${done.length}/${ledger.steps.length}): ${done.length ? done.map((s) => s.title).join(" | ") : "none yet"}`,
+    `Files on disk from this task: ${ledger.completedFiles.length ? ledger.completedFiles.join(", ") : "none yet"}`,
+    `Remaining (${pending.length}): ${pending.map((s) => s.id === currentStepId ? `[NOW] ${s.title}` : s.title).join(" | ") || "none"}`
+  ];
+  if (ledger.testCommand) lines.push(`Test Command: ${ledger.testCommand}`);
+  if (ledger.lastVerifyOutput) lines.push(`Last Verify Output:
+${ledger.lastVerifyOutput.slice(0, 1200)}`);
+  return lines.join("\n");
+}
+
 // src/infra/storage/stateStore.ts
 var WorkspaceCheckpointStore = class {
   async getActiveCheckpoint() {
@@ -8760,6 +9157,8 @@ var WorkspaceCheckpointStore = class {
     if (hCp && hCp.stage !== "done") return { kind: "harness", checkpoint: hCp };
     const pCp = await readPipelineCheckpoint();
     if (pCp && !pCp.done) return { kind: "pipeline", checkpoint: pCp };
+    const aCp = await readAutoLedger();
+    if (aCp && aCp.phase !== "DONE") return { kind: "auto", checkpoint: aCp };
     return null;
   }
 };
@@ -8783,7 +9182,7 @@ var ModeRegistry = class {
 var defaultModeRegistry = new ModeRegistry();
 
 // src/engine/modes/harness/harnessRunner.ts
-var vscode48 = __toESM(require("vscode"));
+var vscode50 = __toESM(require("vscode"));
 
 // src/engine/modes/harness/harnessPrompts.ts
 function buildPmPrompt(requestText, feedback) {
@@ -8860,7 +9259,7 @@ function emitStage(host, idx, title, detail, attempt = 1) {
 }
 async function runPersonaStage(host, personaId, prompt, phaseLabel) {
   const persona = await getPersonaById(personaId);
-  const batcher = createStreamBatcher(host.post, resolveClampedInt(null, vscode48.workspace.getConfiguration("studioCompanion").get("streamBatchIntervalMs"), DEFAULT_STREAM_BATCH_INTERVAL_MS, 0, 250));
+  const batcher = createStreamBatcher(host.post, resolveClampedInt(null, vscode50.workspace.getConfiguration("studioCompanion").get("streamBatchIntervalMs"), DEFAULT_STREAM_BATCH_INTERVAL_MS, 0, 250));
   let lastText = "";
   const callbacks = {
     onStatus: (s) => host.post({ type: "agentStatus", status: `[${phaseLabel}] ${s}`, phase: "HARNESS" }),
@@ -9192,16 +9591,346 @@ ${preview}`,
   }
 }
 
+// src/ui/runners/autoHost.ts
+var vscode52 = __toESM(require("vscode"));
+
+// src/engine/modes/auto/autoStateMachine.ts
+var fs25 = __toESM(require("fs"));
+var path27 = __toESM(require("path"));
+
+// src/engine/modes/auto/workspaceIndex.ts
+var vscode51 = __toESM(require("vscode"));
+var fs24 = __toESM(require("fs"));
+var path26 = __toESM(require("path"));
+async function buildWorkspaceIndex(root, goal) {
+  let workspaceFiles = [];
+  try {
+    const uris = await vscode51.workspace.findFiles("**/*", "**/{node_modules,.git,dist,__pycache__,.venv,venv,.studio_companion}/**", 300);
+    workspaceFiles = uris.map((u) => vscode51.workspace.asRelativePath(u, false)).filter((p) => !isSensitiveFilePath(p)).sort();
+  } catch {
+    workspaceFiles = [];
+  }
+  const runner = detectRunnerInDir(root);
+  const manifestParts = [];
+  const hasUv = fs24.existsSync(path26.join(root, "uv.lock"));
+  const hasVenv = fs24.existsSync(path26.join(root, ".venv")) || fs24.existsSync(path26.join(root, "venv"));
+  if (hasUv || hasVenv) {
+    manifestParts.push(`Python Env: ${hasUv ? "uv (uv.lock) + " : ""}${hasVenv ? ".venv" : "managed"} (run_terminal auto-activates .venv)`);
+  }
+  for (const mf of ["pyproject.toml", "package.json", "Cargo.toml", "go.mod"]) {
+    const full = path26.join(root, mf);
+    if (fs24.existsSync(full)) {
+      try {
+        manifestParts.push(`--- ${mf} ---
+${fs24.readFileSync(full, "utf8").slice(0, 1500)}`);
+      } catch {
+      }
+    }
+  }
+  const tokens = (goal.toLowerCase().match(/[a-z0-9_./-]{3,}/g) || []).filter((t) => t.length >= 3);
+  const scored = workspaceFiles.map((f) => {
+    const low = f.toLowerCase();
+    let score = 0;
+    for (const t of tokens) if (low.includes(t)) score += t.includes(".") || t.includes("/") ? 4 : 2;
+    if (/(conftest|models|schema|base\.py|main\.py|app\.py)/i.test(low)) score += 1;
+    return { f, score };
+  }).sort((a, b) => b.score - a.score || a.f.localeCompare(b.f));
+  const preloadedFiles = {};
+  let budget = 5e3;
+  for (const { f, score } of scored) {
+    if (score < 2 || Object.keys(preloadedFiles).length >= 4 || budget <= 0) break;
+    try {
+      const full = path26.join(root, f);
+      const stat = fs24.statSync(full);
+      if (stat.isDirectory() || stat.size > 40 * 1024) continue;
+      const content = fs24.readFileSync(full, "utf8").slice(0, 2200);
+      preloadedFiles[f] = content;
+      budget -= content.length;
+    } catch {
+    }
+  }
+  return {
+    root,
+    workspaceFiles,
+    stack: runner.stack,
+    testCommand: runner.testCommand,
+    manifestSummary: manifestParts.join("\n\n") || `Detected stack: ${runner.stack}, runner: ${runner.runner}`,
+    preloadedFiles
+  };
+}
+
+// src/engine/modes/auto/autoStateMachine.ts
+init_logger();
+function stripThinkAndFences(raw) {
+  const noThink = raw.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
+  const fenced = noThink.match(/^```[a-zA-Z0-9_-]*\n([\s\S]*?)\n```$/);
+  return (fenced ? fenced[1] : noThink).trim();
+}
+function parseJsonBlock(raw) {
+  const cleaned = raw.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
+  const match = cleaned.match(/```(?:json)?\s*([\s\S]*?)```/)?.[1] || cleaned.match(/\{[\s\S]*\}/)?.[0] || cleaned;
+  try {
+    return JSON.parse(match);
+  } catch {
+    return null;
+  }
+}
+function readFilesMap(root, relPaths, validSet) {
+  const out = {};
+  for (const rel of relPaths.slice(0, 6)) {
+    if (!validSet.has(rel)) continue;
+    try {
+      const full = path27.join(root, rel);
+      if (fs25.existsSync(full) && !fs25.statSync(full).isDirectory()) out[rel] = fs25.readFileSync(full, "utf8").slice(0, 3500);
+    } catch {
+    }
+  }
+  return out;
+}
+async function runAutoStateMachine(host, goal, resumeLedger) {
+  const { client, modelId, root, signal } = host;
+  const setStatus = (status, phase) => host.post({ type: "agentStatus", status, phase });
+  const postInfo = (message) => host.post({ type: "info", message });
+  setStatus("Indexing workspace & environment...", "INDEX");
+  const idx = await buildWorkspaceIndex(root, goal);
+  logInfo("AutoSM", `INDEX files=${idx.workspaceFiles.length} testCmd=${idx.testCommand || "none"}`);
+  const validFiles = new Set(idx.workspaceFiles);
+  let ledger;
+  let readMap = { ...idx.preloadedFiles };
+  if (resumeLedger) {
+    ledger = reconcileLedgerWithDisk({ ...resumeLedger, workspaceFiles: idx.workspaceFiles }, root);
+    readMap = { ...readMap, ...readFilesMap(root, ledger.filesToRead, validFiles) };
+    postInfo(`Resuming task from **${ledger.phase}** (${ledger.steps.filter((s) => s.status === "done").length}/${ledger.steps.length} steps complete).`);
+  } else {
+    setStatus("Planning concrete file steps...", "PLAN");
+    const planPrompt = [
+      `Goal: ${goal}`,
+      `Manifest & Env:
+${idx.manifestSummary}`,
+      `Detected Test Command: ${idx.testCommand || "none"}`,
+      `Workspace Files (ONLY reference existing paths from this list when reading/editing):
+${idx.workspaceFiles.slice(0, 140).join("\n")}`,
+      Object.keys(readMap).length ? `Preloaded Files:
+${Object.entries(readMap).map(([k, v]) => `--- ${k} ---
+${v}`).join("\n\n")}` : "",
+      'Return ONLY valid JSON: {"files_to_read":["..."],"test_command":"...or null","steps":[{"title":"...","action":"create|edit|command","targetPath":"...","description":"..."}]} (max 6 steps).'
+    ].filter(Boolean).join("\n\n");
+    const rawPlan = await client.completeOnce(modelId, [
+      { role: "system", content: "You are a precise software architect. Output ONLY valid JSON matching the requested schema." },
+      { role: "user", content: planPrompt }
+    ], signal, 0.1);
+    const parsed = parseJsonBlock(rawPlan);
+    if (!parsed?.steps || parsed.steps.length === 0) {
+      logWarn("AutoSM", "PLAN returned no valid steps, falling back to agent loop");
+      return { handled: false, touchedFiles: [], summary: "" };
+    }
+    const filesToRead = (parsed.files_to_read || []).filter((f) => validFiles.has(f));
+    readMap = { ...readMap, ...readFilesMap(root, filesToRead, validFiles) };
+    const steps = parsed.steps.slice(0, 6).map((s, i) => ({
+      id: `step_${i + 1}`,
+      title: String(s.title || `Step ${i + 1}`),
+      action: s.action === "edit" || s.action === "command" ? s.action : "create",
+      targetPath: String(s.targetPath || ""),
+      description: String(s.description || s.title || ""),
+      status: "pending"
+    }));
+    ledger = {
+      taskId: `auto_${Date.now()}`,
+      goal,
+      phase: "EXECUTE",
+      workspaceFiles: idx.workspaceFiles,
+      testCommand: parsed.test_command ?? idx.testCommand,
+      filesToRead,
+      steps,
+      completedFiles: [],
+      fixAttempts: 0,
+      updatedAt: (/* @__PURE__ */ new Date()).toISOString()
+    };
+    await writeAutoLedger(ledger);
+    postInfo(`**Plan (${steps.length} step${steps.length === 1 ? "" : "s"}):**
+${steps.map((s, i) => `${i + 1}. ${s.title}${s.targetPath ? ` (\`${s.targetPath}\`)` : ""}`).join("\n")}`);
+  }
+  const snapshots = [];
+  const touched = new Set(ledger.completedFiles);
+  for (let i = 0; i < ledger.steps.length; i++) {
+    if (signal.aborted) break;
+    const step = ledger.steps[i];
+    if (step.status === "done") continue;
+    ledger.phase = "EXECUTE";
+    logInfo("AutoSM", `EXECUTE [${i + 1}/${ledger.steps.length}] ${step.action} ${step.targetPath}`);
+    setStatus(`[${i + 1}/${ledger.steps.length}] ${step.title}`, "EXECUTE");
+    if (step.action === "command") {
+      const out = await runStreamingTerminal(`auto_cmd_${i}`, step.targetPath || step.description, root, void 0, 45e3);
+      step.status = /^Tool error:/i.test(out) ? "failed" : "done";
+      step.notes = out.slice(0, 500);
+      await writeAutoLedger(ledger);
+      continue;
+    }
+    const existingTarget = step.targetPath && fs25.existsSync(path27.join(root, step.targetPath)) ? fs25.readFileSync(path27.join(root, step.targetPath), "utf8").slice(0, 4500) : "";
+    const ctxFiles = Object.entries(readMap).map(([k, v]) => `--- ${k} ---
+${v}`).join("\n\n");
+    const codePrompt = [
+      formatLedgerAwareness(ledger, step.id),
+      `Current Step: ${step.title} (${step.action} ${step.targetPath})`,
+      `Details: ${step.description}`,
+      ctxFiles ? `Reference Files:
+${ctxFiles}` : "",
+      existingTarget ? `Current Content of ${step.targetPath}:
+${existingTarget}` : "",
+      `Output ONLY the complete final file content for "${step.targetPath}" with no prose or explanation.`
+    ].filter(Boolean).join("\n\n");
+    const rawCode = await client.completeOnce(modelId, [
+      { role: "system", content: "You are an expert software engineer. Output ONLY the complete file source code." },
+      { role: "user", content: codePrompt }
+    ], signal, 0.1);
+    const code = stripThinkAndFences(rawCode);
+    if (code && step.targetPath) {
+      const snap = await captureSnapshot("create_file", { path: step.targetPath });
+      if (snap) snapshots.push(snap);
+      const res = await executeTool("create_file", { path: step.targetPath, content: code, overwrite: true });
+      if (!/^Tool error:/i.test(res.output)) {
+        step.status = "done";
+        touched.add(step.targetPath);
+        ledger.completedFiles = Array.from(touched);
+        readMap[step.targetPath] = code.slice(0, 3500);
+      } else {
+        step.status = "failed";
+        step.notes = res.output;
+      }
+    } else {
+      step.status = "failed";
+    }
+    await writeAutoLedger(ledger);
+  }
+  while (!signal.aborted && ledger.testCommand) {
+    ledger.phase = "VERIFY";
+    logInfo("AutoSM", `VERIFY cmd=${ledger.testCommand}`);
+    setStatus(`Verifying: ${ledger.testCommand}`, "VERIFY");
+    const vOut = await runStreamingTerminal(`auto_verify_${Date.now()}`, ledger.testCommand, root, void 0, 6e4);
+    ledger.lastVerifyOutput = vOut.slice(0, 2e3);
+    if (!/^Tool error:/i.test(vOut)) {
+      ledger.phase = "DONE";
+      await clearAutoLedger();
+      if (snapshots.length > 0) await host.recordSnapshots(snapshots);
+      const summary = `Completed ${ledger.steps.length} step(s) and verified with \`${ledger.testCommand}\`.`;
+      postInfo(`\u2713 ${summary}
+${vOut.slice(0, 500)}`);
+      return { handled: true, touchedFiles: Array.from(touched), summary };
+    }
+    if (ledger.fixAttempts >= 2) {
+      ledger.phase = "BLOCKED";
+      await writeAutoLedger(ledger);
+      if (snapshots.length > 0) await host.recordSnapshots(snapshots);
+      const msg = `\u26A0\uFE0F Tests failed after ${ledger.fixAttempts} fix attempt(s). Say **/continue** to resume fixing:
+${vOut.slice(0, 800)}`;
+      host.post({ type: "error", message: msg });
+      return { handled: true, touchedFiles: Array.from(touched), summary: msg };
+    }
+    ledger.phase = "FIX";
+    ledger.fixAttempts++;
+    setStatus(`Fixing test failure (${ledger.fixAttempts}/2)...`, "FIX");
+    const fixRaw = await client.completeOnce(modelId, [
+      { role: "system", content: 'Fix the failing tests. Return ONLY JSON: {"targetPath":"...","content":"full updated file content"}.' },
+      { role: "user", content: `${formatLedgerAwareness(ledger)}
+
+Files:
+${Object.entries(readMap).map(([k, v]) => `--- ${k} ---
+${v}`).join("\n\n")}` }
+    ], signal, 0.1);
+    const fix = parseJsonBlock(fixRaw);
+    if (!fix?.targetPath || !fix?.content) {
+      ledger.phase = "BLOCKED";
+      await writeAutoLedger(ledger);
+      break;
+    }
+    const snap = await captureSnapshot("create_file", { path: fix.targetPath });
+    if (snap) snapshots.push(snap);
+    await executeTool("create_file", { path: fix.targetPath, content: stripThinkAndFences(fix.content), overwrite: true });
+    touched.add(fix.targetPath);
+    readMap[fix.targetPath] = stripThinkAndFences(fix.content).slice(0, 3500);
+    await writeAutoLedger(ledger);
+  }
+  ledger.phase = "DONE";
+  await clearAutoLedger();
+  if (snapshots.length > 0) await host.recordSnapshots(snapshots);
+  const doneSummary = `Completed ${ledger.steps.filter((s) => s.status === "done").length}/${ledger.steps.length} step(s).`;
+  postInfo(`\u2713 ${doneSummary}`);
+  return { handled: true, touchedFiles: Array.from(touched), summary: doneSummary };
+}
+
+// src/ui/runners/autoHost.ts
+init_scratchpad();
+async function runAutoTurn(ctx, modelId, text, resumeLedger) {
+  const root = vscode52.workspace.workspaceFolders?.[0]?.uri.fsPath;
+  if (!root) return false;
+  const turnId = `auto_${Date.now()}`;
+  ctx.sessionCtrl.markCheckpoint(turnId);
+  ctx.sessionCtrl.uiMessages.push({ type: "user", text });
+  const ac = new AbortController();
+  ctx.setAbortController(ac);
+  ctx.post({ type: "generationStart", turnId, phase: resumeLedger ? "RESUME" : "AUTO" });
+  const postWithHistory = (raw) => {
+    const msg = raw;
+    if (msg?.type === "info" && typeof msg.message === "string") {
+      ctx.sessionCtrl.uiMessages.push({ type: "info", text: msg.message });
+    } else if (msg?.type === "error" && typeof msg.message === "string") {
+      ctx.sessionCtrl.uiMessages.push({ type: "error", text: msg.message });
+    }
+    ctx.post(raw);
+  };
+  try {
+    const res = await runAutoStateMachine(
+      {
+        client: ctx.client,
+        modelId,
+        root,
+        signal: ac.signal,
+        post: postWithHistory,
+        recordSnapshots: (snaps) => ctx.sessionCtrl.recordSnapshots(turnId, snaps, "auto")
+      },
+      text,
+      resumeLedger
+    );
+    if (!res.handled) {
+      ctx.sessionCtrl.uiMessages.pop();
+      return false;
+    }
+    void appendWorkLog({
+      phase: "AUTO",
+      action: res.summary.slice(0, 130),
+      detail: `Files: ${res.touchedFiles.join(", ") || "none"} \xB7 Mode: auto`
+    });
+    ctx.post({
+      type: "turnComplete",
+      turnId,
+      summary: res.summary,
+      touchedFiles: res.touchedFiles,
+      hasGitBranch: await isGitRepo()
+    });
+    return true;
+  } catch (err) {
+    if (!(err instanceof Error && err.name === "AbortError")) {
+      const m = err instanceof Error ? err.message : String(err);
+      postWithHistory({ type: "error", message: `Auto state machine error: ${m}` });
+    }
+    return true;
+  } finally {
+    ctx.setAbortController(void 0);
+    ctx.post({ type: "generationEnd", turnId });
+    await ctx.persistSession();
+  }
+}
+
 // src/ui/controllers/userMessagePipeline.ts
 init_turnSetup();
 
 // src/ui/runners/agentTurnRunner.ts
 init_scratchpad();
-var vscode49 = __toESM(require("vscode"));
+var vscode53 = __toESM(require("vscode"));
 init_logger();
 async function runNormalAgentTurn(opts) {
   const { host, turnId, rawText, turnModelId, effectiveMode, activePersona, preprocess, reasoningEffort, reasoningControl, signal } = opts;
-  const vsCfg = vscode49.workspace.getConfiguration("studioCompanion");
+  const vsCfg = vscode53.workspace.getConfiguration("studioCompanion");
   const ctxCfg = await readContextConfig();
   const batchMs = resolveClampedInt(ctxCfg.stream_batch_interval_ms, vsCfg.get("streamBatchIntervalMs"), DEFAULT_STREAM_BATCH_INTERVAL_MS, 0, 250);
   const batcher = createStreamBatcher(host.post, batchMs);
@@ -9304,7 +10033,7 @@ async function runNormalAgentTurn(opts) {
     if (editedFileCount > 0 && !signal.aborted) {
       const freshCfg = await readContextConfig();
       const verifyCmd = freshCfg.verify_command;
-      const root = vscode49.workspace.workspaceFolders?.[0]?.uri.fsPath;
+      const root = vscode53.workspace.workspaceFolders?.[0]?.uri.fsPath;
       if (verifyCmd && root) {
         const termTimeoutMs = resolveClampedInt(freshCfg.terminal_timeout_seconds, vsCfg.get("terminalTimeoutSeconds"), DEFAULT_TERMINAL_TIMEOUT_SECONDS, 5, 600) * 1e3;
         host.post({ type: "agentStatus", status: `Verifying: ${verifyCmd}`, phase: "VERIFY" });
@@ -9356,6 +10085,7 @@ ${vOut.slice(0, 600)}`;
 }
 
 // src/ui/controllers/userMessagePipeline.ts
+init_logger();
 async function runUserMessagePipeline(state, modelId, mode, methodology, text, attachment) {
   const { ctx } = state;
   if (!modelId) {
@@ -9386,6 +10116,7 @@ async function runUserMessagePipeline(state, modelId, mode, methodology, text, a
   });
   const preprocess = route.preprocess;
   const turnModelId = activePersona?.model ? baseModelId : route.targetModelId;
+  logInfo("Pipeline", `mode=${mode} intent=${preprocess.intent} tier=${route.tier} model=${turnModelId} effort=${route.reasoningEffort} continue=${continueRequested}`);
   let effectivePrompt = activePersona ? cleanedText : text;
   if (continueRequested && mode !== "readonly") {
     const cp = await defaultCheckpointStore.getActiveCheckpoint();
@@ -9395,6 +10126,11 @@ async function runUserMessagePipeline(state, modelId, mode, methodology, text, a
     }
     if (cp?.kind === "pipeline") {
       await runPipelineTurn(ctx, turnModelId, cp.checkpoint.pipelineId, text);
+      return;
+    }
+    if (cp?.kind === "auto") {
+      await runAutoTurn(ctx, turnModelId, continueNote ? `${cp.checkpoint.goal}
+Note: ${continueNote}` : cp.checkpoint.goal, cp.checkpoint);
       return;
     }
     if (ctx.sessionCtrl.history.length === 0) {
@@ -9414,7 +10150,9 @@ async function runUserMessagePipeline(state, modelId, mode, methodology, text, a
     });
   }
   let attachedContext = "";
-  if (preprocess.intent !== "conversational" && !continueRequested) {
+  if (preprocess.intent !== "conversational" && continueRequested) {
+    attachedContext = await buildGroundingPack(text, preprocess.intent);
+  } else if (preprocess.intent !== "conversational") {
     ctx.attachments.syncActiveFile();
     const blocks = ctx.attachments.buildContextBlocks(attachment);
     if (!preprocess.skipTargetFolderPrompt) {
@@ -9422,6 +10160,8 @@ async function runUserMessagePipeline(state, modelId, mode, methodology, text, a
       if (folder && folder !== ".") blocks.unshift(`Target Folder Selected by User: ${folder}`);
     }
     blocks.push(...await resolveSmartMentions(text));
+    const grounding = await buildGroundingPack(text, preprocess.intent);
+    if (grounding) blocks.push(grounding);
     attachedContext = blocks.join("\n\n");
   }
   const modeReg = new ModeRegistry();
@@ -9437,6 +10177,9 @@ ${attachedContext}` : effectivePrompt) });
     await matchedRunner.run({ mode, skipExpressPlanner: preprocess.skipExpressPlanner });
     return;
   }
+  if (mode === "auto" && preprocess.intent === "task" && !preprocess.skipExpressPlanner && !continueRequested && await runAutoTurn(ctx, turnModelId, attachedContext ? `${effectivePrompt}
+
+${attachedContext}` : effectivePrompt)) return;
   const threshold = ctx.modelsCtrl.contextConfig.auto_compact_threshold;
   const maxTokens = ctx.modelsCtrl.getActiveContextLength();
   const sysTokens = estimateTextTokens(getMessageTextContent(buildSystemPrompt(mode).content));
@@ -9588,7 +10331,7 @@ var SidebarProvider = class {
   }
   resolveWebviewView(webviewView) {
     this.view = webviewView;
-    webviewView.webview.options = { enableScripts: true, localResourceRoots: [vscode50.Uri.joinPath(this.extensionUri, "dist")] };
+    webviewView.webview.options = { enableScripts: true, localResourceRoots: [vscode54.Uri.joinPath(this.extensionUri, "dist")] };
     webviewView.webview.html = getWebviewHtml(webviewView.webview, this.extensionUri);
     const routerHost = createRouterHost(this.getProviderContext(), () => this.handleReady());
     webviewView.webview.onDidReceiveMessage(async (msg) => {
@@ -9605,13 +10348,13 @@ var SidebarProvider = class {
   runInlineEdit = () => runInlineQuickEdit(this.client, this.diffProvider, this.modelsCtrl.selectedModelId);
   async copyDebugReport(extensionVersion) {
     const report = await buildRedactedDebugReport({ extensionVersion, selectedModelId: this.modelsCtrl.selectedModelId, loadedModelsCount: this.modelsCtrl.models.filter((m) => m.state === "loaded").length, mode: this.currentMode, methodology: this.currentMethodology });
-    await vscode50.env.clipboard.writeText(report);
-    vscode50.window.showInformationMessage("Studio Companion: Redacted debug report copied to clipboard.");
+    await vscode54.env.clipboard.writeText(report);
+    vscode54.window.showInformationMessage("Studio Companion: Redacted debug report copied to clipboard.");
   }
   attachActiveSelection() {
     const sel = getActiveSelection();
     if (!sel) {
-      vscode50.window.showInformationMessage("Select some code in an editor first.");
+      vscode54.window.showInformationMessage("Select some code in an editor first.");
       return;
     }
     this.post({ type: "selectionAttached", selection: sel });
@@ -9680,14 +10423,14 @@ var SidebarProvider = class {
       }, m, mode, meth, txt, att),
       post: (m) => this.post(m),
       notifyUser: (l, msg, lbl, fn) => this.notifyUser(l, msg, lbl, fn),
-      focusChatView: () => vscode50.commands.executeCommand("studioCompanion.chatView.focus")
+      focusChatView: () => vscode54.commands.executeCommand("studioCompanion.chatView.focus")
     };
   }
   async handleReady() {
     ensureTerminalConfig();
     await this.modelsCtrl.reloadConfig();
     if (!this.sessionCtrl.sessionRestored) {
-      const cfg = vscode50.workspace.getConfiguration("studioCompanion");
+      const cfg = vscode54.workspace.getConfiguration("studioCompanion");
       this.currentMode = cfg.get("defaultMode") || "manual";
       this.currentMethodology = cfg.get("defaultMethodology") || "standard";
       this.sessionCtrl.sessionRestored = true;
@@ -9751,8 +10494,8 @@ var SidebarProvider = class {
     }
   }
   async notifyUser(level, message, actionLabel, onAction) {
-    if (!vscode50.window.state.focused) sendOsNotification("Studio Companion", message, level);
-    const picked = actionLabel ? await (level === "warn" ? vscode50.window.showWarningMessage : vscode50.window.showInformationMessage)(message, actionLabel) : await (level === "warn" ? vscode50.window.showWarningMessage : vscode50.window.showInformationMessage)(message);
+    if (!vscode54.window.state.focused) sendOsNotification("Studio Companion", message, level);
+    const picked = actionLabel ? await (level === "warn" ? vscode54.window.showWarningMessage : vscode54.window.showInformationMessage)(message, actionLabel) : await (level === "warn" ? vscode54.window.showWarningMessage : vscode54.window.showInformationMessage)(message);
     if (picked && picked === actionLabel && onAction) onAction();
   }
   post = (message) => {
@@ -9761,18 +10504,18 @@ var SidebarProvider = class {
 };
 
 // src/engine/modes/inline/codeActions.ts
-var vscode51 = __toESM(require("vscode"));
+var vscode55 = __toESM(require("vscode"));
 var StudioCodeActionProvider = class {
   static providedCodeActionKinds = [
-    vscode51.CodeActionKind.QuickFix,
-    vscode51.CodeActionKind.Refactor
+    vscode55.CodeActionKind.QuickFix,
+    vscode55.CodeActionKind.Refactor
   ];
   provideCodeActions(_document, range, context) {
     const actions = [];
     if (context.diagnostics.length > 0) {
-      const fix = new vscode51.CodeAction(
+      const fix = new vscode55.CodeAction(
         "Studio Companion: Fix diagnostics in selection",
-        vscode51.CodeActionKind.QuickFix
+        vscode55.CodeActionKind.QuickFix
       );
       const messages = context.diagnostics.map((d) => `Line ${d.range.start.line + 1}: ${d.message}`).join("; ");
       fix.command = {
@@ -9783,9 +10526,9 @@ var StudioCodeActionProvider = class {
       actions.push(fix);
     }
     if (!range.isEmpty) {
-      const explain = new vscode51.CodeAction(
+      const explain = new vscode55.CodeAction(
         "Studio Companion: Explain selection",
-        vscode51.CodeActionKind.Refactor
+        vscode55.CodeActionKind.Refactor
       );
       explain.command = {
         command: "studioCompanion.askWithContext",
@@ -9793,9 +10536,9 @@ var StudioCodeActionProvider = class {
         arguments: ["Explain what this selected code does and point out any potential bugs."]
       };
       actions.push(explain);
-      const refactor = new vscode51.CodeAction(
+      const refactor = new vscode55.CodeAction(
         "Studio Companion: Refactor selection",
-        vscode51.CodeActionKind.Refactor
+        vscode55.CodeActionKind.Refactor
       );
       refactor.command = {
         command: "studioCompanion.askWithContext",
@@ -9809,7 +10552,7 @@ var StudioCodeActionProvider = class {
 };
 
 // src/engine/modes/inline/inlineCompletion.ts
-var vscode52 = __toESM(require("vscode"));
+var vscode56 = __toESM(require("vscode"));
 init_logger();
 function cleanCompletionText(raw) {
   let text = (raw || "").replace(/<think>[\s\S]*?<\/think>/gi, "");
@@ -9851,7 +10594,7 @@ var StudioInlineCompletionProvider = class {
   }
   provideInlineCompletionItems(document, position, context, token) {
     this.cancelPending();
-    const cfg = vscode52.workspace.getConfiguration("studioCompanion");
+    const cfg = vscode56.workspace.getConfiguration("studioCompanion");
     if (!(cfg.get("enableInlineAutocomplete") ?? false)) return Promise.resolve([]);
     if (this.client.isBusy()) return Promise.resolve([]);
     const model = (cfg.get("smallModel") || cfg.get("fastModel") || "").trim() || this.getActiveModelId();
@@ -9875,10 +10618,10 @@ var StudioInlineCompletionProvider = class {
         }
         const startLine = Math.max(0, position.line - contextLines);
         const endLine = Math.min(document.lineCount - 1, position.line + 15);
-        const prefix = document.getText(new vscode52.Range(startLine, 0, position.line, position.character));
+        const prefix = document.getText(new vscode56.Range(startLine, 0, position.line, position.character));
         const endChar = document.lineAt(endLine).text.length;
-        const suffix = document.getText(new vscode52.Range(position.line, position.character, endLine, endChar));
-        if (!prefix.trim() && context.triggerKind === vscode52.InlineCompletionTriggerKind.Automatic) {
+        const suffix = document.getText(new vscode56.Range(position.line, position.character, endLine, endChar));
+        if (!prefix.trim() && context.triggerKind === vscode56.InlineCompletionTriggerKind.Automatic) {
           cancelSub.dispose();
           if (this.pendingResolve === resolve5) this.pendingResolve = void 0;
           resolve5([]);
@@ -9897,7 +10640,7 @@ var StudioInlineCompletionProvider = class {
             resolve5([]);
             return;
           }
-          resolve5([new vscode52.InlineCompletionItem(cleaned, new vscode52.Range(position, position))]);
+          resolve5([new vscode56.InlineCompletionItem(cleaned, new vscode56.Range(position, position))]);
         } catch (err) {
           if (!(err instanceof Error && err.name === "AbortError")) {
             logInfo("InlineCompletion", `Skipped suggestion: ${err instanceof Error ? err.message : String(err)}`);
@@ -9918,7 +10661,7 @@ init_logger();
 init_ruleset();
 
 // src/infra/platform/troubleshootingGuide.ts
-var vscode53 = __toESM(require("vscode"));
+var vscode57 = __toESM(require("vscode"));
 var TROUBLESHOOTING_GUIDE_MD = `# Studio Companion \u2014 Freeze Prevention & Troubleshooting Guide
 
 If VS Code displays **"The window is not responding"** while running local LLMs with LM Studio, the **Electron Renderer / GPU compositor** has stalled for >5 seconds (not an Extension Host crash). Follow these steps in order:
@@ -9976,11 +10719,11 @@ If VS Code froze, crashed, or hit \`maxAgentSteps\`:
 - **Extension Host Logs**: Run \`Ctrl+Shift+P\` -> **Developer: Open Extension Logs Folder**.
 `;
 async function openTroubleshootingGuide() {
-  const doc = await vscode53.workspace.openTextDocument({
+  const doc = await vscode57.workspace.openTextDocument({
     content: TROUBLESHOOTING_GUIDE_MD,
     language: "markdown"
   });
-  await vscode53.window.showTextDocument(doc, { preview: false });
+  await vscode57.window.showTextDocument(doc, { preview: false });
 }
 
 // src/extension.ts
@@ -9995,58 +10738,58 @@ function activate(context) {
     provider,
     inlineProvider,
     defaultMcpManager,
-    vscode54.workspace.registerTextDocumentContentProvider(DiffContentProvider.scheme, diffProvider),
-    vscode54.window.registerWebviewViewProvider(SidebarProvider.viewType, provider, { webviewOptions: { retainContextWhenHidden: true } }),
-    vscode54.languages.registerCodeActionsProvider({ scheme: "file" }, new StudioCodeActionProvider(), { providedCodeActionKinds: StudioCodeActionProvider.providedCodeActionKinds }),
-    vscode54.languages.registerInlineCompletionItemProvider([{ scheme: "file" }, { scheme: "untitled" }], inlineProvider)
+    vscode58.workspace.registerTextDocumentContentProvider(DiffContentProvider.scheme, diffProvider),
+    vscode58.window.registerWebviewViewProvider(SidebarProvider.viewType, provider, { webviewOptions: { retainContextWhenHidden: true } }),
+    vscode58.languages.registerCodeActionsProvider({ scheme: "file" }, new StudioCodeActionProvider(), { providedCodeActionKinds: StudioCodeActionProvider.providedCodeActionKinds }),
+    vscode58.languages.registerInlineCompletionItemProvider([{ scheme: "file" }, { scheme: "untitled" }], inlineProvider)
   );
   context.subscriptions.push(
-    vscode54.commands.registerCommand("studioCompanion.openChat", () => vscode54.commands.executeCommand("studioCompanion.chatView.focus")),
-    vscode54.commands.registerCommand("studioCompanion.attachSelection", () => {
+    vscode58.commands.registerCommand("studioCompanion.openChat", () => vscode58.commands.executeCommand("studioCompanion.chatView.focus")),
+    vscode58.commands.registerCommand("studioCompanion.attachSelection", () => {
       provider.attachActiveSelection();
-      vscode54.commands.executeCommand("studioCompanion.chatView.focus");
+      vscode58.commands.executeCommand("studioCompanion.chatView.focus");
     }),
-    vscode54.commands.registerCommand("studioCompanion.refreshModels", () => provider.refreshModels()),
-    vscode54.commands.registerCommand("studioCompanion.reloadMcp", () => void defaultMcpManager.refreshAll().then((s) => vscode54.window.showInformationMessage(`Studio Companion: Loaded ${s.filter((x) => x.connected).length} MCP server(s).`))),
-    vscode54.commands.registerCommand("studioCompanion.askWithContext", (prompt) => {
+    vscode58.commands.registerCommand("studioCompanion.refreshModels", () => provider.refreshModels()),
+    vscode58.commands.registerCommand("studioCompanion.reloadMcp", () => void defaultMcpManager.refreshAll().then((s) => vscode58.window.showInformationMessage(`Studio Companion: Loaded ${s.filter((x) => x.connected).length} MCP server(s).`))),
+    vscode58.commands.registerCommand("studioCompanion.askWithContext", (prompt) => {
       provider.attachActiveSelection();
-      vscode54.commands.executeCommand("studioCompanion.chatView.focus");
+      vscode58.commands.executeCommand("studioCompanion.chatView.focus");
       if (prompt) provider.prefillPrompt(prompt);
     }),
-    vscode54.commands.registerCommand("studioCompanion.createPersona", async () => {
+    vscode58.commands.registerCommand("studioCompanion.createPersona", async () => {
       const dirUri = await ensurePersonasDir();
       if (!dirUri) {
-        vscode54.window.showInformationMessage("Open a workspace folder to create personas in .studio_companion/config/personas/.");
+        vscode58.window.showInformationMessage("Open a workspace folder to create personas in .studio_companion/config/personas/.");
         return;
       }
-      const rawName = await vscode54.window.showInputBox({ prompt: "Enter persona handle (e.g. security-auditor, product-manager)", placeHolder: "security-auditor" });
+      const rawName = await vscode58.window.showInputBox({ prompt: "Enter persona handle (e.g. security-auditor, product-manager)", placeHolder: "security-auditor" });
       if (!rawName) return;
       const slug = rawName.trim().toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "");
       if (!slug) return;
-      const fileUri = vscode54.Uri.joinPath(dirUri, `${slug}.md`);
+      const fileUri = vscode58.Uri.joinPath(dirUri, `${slug}.md`);
       try {
-        await vscode54.workspace.fs.stat(fileUri);
+        await vscode58.workspace.fs.stat(fileUri);
       } catch {
-        await vscode54.workspace.fs.writeFile(fileUri, Buffer.from(`# ${rawName.trim()}
+        await vscode58.workspace.fs.writeFile(fileUri, Buffer.from(`# ${rawName.trim()}
 
 Describe this persona's role, priorities, and rules here.
 `, "utf8"));
       }
-      await vscode54.window.showTextDocument(await vscode54.workspace.openTextDocument(fileUri), { preview: false });
+      await vscode58.window.showTextDocument(await vscode58.workspace.openTextDocument(fileUri), { preview: false });
     }),
-    vscode54.commands.registerCommand("studioCompanion.createPipeline", async () => {
+    vscode58.commands.registerCommand("studioCompanion.createPipeline", async () => {
       const dirUri = await ensurePipelinesDir();
       if (!dirUri) {
-        vscode54.window.showInformationMessage("Open a workspace folder to create pipelines in .studio_companion/config/pipelines/.");
+        vscode58.window.showInformationMessage("Open a workspace folder to create pipelines in .studio_companion/config/pipelines/.");
         return;
       }
-      const rawName = await vscode54.window.showInputBox({ prompt: "Enter pipeline ID (e.g. strict-qa, docs-only)", placeHolder: "strict-qa" });
+      const rawName = await vscode58.window.showInputBox({ prompt: "Enter pipeline ID (e.g. strict-qa, docs-only)", placeHolder: "strict-qa" });
       if (!rawName) return;
       const slug = rawName.trim().toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "");
       if (!slug) return;
-      const fileUri = vscode54.Uri.joinPath(dirUri, `${slug}.json`);
+      const fileUri = vscode58.Uri.joinPath(dirUri, `${slug}.json`);
       try {
-        await vscode54.workspace.fs.stat(fileUri);
+        await vscode58.workspace.fs.stat(fileUri);
       } catch {
         const starter = {
           id: slug,
@@ -10057,57 +10800,57 @@ Describe this persona's role, priorities, and rules here.
             { id: "execute", name: "Execute", modelTier: "primary", prompt: "Implement the approved plan:\n\n{{request}}\n\nPlan:\n{{prev_output}}", sandbox: { writablePaths: ["src/**", "tests/**"], maxSteps: 14 }, onFailure: "retry", maxRetries: 1 }
           ]
         };
-        await vscode54.workspace.fs.writeFile(fileUri, Buffer.from(JSON.stringify(starter, null, 2) + "\n", "utf8"));
+        await vscode58.workspace.fs.writeFile(fileUri, Buffer.from(JSON.stringify(starter, null, 2) + "\n", "utf8"));
       }
-      await vscode54.window.showTextDocument(await vscode54.workspace.openTextDocument(fileUri), { preview: false });
+      await vscode58.window.showTextDocument(await vscode58.workspace.openTextDocument(fileUri), { preview: false });
     }),
-    vscode54.commands.registerCommand("studioCompanion.editThemeConfig", async () => {
+    vscode58.commands.registerCommand("studioCompanion.editThemeConfig", async () => {
       const uri = await ensureThemeConfig();
       if (!uri) {
-        vscode54.window.showInformationMessage("Open a workspace folder to edit .studio_companion/config/theme_config.json.");
+        vscode58.window.showInformationMessage("Open a workspace folder to edit .studio_companion/config/theme_config.json.");
         return;
       }
-      await vscode54.window.showTextDocument(await vscode54.workspace.openTextDocument(uri), { preview: false });
+      await vscode58.window.showTextDocument(await vscode58.workspace.openTextDocument(uri), { preview: false });
     }),
-    vscode54.commands.registerCommand("studioCompanion.inlineEdit", () => void provider.runInlineEdit()),
-    vscode54.commands.registerCommand("studioCompanion.copyDebugReport", () => {
-      const ver = String(vscode54.extensions.getExtension("studio-companion.studio-companion")?.packageJSON?.version || "0.12.5");
+    vscode58.commands.registerCommand("studioCompanion.inlineEdit", () => void provider.runInlineEdit()),
+    vscode58.commands.registerCommand("studioCompanion.copyDebugReport", () => {
+      const ver = String(vscode58.extensions.getExtension("studio-companion.studio-companion")?.packageJSON?.version || "0.12.5");
       void provider.copyDebugReport(ver);
     }),
-    vscode54.commands.registerCommand("studioCompanion.openLogs", () => showLogs()),
-    vscode54.commands.registerCommand("studioCompanion.troubleshootingGuide", () => void openTroubleshootingGuide()),
-    vscode54.commands.registerCommand("studioCompanion.selectFastModel", () => void pickModelForSetting(() => provider.client.listModels(), "fastModel", "Fast / Small Model")),
-    vscode54.commands.registerCommand("studioCompanion.selectDefaultModel", () => void pickModelForSetting(() => provider.client.listModels(), "defaultModel", "Default Model")),
-    vscode54.commands.registerCommand("studioCompanion.editRuleset", async () => {
+    vscode58.commands.registerCommand("studioCompanion.openLogs", () => showLogs()),
+    vscode58.commands.registerCommand("studioCompanion.troubleshootingGuide", () => void openTroubleshootingGuide()),
+    vscode58.commands.registerCommand("studioCompanion.selectFastModel", () => void pickModelForSetting(() => provider.client.listModels(), "fastModel", "Fast / Small Model")),
+    vscode58.commands.registerCommand("studioCompanion.selectDefaultModel", () => void pickModelForSetting(() => provider.client.listModels(), "defaultModel", "Default Model")),
+    vscode58.commands.registerCommand("studioCompanion.editRuleset", async () => {
       const uri = await ensureRulesetFile();
       if (!uri) {
-        vscode54.window.showInformationMessage("Open a workspace folder to edit .studio_companion/config/ruleset.md.");
+        vscode58.window.showInformationMessage("Open a workspace folder to edit .studio_companion/config/ruleset.md.");
         return;
       }
-      await vscode54.window.showTextDocument(await vscode54.workspace.openTextDocument(uri), { preview: false });
+      await vscode58.window.showTextDocument(await vscode58.workspace.openTextDocument(uri), { preview: false });
     }),
-    vscode54.commands.registerCommand("studioCompanion.editSystemPrompt", async () => {
-      const root = vscode54.workspace.workspaceFolders?.[0]?.uri;
+    vscode58.commands.registerCommand("studioCompanion.editSystemPrompt", async () => {
+      const root = vscode58.workspace.workspaceFolders?.[0]?.uri;
       if (!root) {
-        vscode54.window.showInformationMessage("Open a workspace folder to edit .studio_companion/config/system_prompt.md.");
+        vscode58.window.showInformationMessage("Open a workspace folder to edit .studio_companion/config/system_prompt.md.");
         return;
       }
-      const dirUri = vscode54.Uri.joinPath(root, ".studio_companion", "config");
-      const fileUri = vscode54.Uri.joinPath(dirUri, "system_prompt.md");
-      const legacyUri = vscode54.Uri.joinPath(root, ".studio_companion", "system_prompt.md");
-      await vscode54.workspace.fs.createDirectory(dirUri);
+      const dirUri = vscode58.Uri.joinPath(root, ".studio_companion", "config");
+      const fileUri = vscode58.Uri.joinPath(dirUri, "system_prompt.md");
+      const legacyUri = vscode58.Uri.joinPath(root, ".studio_companion", "system_prompt.md");
+      await vscode58.workspace.fs.createDirectory(dirUri);
       try {
-        await vscode54.workspace.fs.stat(fileUri);
+        await vscode58.workspace.fs.stat(fileUri);
       } catch {
         try {
-          const legacyBytes = await vscode54.workspace.fs.readFile(legacyUri);
-          await vscode54.workspace.fs.writeFile(fileUri, legacyBytes);
-          await vscode54.workspace.fs.delete(legacyUri, { useTrash: false });
+          const legacyBytes = await vscode58.workspace.fs.readFile(legacyUri);
+          await vscode58.workspace.fs.writeFile(fileUri, legacyBytes);
+          await vscode58.workspace.fs.delete(legacyUri, { useTrash: false });
         } catch {
-          await vscode54.workspace.fs.writeFile(fileUri, Buffer.from("# Project System Instructions\n\nAdd coding conventions, architecture rules, or preferred commands for Studio Companion here.\n", "utf8"));
+          await vscode58.workspace.fs.writeFile(fileUri, Buffer.from("# Project System Instructions\n\nAdd coding conventions, architecture rules, or preferred commands for Studio Companion here.\n", "utf8"));
         }
       }
-      await vscode54.window.showTextDocument(await vscode54.workspace.openTextDocument(fileUri), { preview: false });
+      await vscode58.window.showTextDocument(await vscode58.workspace.openTextDocument(fileUri), { preview: false });
     })
   );
   void defaultMcpManager.refreshAll();

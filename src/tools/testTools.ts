@@ -26,8 +26,9 @@ export function detectRunnerInDir(cwd: string): DetectedRunner {
       return { stack: 'node', runner: 'npm test', testCommand: 'npm test', checkCommand: null, cwd };
     }
   }
-  if (fs.existsSync(path.join(cwd, 'pyproject.toml')) || fs.existsSync(path.join(cwd, 'pytest.ini'))) {
-    return { stack: 'python', runner: 'pytest', testCommand: 'pytest -q', checkCommand: 'python3 -m compileall -q .', cwd };
+  if (fs.existsSync(path.join(cwd, 'pyproject.toml')) || fs.existsSync(path.join(cwd, 'pytest.ini')) || fs.existsSync(path.join(cwd, 'uv.lock'))) {
+    const useUv = fs.existsSync(path.join(cwd, 'uv.lock'));
+    return { stack: 'python', runner: useUv ? 'uv run pytest' : 'pytest', testCommand: useUv ? 'uv run pytest -q' : 'pytest -q', checkCommand: 'python3 -m compileall -q .', cwd };
   }
   if (fs.existsSync(path.join(cwd, 'go.mod'))) {
     return { stack: 'go', runner: 'go test', testCommand: 'go test ./...', checkCommand: 'go vet ./...', cwd };

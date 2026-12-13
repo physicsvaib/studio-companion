@@ -86,7 +86,7 @@ export function readUiSettingsPayload(): UiSettingsPayload {
     lmstudioLoadUnifiedKvCache: cfg.get<boolean>('lmstudioLoadUnifiedKvCache') ?? false,
     lmstudioLoadGpuOffload: cfg.get<number | null>('lmstudioLoadGpuOffload') ?? null,
     lmstudioLoadCpuThreads: cfg.get<number | null>('lmstudioLoadCpuThreads') ?? null,
-    maxAgentSteps: cfg.get<number>('maxAgentSteps') ?? 12,
+    maxAgentSteps: cfg.get<number>('maxAgentSteps') ?? 40,
     maxToolRetries: cfg.get<number>('maxToolRetries') ?? 3,
     temperature: cfg.get<number>('temperature') ?? 0.2,
     autoCompactThreshold: cfg.get<number>('autoCompactThreshold') ?? 0.8,

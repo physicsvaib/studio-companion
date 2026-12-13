@@ -15,7 +15,7 @@ export interface SettingSchemaEntry {
 
 export const SETTINGS_SCHEMA: SettingSchemaEntry[] = [
   { key: 'developmentGranularity', kind: 'integer', defaultValue: 1, min: 1, max: 3, step: 1, label: 'Step Granularity', category: 'Development & Granularity' },
-  { key: 'maxAgentSteps', kind: 'integer', defaultValue: 12, min: 1, max: 100, label: 'Max Loop Steps', category: 'Development & Granularity' },
+  { key: 'maxAgentSteps', kind: 'integer', defaultValue: 40, min: 1, max: 200, label: 'Max Loop Steps', category: 'Development & Granularity' },
   { key: 'maxToolRetries', kind: 'integer', defaultValue: 3, min: 1, max: 10, label: 'Max Tool Retries', category: 'Development & Granularity' },
   { key: 'temperature', kind: 'number', defaultValue: 0.2, min: 0, max: 2, step: 0.1, label: 'Temperature', category: 'Development & Granularity' },
   { key: 'verifyCommand', kind: 'string', defaultValue: '', label: 'Verify Command', category: 'Development & Granularity' },

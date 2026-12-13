@@ -41,8 +41,8 @@ export interface ContextConfig {
 }
 
 export const DEFAULT_CONTEXT_LIMIT = 8192;
-export const DEFAULT_MAX_AGENT_STEPS = 12;
-export const MAX_AGENT_STEPS_CAP = 100;
+export const DEFAULT_MAX_AGENT_STEPS = 40;
+export const MAX_AGENT_STEPS_CAP = 200;
 export const DEFAULT_MAX_TOOL_RETRIES = 3;
 export const DEFAULT_DEVELOPMENT_GRANULARITY: DevelopmentGranularity = 1;
 export const DEFAULT_STREAM_IDLE_TIMEOUT_SECONDS = 180;

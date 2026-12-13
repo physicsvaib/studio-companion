@@ -5,6 +5,7 @@ import { buildSystemPrompt } from '../../engine/loop/loop';
 import { resolveTurnRoute } from '../../engine/routing/intentRouter';
 import { resolvePersonaFromPrompt } from '../../personas/personas';
 import { resolveSmartMentions } from '../../engine/context/smartMentions';
+import { buildGroundingPack } from '../../engine/context/groundingPack';
 import { tryHandleSlashCommand } from './slashCommands';
 import { startOrRefineExpressPlan } from '../runners/expressRunner';
 import { isContinueCommand } from '../../engine/modes/harness/harnessPad';
@@ -12,9 +13,11 @@ import { defaultCheckpointStore } from '../../infra/storage/stateStore';
 import { ModeRegistry } from '../../engine/modes/modeRegistry';
 import { runHarnessTurn } from '../runners/harnessHost';
 import { runPipelineTurn } from '../runners/pipelineHost';
+import { runAutoTurn } from '../runners/autoHost';
 import { ensureProjectGuidance, resolveTargetFolderIfNeeded } from './turnSetup';
 import { runNormalAgentTurn } from '../runners/agentTurnRunner';
 import { ProviderContext, createExpressHost, createSlashHost } from './providerHosts';
+import { logInfo } from '../../core/logging/logger';
 
 export interface UserMessagePipelineState {
   ctx: ProviderContext;
@@ -54,12 +57,14 @@ export async function runUserMessagePipeline(
   });
   const preprocess = route.preprocess;
   const turnModelId = activePersona?.model ? baseModelId : route.targetModelId;
+  logInfo('Pipeline', `mode=${mode} intent=${preprocess.intent} tier=${route.tier} model=${turnModelId} effort=${route.reasoningEffort} continue=${continueRequested}`);
   let effectivePrompt = activePersona ? cleanedText : text;
 
   if (continueRequested && mode !== 'readonly') {
     const cp = await defaultCheckpointStore.getActiveCheckpoint();
     if (cp?.kind === 'harness') { await runHarnessTurn(ctx, turnModelId, text); return; }
     if (cp?.kind === 'pipeline') { await runPipelineTurn(ctx, turnModelId, cp.checkpoint.pipelineId, text); return; }
+    if (cp?.kind === 'auto') { await runAutoTurn(ctx, turnModelId, continueNote ? `${cp.checkpoint.goal}\nNote: ${continueNote}` : cp.checkpoint.goal, cp.checkpoint); return; }
     if (ctx.sessionCtrl.history.length === 0) {
       ctx.post({ type: 'info', message: 'Nothing to continue — no active harness, pipeline, or prior session history found.' });
       return;
@@ -76,7 +81,9 @@ export async function runUserMessagePipeline(
   }
 
   let attachedContext = '';
-  if (preprocess.intent !== 'conversational' && !continueRequested) {
+  if (preprocess.intent !== 'conversational' && continueRequested) {
+    attachedContext = await buildGroundingPack(text, preprocess.intent);
+  } else if (preprocess.intent !== 'conversational') {
     ctx.attachments.syncActiveFile();
     const blocks = ctx.attachments.buildContextBlocks(attachment);
     if (!preprocess.skipTargetFolderPrompt) {
@@ -84,6 +91,8 @@ export async function runUserMessagePipeline(
       if (folder && folder !== '.') blocks.unshift(`Target Folder Selected by User: ${folder}`);
     }
     blocks.push(...(await resolveSmartMentions(text)));
+    const grounding = await buildGroundingPack(text, preprocess.intent);
+    if (grounding) blocks.push(grounding);
     attachedContext = blocks.join('\n\n');
   }
 
@@ -93,6 +102,7 @@ export async function runUserMessagePipeline(
   modeReg.register({ id: 'express', canHandle: (i) => i.mode === 'express' && !i.skipExpressPlanner, run: () => startOrRefineExpressPlan(createExpressHost(ctx), modelId, turnModelId, text, effectivePrompt, attachedContext, activePersona) });
   const matchedRunner = modeReg.resolve({ mode, skipExpressPlanner: preprocess.skipExpressPlanner });
   if (matchedRunner) { await matchedRunner.run({ mode, skipExpressPlanner: preprocess.skipExpressPlanner }); return; }
+  if (mode === 'auto' && preprocess.intent === 'task' && !preprocess.skipExpressPlanner && !continueRequested && await runAutoTurn(ctx, turnModelId, attachedContext ? `${effectivePrompt}\n\n${attachedContext}` : effectivePrompt)) return;
 
   const threshold = ctx.modelsCtrl.contextConfig.auto_compact_threshold;
   const maxTokens = ctx.modelsCtrl.getActiveContextLength();

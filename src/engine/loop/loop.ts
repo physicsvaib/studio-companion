@@ -3,9 +3,10 @@ import { LMStudioClient } from '../../infra/llm/client';
 import { AgentMode, ChatMessage, MethodologyMode, TokenUsage, ToolCall } from '../../infra/llm/types';
 import { compactConversation } from '../context/compactor';
 import { readContextConfig, resolveDevelopmentGranularity, resolveMaxAgentSteps, resolveMaxToolRetries } from '../../core/config/contextConfig';
-import { DEFAULT_TOOL_OUTPUT_MAX_CHARS, ReasoningControlMode, ReasoningEffort, resolveClampedInt } from '../../core/config/contextConfigTypes';
+import { DEFAULT_TOOL_OUTPUT_MAX_CHARS, MAX_AGENT_STEPS_CAP, ReasoningControlMode, ReasoningEffort, resolveClampedInt } from '../../core/config/contextConfigTypes';
 import { DiffContentProvider } from '../../tools/diffProvider';
 import { EscalationAttempt, EscalationInfo, ExploreState, checkRedundantExploreCall, recordExploreCall, runLoopWrapSummary, runSteerAwareStream, safeParseArgs } from './loopHelpers';
+import { ExploreGuard, formatLoopStatus, resolveStepReasoningEffort } from './exploreGuard';
 import { ActivePersona } from '../../personas/personas';
 import { buildSystemPrompt } from '../context/systemPrompt';
 import { executeApprovedToolCall, handleLoadToolsCall } from '../../tools/toolStepExecutor';
@@ -13,29 +14,20 @@ import { ALL_TOOLS, DiffSummary, FileSnapshot, LOAD_TOOLS_DEF, getToolsForMode, 
 
 export { buildSystemPrompt } from '../context/systemPrompt';
 export { EscalationAttempt, EscalationInfo } from './loopHelpers';
-
 export interface AgentCallbacks {
-  onStatus: (status: string) => void;
-  onReasoning: (delta: string) => void;
-  onToken: (delta: string) => void;
+  onStatus: (status: string) => void; onReasoning: (delta: string) => void; onToken: (delta: string) => void;
   onAssistantTurnEnd: (content: string) => void;
   onToolStart: (call: ToolCall, requiresApproval: boolean, previewDiff?: DiffSummary, guardrailReason?: string, isEscalation?: boolean) => void;
-  onToolFinish: (callId: string, result: string, diff?: DiffSummary) => void;
-  onToolOutput?: (callId: string, chunk: string) => void;
-  onSnapshots: (snapshots: FileSnapshot[]) => Promise<void> | void;
-  onUsage: (usage: TokenUsage) => void;
-  onMaxStepsReached?: (maxSteps: number) => void;
-  requestApproval: (call: ToolCall) => Promise<boolean>;
+  onToolFinish: (callId: string, result: string, diff?: DiffSummary) => void; onToolOutput?: (callId: string, chunk: string) => void;
+  onSnapshots: (snapshots: FileSnapshot[]) => Promise<void> | void; onUsage: (usage: TokenUsage) => void;
+  onMaxStepsReached?: (maxSteps: number) => void; requestApproval: (call: ToolCall) => Promise<boolean>;
   requestEscalation?: (info: EscalationInfo) => Promise<{ action: 'retry' | 'skip' | 'stop'; guidance?: string }>;
-  consumeSteeringMessages?: () => string[];
-  registerSteerInterrupt?: (fn: (() => void) | undefined) => void;
+  consumeSteeringMessages?: () => string[]; registerSteerInterrupt?: (fn: (() => void) | undefined) => void;
 }
-
 export interface AgentLoopOptions {
   temperatureOverride?: number; maxTokensOverride?: number; disableTools?: boolean; maxTokens?: number | null;
   autoCompactThreshold?: number; maxStepsOverride?: number; reasoningEffort?: ReasoningEffort; reasoningControl?: ReasoningControlMode;
 }
-
 export async function runAgentLoop(
   client: LMStudioClient, diffProvider: DiffContentProvider, modelId: string, mode: AgentMode,
   history: ChatMessage[], signal: AbortSignal, callbacks: AgentCallbacks,
@@ -44,21 +36,23 @@ export async function runAgentLoop(
   const disableTools = Boolean(options?.disableTools);
   const vsCfg = vscode.workspace.getConfiguration('studioCompanion');
   const ctxCfg = await readContextConfig();
-  const maxSteps = disableTools ? 1 : (options?.maxStepsOverride ?? resolveMaxAgentSteps(ctxCfg, vsCfg.get<number>('maxAgentSteps')));
+  let stepBudget = disableTools ? 1 : (options?.maxStepsOverride ?? resolveMaxAgentSteps(ctxCfg, vsCfg.get<number>('maxAgentSteps')));
+  const hardCeiling = Math.min(MAX_AGENT_STEPS_CAP, Math.max(stepBudget * 2, 60));
   const maxToolRetries = resolveMaxToolRetries(ctxCfg, vsCfg.get<number>('maxToolRetries'));
   const granularity = resolveDevelopmentGranularity(ctxCfg, vsCfg.get<number>('developmentGranularity'));
   const toolOutputMaxChars = resolveClampedInt(ctxCfg.tool_output_max_chars, vsCfg.get<number>('toolOutputMaxChars'), DEFAULT_TOOL_OUTPUT_MAX_CHARS, 500, 20000);
+  const effectiveMaxCtx = options?.maxTokens || ctxCfg.manual_context_limit || ctxCfg.default_context_limit || 8192;
   const gitAvailable = disableTools ? false : await isGitRepo();
   const allowedTools = disableTools ? [] : getToolsForMode(mode === 'readonly', gitAvailable, persona?.policy?.tools);
   const allowedToolMap = new Map(allowedTools.map((t) => [t.function.name, t]));
   const allToolNames = new Set(ALL_TOOLS.map((t) => t.function.name));
   const baseTools = mode === 'readonly'
     ? ['list_files', 'read_file', 'search_text', 'get_diagnostics', 'get_symbols']
-    : ['list_files', 'read_file', 'create_file', 'edit_file', 'replace_lines', 'search_text', 'run_terminal', 'get_diagnostics'];
+    : ['list_files', 'read_file', 'create_file', 'edit_file', 'replace_lines', 'search_text', 'run_terminal', 'run_tests', 'get_diagnostics'];
   const loadedToolNames = new Set<string>(baseTools.filter((n) => allowedToolMap.has(n)));
+  const exploreGuard = new ExploreGuard();
   const getActiveTools = () =>
-    disableTools ? [] : [LOAD_TOOLS_DEF, ...Array.from(loadedToolNames).map((n) => allowedToolMap.get(n)).filter((t): t is NonNullable<typeof t> => Boolean(t))];
-
+    disableTools ? [] : [LOAD_TOOLS_DEF, ...Array.from(loadedToolNames).filter((n) => exploreGuard.shouldIncludeTool(n)).map((n) => allowedToolMap.get(n)).filter((t): t is NonNullable<typeof t> => Boolean(t))];
   const messages: ChatMessage[] = [buildSystemPrompt(mode, methodology, persona, gitAvailable, disableTools, granularity), ...history];
   const turnSnapshots: FileSnapshot[] = [];
   const sameCallFailures = new Map<string, number>();
@@ -66,24 +60,26 @@ export async function runAgentLoop(
   let awaitingGuidanceVerification = false;
   let lastUserGuidance = '';
   let hitMaxSteps = false;
+  let hadToolErrorPrevStep = false;
+  let lastPhase = 'Thinking...';
   const explore: ExploreState = { fullWorkspaceListed: false, listFilesCalls: 0, seenListFiles: new Set(), seenReads: new Set() };
   const pushSteering = (notes: string[]) => notes.forEach((n) => { const m: ChatMessage = { role: 'user', content: `[USER STEERING]: ${n}` }; messages.push(m); history.push(m); });
-
-  for (let step = 0; step < maxSteps; step++) {
+  for (let step = 0; step < stepBudget; step++) {
     if (signal.aborted) break;
     pushSteering(callbacks.consumeSteeringMessages?.() || []);
-    callbacks.onStatus(disableTools ? 'Answering...' : `Step ${step + 1}/${maxSteps} · Thinking...`);
+    callbacks.onStatus(formatLoopStatus(mode, disableTools, step, stepBudget, lastPhase));
+    const stepEffort = resolveStepReasoningEffort(options?.reasoningEffort, step, hadToolErrorPrevStep);
     const streamRes = await runSteerAwareStream({
       client, modelId, messages, history, activeTools: getActiveTools(), signal, toolOutputMaxChars,
       temperatureOverride: options?.temperatureOverride, maxTokensOverride: options?.maxTokensOverride,
-      reasoningEffort: options?.reasoningEffort, reasoningControl: options?.reasoningControl,
+      reasoningEffort: stepEffort, reasoningControl: options?.reasoningControl,
       onToken: callbacks.onToken, onReasoning: callbacks.onReasoning,
       onAssistantTurnEnd: callbacks.onAssistantTurnEnd, registerSteerInterrupt: callbacks.registerSteerInterrupt,
     });
     if (streamRes.interrupted) continue;
     const { content, toolCalls, usage } = streamRes;
     if (usage) callbacks.onUsage(usage);
-    if (usage?.prompt_tokens && options?.maxTokens && usage.prompt_tokens >= options.maxTokens * (options.autoCompactThreshold ?? 0.75) && history.length >= 4 && !signal.aborted) {
+    if (usage?.prompt_tokens && usage.prompt_tokens >= effectiveMaxCtx * (options?.autoCompactThreshold ?? 0.75) && history.length >= 4 && !signal.aborted) {
       callbacks.onStatus('Compacting context mid-loop...');
       const compacted = await compactConversation(client, modelId, history, undefined, signal).catch(() => null);
       if (compacted) { history.splice(0, history.length, ...compacted.newHistory); messages.splice(1, messages.length - 1, ...compacted.newHistory); }
@@ -96,12 +92,15 @@ export async function runAgentLoop(
       if (pendingSteer.length > 0 && !signal.aborted) { pushSteering(pendingSteer); continue; }
       break;
     }
-
     const finishedCallIds = new Set<string>();
+    const calledToolsThisStep: string[] = [];
+    let hadMutationThisStep = false;
+    let hadErrorThisStep = false;
     try {
       for (const tc of toolCalls) {
         if (signal.aborted) break;
         const parsedArgs = safeParseArgs(tc.function.arguments);
+        calledToolsThisStep.push(tc.function.name);
         if (tc.function.name === 'load_tools') {
           const msg = handleLoadToolsCall(tc, parsedArgs, allowedToolMap, allToolNames, loadedToolNames, callbacks);
           messages.push(msg); history.push(msg); continue;
@@ -121,14 +120,17 @@ export async function runAgentLoop(
         }
         const exec = await executeApprovedToolCall({ tc, parsedArgs, mode, persona, diffProvider, callbacks, turnSnapshots });
         if (exec.approved && isMutatingTool(tc.function.name)) {
+          hadMutationThisStep = true;
+          lastPhase = tc.function.name === 'run_terminal' ? 'Running command' : 'Editing files';
           explore.fullWorkspaceListed = false; explore.listFilesCalls = 0; explore.seenListFiles.clear(); explore.seenReads.clear();
           if (allowedToolMap.has('list_files')) loadedToolNames.add('list_files');
-        }
+        } else if (exec.approved) { lastPhase = 'Reading codebase'; }
         recordExploreCall(tc.function.name, parsedArgs, exec.output, explore, loadedToolNames);
         let output = exec.output;
         const callSig = `${tc.function.name}::${(tc.function.arguments || '{}').trim()}`;
         const errSig = `${tc.function.name}::${output.trim().slice(0, 80)}`;
         if (/^(Tool error:|Command failed:|Error:)/i.test(output.trim()) && exec.approved) {
+          hadErrorThisStep = true;
           failedAttempts.push({ tool: tc.function.name, args: (tc.function.arguments || '{}').trim().slice(0, 140), error: output.trim().slice(0, 220) });
           if (failedAttempts.length > 12) failedAttempts.shift();
           const failCount = Math.max(sameCallFailures.get(callSig) || 0, sameCallFailures.get(errSig) || 0) + 1;
@@ -151,7 +153,6 @@ export async function runAgentLoop(
             } else { awaitingGuidanceVerification = false; }
           }
         } else { sameCallFailures.delete(callSig); if (exec.approved) { awaitingGuidanceVerification = false; lastUserGuidance = ''; } }
-
         const toolMsg: ChatMessage = { role: 'tool', tool_call_id: tc.id, name: tc.function.name, content: output };
         messages.push(toolMsg); history.push(toolMsg); finishedCallIds.add(tc.id);
       }
@@ -163,13 +164,17 @@ export async function runAgentLoop(
         }
       }
     }
-    if (step === maxSteps - 1 && !signal.aborted) hitMaxSteps = true;
+    hadToolErrorPrevStep = hadErrorThisStep;
+    const guardRes = exploreGuard.recordStep(calledToolsThisStep, hadMutationThisStep, mode);
+    if (guardRes.nudgeMessage) { const gMsg: ChatMessage = { role: 'user', content: guardRes.nudgeMessage }; messages.push(gMsg); history.push(gMsg); }
+    if (exploreGuard.shouldStopStagnating(mode) && !signal.aborted) { lastPhase = 'Stopping read-only loop'; break; }
+    if (exploreGuard.shouldAutoExtend(mode, step, stepBudget, hardCeiling)) stepBudget = Math.min(hardCeiling, stepBudget + 15);
+    else if (step === stepBudget - 1 && !signal.aborted) hitMaxSteps = true;
   }
-
   const lastAst = [...messages].reverse().find((m) => m.role === 'assistant');
   if (!signal.aborted && !disableTools && lastAst && (Boolean(lastAst.tool_calls?.length) || !String(lastAst.content || '').trim())) {
-    await runLoopWrapSummary({ client, modelId, messages, history, signal, hitMaxSteps, maxSteps, toolOutputMaxChars, temperatureOverride: options?.temperatureOverride, reasoningControl: options?.reasoningControl, onStatus: callbacks.onStatus, onToken: callbacks.onToken, onReasoning: callbacks.onReasoning, onAssistantTurnEnd: callbacks.onAssistantTurnEnd, onUsage: callbacks.onUsage });
+    await runLoopWrapSummary({ client, modelId, messages, history, signal, hitMaxSteps, maxSteps: stepBudget, toolOutputMaxChars, temperatureOverride: options?.temperatureOverride, reasoningControl: options?.reasoningControl, onStatus: callbacks.onStatus, onToken: callbacks.onToken, onReasoning: callbacks.onReasoning, onAssistantTurnEnd: callbacks.onAssistantTurnEnd, onUsage: callbacks.onUsage });
   }
-  if (hitMaxSteps && !signal.aborted && !disableTools) callbacks.onMaxStepsReached?.(maxSteps);
+  if (hitMaxSteps && !signal.aborted && !disableTools) callbacks.onMaxStepsReached?.(stepBudget);
   if (turnSnapshots.length > 0) await callbacks.onSnapshots(turnSnapshots); return history;
 }

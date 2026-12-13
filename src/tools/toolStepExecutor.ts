@@ -13,12 +13,17 @@ export function trimOlderToolOutputs(
   messages: ChatMessage[], keepLatest = 2, maxChars = 400, latestMaxChars = 4500
 ): ChatMessage[] {
   const toolIndices: number[] = [];
-  for (let i = 0; i < messages.length; i++) if (messages[i].role === 'tool') toolIndices.push(i);
+  const readIndices: number[] = [];
+  for (let i = 0; i < messages.length; i++) {
+    if (messages[i].role !== 'tool') continue;
+    toolIndices.push(i);
+    if (messages[i].name === 'read_file') readIndices.push(i);
+  }
   if (toolIndices.length <= keepLatest) return messages;
-  const keepSet = new Set(toolIndices.slice(-keepLatest));
+  const keepSet = new Set([...toolIndices.slice(-keepLatest), ...readIndices.slice(-4)]);
   return messages.map((m, idx) => {
     if (m.role !== 'tool' || typeof m.content !== 'string') return m;
-    const cap = keepSet.has(idx) ? latestMaxChars : maxChars;
+    const cap = keepSet.has(idx) ? latestMaxChars : (m.name === 'read_file' ? Math.max(maxChars, 1800) : maxChars);
     return m.content.length <= cap ? m : { ...m, content: `${m.content.slice(0, cap)}\n...[trimmed tool output]` };
   });
 }

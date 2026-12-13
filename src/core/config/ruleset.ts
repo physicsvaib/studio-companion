@@ -119,12 +119,16 @@ export async function generateGuidanceFromRuleset(
   ];
 
   let distilled = '';
-  try {
-    distilled = (await client.completeOnce(modelId, messages, signal))
-      .replace(/<think>[\s\S]*?<\/think>/gi, '')
-      .trim();
-  } catch (err) {
-    logWarn('Ruleset', 'LLM guidance distillation failed; using structured fallback', err);
+  if (rulesetText) {
+    try {
+      const timeoutSig = AbortSignal.timeout(30000);
+      const sig = signal ? AbortSignal.any([signal, timeoutSig]) : timeoutSig;
+      distilled = (await client.completeOnce(modelId, messages, sig))
+        .replace(/<think>[\s\S]*?<\/think>/gi, '')
+        .trim();
+    } catch (err) {
+      logWarn('Ruleset', 'LLM guidance distillation failed; using structured fallback', err);
+    }
   }
 
   if (!distilled) {

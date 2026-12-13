@@ -2,7 +2,7 @@
   "name": "studio-companion",
   "displayName": "Studio Companion",
   "description": "Local LM Studio chat, model manager, and Express coding agent in the VS Code Activity Bar.",
-  "version": "0.12.9",
+  "version": "0.13.4",
   "publisher": "studio-companion",
   "engines": {
     "vscode": "^1.90.0"
@@ -203,9 +203,9 @@
           },
           "studioCompanion.maxAgentSteps": {
             "type": "number",
-            "default": 12,
+            "default": 40,
             "minimum": 1,
-            "maximum": 100,
+            "maximum": 200,
             "description": "Maximum model tool-call turns per request before stopping and summarizing. Higher values allow deeper autonomous fixes; lower values stop runaway loops sooner."
           },
           "studioCompanion.maxToolRetries": {

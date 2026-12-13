@@ -1,6 +1,4 @@
 {
-  "theme": "cyberpunk",
-  "fontFamily": "'JetBrains Mono', 'Fira Code', var(--vscode-editor-font-family), monospace",
   "available_themes": [
     "default",
     "cyberpunk",
