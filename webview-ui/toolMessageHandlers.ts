@@ -97,7 +97,7 @@ export function handleToolOutput(msg: any, cb: HandlerCallbacks) {
   if (!pre) return;
   pre.classList.remove('hidden');
   pre.textContent = `${pre.textContent || ''}${String(msg.chunk || '')}`.slice(-6000);
-  pre.scrollTop = pre.scrollHeight;
+  requestAnimationFrame(() => { pre.scrollTop = pre.scrollHeight; });
   cb.cardCtx.scrollToBottomIfPinned();
 }
 

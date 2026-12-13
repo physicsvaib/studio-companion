@@ -11,6 +11,33 @@ export interface AppendHooks {
   vscode: VsCodeApi;
   onRetryLast?: () => void;
   canRetry?: () => boolean;
+  onReusePrompt?: (text: string) => void;
+}
+
+export function attachMsgHoverActions(div: HTMLDivElement, role: 'user' | 'assistant', rawText: string, hooks: AppendHooks) {
+  const bar = document.createElement('div');
+  bar.className = 'msg-hover-actions';
+  const copyBtn = document.createElement('button');
+  copyBtn.type = 'button';
+  copyBtn.className = 'btn ghost mini';
+  copyBtn.textContent = 'Copy';
+  copyBtn.onclick = () => {
+    const content = role === 'assistant' ? (div.innerText || rawText) : rawText;
+    void navigator.clipboard?.writeText(content.replace(/\s*Copy(\s*↻ Reuse)?\s*$/, '').trim());
+    copyBtn.textContent = 'Copied';
+    setTimeout(() => (copyBtn.textContent = 'Copy'), 1100);
+  };
+  bar.appendChild(copyBtn);
+  if (role === 'user' && hooks.onReusePrompt) {
+    const reuseBtn = document.createElement('button');
+    reuseBtn.type = 'button';
+    reuseBtn.className = 'btn ghost mini';
+    reuseBtn.textContent = '↻ Reuse';
+    reuseBtn.title = 'Load prompt into input box';
+    reuseBtn.onclick = () => hooks.onReusePrompt?.(rawText);
+    bar.appendChild(reuseBtn);
+  }
+  div.appendChild(bar);
 }
 
 export function appendChatMessage(
@@ -25,6 +52,7 @@ export function appendChatMessage(
   div.className = `msg ${role}`;
   if (role === 'assistant') {
     renderMarkdown(div, text, hooks.mdHooks);
+    if (text.trim()) attachMsgHoverActions(div, 'assistant', text, hooks);
   } else if (role === 'error') {
     const msgSpan = document.createElement('div');
     msgSpan.textContent = text;
@@ -47,6 +75,7 @@ export function appendChatMessage(
     div.append(msgSpan, actions);
   } else {
     div.textContent = text;
+    if (role === 'user' && text.trim()) attachMsgHoverActions(div, 'user', text, hooks);
   }
   chatLog.appendChild(div);
   return div;
@@ -60,10 +89,7 @@ export function restoreSessionMessages(
   forceScrollToBottom: () => void
 ) {
   chatLog.innerHTML = '';
-  if (items.length === 0) {
-    showEmptyState();
-    return;
-  }
+  if (items.length === 0) { showEmptyState(); return; }
   const recent = items.length > 60 ? items.slice(-60) : items;
   for (const item of recent) {
     if (item.type === 'user' || item.type === 'assistant' || item.type === 'error' || item.type === 'info') {
@@ -79,7 +105,7 @@ export function restoreSessionMessages(
       card.append(summary, body);
       chatLog.appendChild(card);
     } else if (item.type === 'tool') {
-      const card = createCollapsibleToolCard({
+      chatLog.appendChild(createCollapsibleToolCard({
         toolName: item.toolName || 'tool',
         badgeText: '✓ Done',
         badgeClass: 'done',
@@ -88,8 +114,7 @@ export function restoreSessionMessages(
         diff: item.diff,
         openByDefault: false,
         onOpenFile: (path) => hooks.vscode.postMessage({ type: 'openFile', path }),
-      });
-      chatLog.appendChild(card);
+      }));
     } else if (item.type === 'compacted' && item.compactResult) {
       renderCompactedCard(item.compactResult, chatLog);
     }

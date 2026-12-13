@@ -1,4 +1,5 @@
 import type { AutocompleteController } from './autocomplete';
+import type { PromptHistoryController } from './promptHistory';
 import type { ModelItem, VsCodeApi } from './types';
 import type { WebviewUiRefs } from './webviewHandlers';
 
@@ -8,6 +9,8 @@ export function bindWebviewDomEvents(opts: {
   contextPopover: HTMLDivElement;
   vscode: VsCodeApi;
   ac: AutocompleteController;
+  promptHistory: PromptHistoryController;
+  isGenerating: () => boolean;
   getModels: () => ModelItem[];
   onSendPrompt: (fromEnter: boolean) => void;
   onClearChat: () => void;
@@ -15,7 +18,7 @@ export function bindWebviewDomEvents(opts: {
   onAutoResize: () => void;
   onPrefillAndFocus: (text: string) => void;
 }) {
-  const { refs, statusDot, contextPopover, vscode, ac } = opts;
+  const { refs, statusDot, contextPopover, vscode, ac, promptHistory } = opts;
   const btn = (id: string) => document.getElementById(id) as HTMLButtonElement;
 
   btn('cancelPlanEditBtn').onclick = () => opts.onSetPlanEditMode(false);
@@ -24,14 +27,8 @@ export function bindWebviewDomEvents(opts: {
   btn('pickFilesBtn').onclick = () => vscode.postMessage({ type: 'pickFiles' });
   btn('attachBtn').onclick = () => vscode.postMessage({ type: 'attachSelection' });
   refs.contextMeterBtn.onclick = () => contextPopover.classList.toggle('hidden');
-  btn('editContextLimitBtn').onclick = () => {
-    contextPopover.classList.add('hidden');
-    vscode.postMessage({ type: 'openContextConfig' });
-  };
-  refs.compactNowBtn.onclick = () => {
-    contextPopover.classList.add('hidden');
-    vscode.postMessage({ type: 'compactNow' });
-  };
+  btn('editContextLimitBtn').onclick = () => { contextPopover.classList.add('hidden'); vscode.postMessage({ type: 'openContextConfig' }); };
+  refs.compactNowBtn.onclick = () => { contextPopover.classList.add('hidden'); vscode.postMessage({ type: 'compactNow' }); };
   refs.micBtn.onclick = () => vscode.postMessage({ type: 'toggleMic' });
   refs.sendBtn.onclick = () => opts.onSendPrompt(false);
   refs.modeSelect.onchange = () => vscode.postMessage({ type: 'setMode', mode: refs.modeSelect.value });
@@ -46,19 +43,25 @@ export function bindWebviewDomEvents(opts: {
   };
   refs.loadBtn.onclick = () => {
     const sel = opts.getModels().find((m) => m.id === refs.modelSelect.value);
-    if (sel) {
-      vscode.postMessage({
-        type: sel.state === 'loaded' ? 'unloadModel' : 'loadModel',
-        instanceId: sel.instance_id || sel.id,
-        modelId: sel.id,
-      });
-    }
+    if (sel) vscode.postMessage({ type: sel.state === 'loaded' ? 'unloadModel' : 'loadModel', instanceId: sel.instance_id || sel.id, modelId: sel.id });
   };
   btn('clearChatBtn').onclick = () => opts.onClearChat();
   refs.promptInput.addEventListener('input', () => { opts.onAutoResize(); ac.update(); });
   refs.promptInput.addEventListener('keydown', (e) => {
     if (ac.handleKeyDown(e)) return;
-    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); opts.onSendPrompt(true); }
+    if (promptHistory.handleKeyDown(e, refs.promptInput, opts.onPrefillAndFocus)) return;
+    if (e.key === 'Escape') {
+      if (opts.isGenerating()) { e.preventDefault(); vscode.postMessage({ type: 'stopGeneration' }); return; }
+      contextPopover.classList.add('hidden');
+      document.getElementById('settingsPopover')?.classList.add('hidden');
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'l') {
+      e.preventDefault();
+      opts.onClearChat();
+      return;
+    }
+    if (e.key === 'Enter' && (!e.shiftKey || e.ctrlKey || e.metaKey)) { e.preventDefault(); opts.onSendPrompt(true); }
   });
   refs.promptInput.addEventListener('paste', (e) => {
     for (const item of Array.from(e.clipboardData?.items || [])) {

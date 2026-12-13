@@ -14,6 +14,14 @@ export function formatInline(text: string): string {
     .replace(/\*([^*]+)\*/g, '<em>$1</em>');
 }
 
+function isTableStart(lines: string[], idx: number): boolean {
+  return (
+    lines[idx].trim().startsWith('|') &&
+    idx + 1 < lines.length &&
+    /^\|?[\s:|-]+\|/.test(lines[idx + 1].trim())
+  );
+}
+
 export function parseMarkdownBlock(md: string): DocumentFragment {
   const frag = document.createDocumentFragment();
   const lines = md.split('\n');
@@ -38,7 +46,7 @@ export function parseMarkdownBlock(md: string): DocumentFragment {
       continue;
     }
 
-    if (trimmed.startsWith('|') && i + 1 < lines.length && /^\|?[\s:|-]+\|/.test(lines[i + 1].trim())) {
+    if (isTableStart(lines, i)) {
       const parseRow = (r: string) => r.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim());
       const headers = parseRow(trimmed);
       i += 2;
@@ -102,9 +110,15 @@ export function parseMarkdownBlock(md: string): DocumentFragment {
     }
 
     const paraLines: string[] = [];
-    while (i < lines.length && lines[i].trim() && !/^(#{1,4}\s+|[-*+]\s+|\d+\.\s+|>|\||([-*_]){3,}$)/.test(lines[i].trim())) {
+    while (
+      i < lines.length &&
+      lines[i].trim() &&
+      !isTableStart(lines, i) &&
+      !/^(#{1,4}\s+|[-*+]\s+|\d+\.\s+|>|([-*_]){3,}$)/.test(lines[i].trim())
+    ) {
       paraLines.push(lines[i++]);
     }
+    if (paraLines.length === 0) paraLines.push(lines[i++]);
     const p = document.createElement('p');
     p.innerHTML = paraLines.map(formatInline).join('<br>');
     frag.appendChild(p);
@@ -113,7 +127,7 @@ export function parseMarkdownBlock(md: string): DocumentFragment {
 }
 
 export function renderMarkdown(el: HTMLElement, raw: string, hooks: MarkdownHooks): void {
-  const parts = raw.split(/```([\w.-]*)[ \t]*\n([\s\S]*?)```/g);
+  const parts = raw.split(/```([\w.-]*)[ \t]*\r?\n([\s\S]*?)```/g);
   el.innerHTML = '';
   for (let i = 0; i < parts.length; i += 3) {
     if (parts[i]?.trim()) el.appendChild(parseMarkdownBlock(parts[i]));

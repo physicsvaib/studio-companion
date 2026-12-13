@@ -44,11 +44,13 @@ export interface ChangedFileEntry {
 }
 
 export const SLASH_COMMANDS: SlashItem[] = [
+  { cmd: '/continue', description: 'Resume after a crash, failure, or pause' },
   { cmd: '/clear', description: 'Reset chat, attachments & scratchpad' },
   { cmd: '/compact', description: 'Summarize & compact conversation' },
   { cmd: '/project_read', description: 'Index codebase into .studio_companion/project_pad/' },
   { cmd: '/persona ', description: 'Pin sticky #persona (or /persona off)' },
   { cmd: '/theme ', description: 'Switch theme (cyberpunk, aurora, sunset, oceanic, synthwave, default)' },
+  { cmd: '/mcp', description: 'MCP servers (/mcp, /mcp reload, /mcp init)' },
   { cmd: '/ruleset', description: 'Open .studio_companion/config/ruleset.md' },
   { cmd: '/export', description: 'Export chat transcript to Markdown' },
   { cmd: '/push', description: 'Commit self-made changes & push branch' },

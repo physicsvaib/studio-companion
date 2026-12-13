@@ -7,6 +7,7 @@ import { renderExpressPlanCard } from './expressPlanCard';
 import { AppendHooks, appendChatMessage, restoreSessionMessages } from './sessionRestore';
 import { handleToolFinish, handleToolOutput, handleToolStart } from './toolMessageHandlers';
 import { applyContextUsage, applyMicState, applyThemeMessage } from './uiStatusHandlers';
+import { applyUiSettings } from './settingsPanel';
 
 export interface WebviewUiRefs {
   modelSelect: HTMLSelectElement;
@@ -53,24 +54,49 @@ export interface HandlerCallbacks {
   isGenerating: () => boolean;
   onAutoResize: () => void;
   onForceScroll: () => void;
+  onSeedPromptHistory?: (items: any[]) => void;
   onSetActivePlanActions: (el: HTMLElement | null) => void;
+}
+
+function updateCustomPipelineOptions(modeSelect: HTMLSelectElement, pipelines: Array<{ id: string; name: string; description?: string }>) {
+  const prev = modeSelect.value;
+  modeSelect.querySelector('optgroup[data-custom-pipelines]')?.remove();
+  if (pipelines.length === 0) return;
+  const grp = document.createElement('optgroup');
+  grp.label = 'Custom Pipelines';
+  grp.setAttribute('data-custom-pipelines', '1');
+  for (const p of pipelines) {
+    const opt = document.createElement('option');
+    opt.value = `pipeline:${p.id}`;
+    opt.textContent = p.name;
+    if (p.description) opt.title = p.description;
+    grp.appendChild(opt);
+  }
+  modeSelect.appendChild(grp);
+  if ([...modeSelect.options].some((o) => o.value === prev)) modeSelect.value = prev;
 }
 
 export function handleExtensionMessage(msg: any, cb: HandlerCallbacks) {
   const { refs } = cb;
   switch (msg.type) {
     case 'initMode':
-      refs.modeSelect.value = msg.mode || 'manual';
+      if ([...refs.modeSelect.options].some((o) => o.value === msg.mode)) refs.modeSelect.value = msg.mode;
+      else refs.modeSelect.value = 'manual';
       if (msg.methodology) refs.methodologySelect.value = msg.methodology;
+      break;
+    case 'pipelines':
+      updateCustomPipelineOptions(refs.modeSelect, Array.isArray(msg.pipelines) ? msg.pipelines : []);
       break;
     case 'restoreSession': {
       const sess = msg.session;
       if (!sess) break;
-      if (sess.mode) refs.modeSelect.value = sess.mode;
+      if (sess.mode && [...refs.modeSelect.options].some((o) => o.value === sess.mode)) refs.modeSelect.value = sess.mode;
       if (sess.methodology) refs.methodologySelect.value = sess.methodology;
       cb.onResetStreamState();
       cb.toolCardEls.clear();
-      restoreSessionMessages(refs.chatLog, Array.isArray(sess.uiMessages) ? sess.uiMessages : [], cb.appendHooks, cb.onShowEmptyState, cb.onForceScroll);
+      const msgs = Array.isArray(sess.uiMessages) ? sess.uiMessages : [];
+      cb.onSeedPromptHistory?.(msgs);
+      restoreSessionMessages(refs.chatLog, msgs, cb.appendHooks, cb.onShowEmptyState, cb.onForceScroll);
       break;
     }
     case 'models': cb.onModels(msg.models || [], msg.selectedModelId); break;
@@ -78,6 +104,7 @@ export function handleExtensionMessage(msg: any, cb: HandlerCallbacks) {
     case 'workspaceFiles': cb.onWorkspaceFiles(Array.isArray(msg.files) ? msg.files : []); break;
     case 'personas': cb.onPersonas(Array.isArray(msg.personas) ? msg.personas : []); break;
     case 'themeChanged': applyThemeMessage(msg); break;
+    case 'uiSettings': applyUiSettings(msg.settings); break;
     case 'micState': applyMicState(msg, refs.micBtn); break;
     case 'sttTranscript': {
       const t = String(msg.text || '').trim();
@@ -92,6 +119,7 @@ export function handleExtensionMessage(msg: any, cb: HandlerCallbacks) {
     case 'changedFilesUpdated': cb.onChangedFiles(msg.files || [], Boolean(msg.isExpress)); break;
     case 'selectionAttached': cb.onSelection(msg.selection); break;
     case 'contextUsage': applyContextUsage(msg, refs); break;
+    case 'interactiveDoubt':
     case 'methodologyDoubt': renderDoubtCard(msg, cb.cardCtx); break;
     case 'expressPushReady': renderExpressPushCard(msg, cb.cardCtx); break;
     case 'expressPlanReady': renderExpressPlanCard(msg, cb.cardCtx, cb.onSetActivePlanActions); break;

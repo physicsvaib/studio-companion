@@ -1,20 +1,25 @@
-# Studio Companion (v0.6.0)
+# Studio Companion
 
-A local LM Studio wrapper and coding agent for VS Code, featuring **Express Mode** for small-context local models.
+Local LM Studio chat, model manager, and multi-mode coding agent in the VS Code Activity Bar.
 
-## What's New in v0.6.0
+## Key Features
+- **Modes**: `Ask` (Read-Only), `Agent` (Manual Approval), `Auto` (Autonomous), `Express` (Planner + Worker Loop), and `Harness` (PM → QA → Architect → Dev → QA).
+- **Purpose-Built Tools**: Lazy-loaded (`load_tools`) file, symbol, LSP (`read_range`, `find_references`, `get_definition`), testing (`detect_test_runner`, `run_tests`, `check_build`), streaming `run_terminal` with process kill, and Git tools.
+- **Smart Mentions**: `@file`, `@problems`, `@diff`, and `@terminal`.
+- **Inline Quick Edit**: Select code and press `Ctrl+Alt+K` (`Cmd+Alt+K` on macOS) for an inline diff preview.
+- **Per-Session Scratchpad & Checkpoints**: Saves `scratch_pad` per session, preserves it as a warm cache on New Chat (`+`), resets cleanly on `/clear`, and supports per-turn rollback.
 
-- **Express Mode (`Ask | Agent | Auto | Express`):**
-  1. **Planner + Pre-flight Check:** Reads the model's real `context_length` from LM Studio, breaks the request into modular single-window tasks (or asks you to split it if too large), and writes `.studio_companion/scratch_pad/` (`goal.md`, `user_given_context.md`, `handoff.md`, `extracted_entities.md`, `relations.md`, `problem_faced.md`).
-  2. **Clear & Confirm:** Clears chat context immediately and shows what you'll be able to do + the task checklist for review/refinement.
-  3. **Stateless Worker Loop:** Clears context before every task, feeding each worker only the thin slice (`goal.md` + `user_given_context.md` + current task).
-  4. **3-Retry Escalation:** Logs failures and fixes in `problem_faced.md`, retries up to 3 times with fresh context, and escalates to you only if unexpected errors persist.
+## Workspace Configuration (`.studio_companion/config/`)
+- `context_config.json`: `default_context_limit`, `manual_context_limit`, `max_agent_steps`, `verify_command`, `fast_model`, and `lmstudio_load_defaults`.
+- `permissions.json`: Auto-approved terminal command prefixes.
+- `ignore_paths`: Extra sensitive file/folder patterns to protect from reads/attachments.
+- `theme_config.json`: Theme (`default`, `cyberpunk`, `aurora`, `sunset`, `oceanic`, `synthwave`) and CSS variable overrides.
 
-## Build & Package VSIX
-
+## Development
 ```bash
 npm install
 npm run typecheck
-npm run package
-code --install-extension studio-companion-0.6.0.vsix
+npm run build
+npm test
+npm run vsix
 ```

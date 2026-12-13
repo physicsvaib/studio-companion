@@ -1,0 +1,13 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Studio Companion Terminal Permissions",
+  "type": "object",
+  "properties": {
+    "allowedCommands": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Command prefixes auto-approved in Manual mode."
+    }
+  },
+  "required": ["allowedCommands"]
+}

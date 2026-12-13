@@ -9,6 +9,8 @@ import { appendChatMessage } from './sessionRestore';
 import { handleExtensionMessage } from './webviewHandlers';
 import { createStreamController } from './streamState';
 import { bindWebviewDomEvents } from './domEvents';
+import { createPromptHistory } from './promptHistory';
+import { initSettingsPanel, syncSettingsPanelModels } from './settingsPanel';
 import { AgentMode, DEFAULT_PLACEHOLDER, FileChip, ImageChip, ModelItem, SLASH_COMMANDS, STEERING_PLACEHOLDER, SelectionAttachment } from './types';
 
 declare function acquireVsCodeApi(): { postMessage(msg: unknown): void };
@@ -66,11 +68,12 @@ const mdHooks = {
   onRunInTerminal: (command: string) => vscode.postMessage({ type: 'runInTerminal', command }),
 };
 let streamCtrl!: ReturnType<typeof createStreamController>;
+const promptHistory = createPromptHistory();
 const appendHooks = {
-  mdHooks,
-  vscode,
+  mdHooks, vscode,
   canRetry: () => Boolean(lastSentPrompt) && !streamCtrl.isGenerating(),
   onRetryLast: () => { if (lastSentPrompt && !streamCtrl.isGenerating()) submitText(lastSentPrompt); },
+  onReusePrompt: (t: string) => prefillAndFocus(t),
 };
 streamCtrl = createStreamController({
   refs, liveStatus, liveTimer: $<HTMLSpanElement>('liveTimer'), mdHooks, appendHooks,
@@ -99,6 +102,7 @@ function submitText(text: string) {
   collapseOlderToolCards(refs.chatLog);
   ac.hide();
   lastSentPrompt = text;
+  promptHistory.push(text);
   setPlanEditMode(false);
   appendChatMessage(refs.chatLog, 'user', text, appendHooks);
   scrollMgr.forceScrollToBottom();
@@ -124,10 +128,11 @@ function sendPrompt(fromEnter = false) {
   refs.promptInput.value = ''; autoResize(); submitText(text);
 }
 
+initSettingsPanel(vscode);
 setupDragAndDrop($<HTMLDivElement>('dropOverlay'), (m) => vscode.postMessage(m));
 bindWebviewDomEvents({
-  refs, statusDot, contextPopover: $<HTMLDivElement>('contextPopover'), vscode, ac,
-  getModels: () => models, onSendPrompt: sendPrompt, onSetPlanEditMode: setPlanEditMode,
+  refs, statusDot, contextPopover: $<HTMLDivElement>('contextPopover'), vscode, ac, promptHistory,
+  isGenerating: streamCtrl.isGenerating, getModels: () => models, onSendPrompt: sendPrompt, onSetPlanEditMode: setPlanEditMode,
   onAutoResize: autoResize, onPrefillAndFocus: prefillAndFocus,
   onClearChat: () => {
     supersedeActiveActions(); toolCardEls.clear(); renderEmptyState(refs.chatLog, prefillAndFocus);
@@ -146,7 +151,8 @@ window.addEventListener('message', (event) => handleExtensionMessage(event.data,
   },
   onModels: (list, selectedId) => {
     models = list;
-    refs.modelSelect.innerHTML = list.length ? list.map((m) => `<option value="${m.id}">${m.state === 'loaded' ? '● ' : '○ '}${m.id}</option>`).join('') : '<option value="">No models found</option>';
+    syncSettingsPanelModels(list);
+    refs.modelSelect.replaceChildren(...(list.length ? list.map((m) => { const o = document.createElement('option'); o.value = m.id; o.textContent = `${m.state === 'loaded' ? '● ' : '○ '}${m.id}`; return o; }) : [Object.assign(document.createElement('option'), { value: '', textContent: 'No models found' })]));
     if (selectedId && list.some((m) => m.id === selectedId)) refs.modelSelect.value = selectedId;
     const sel = list.find((m) => m.id === refs.modelSelect.value);
     statusDot.className = `dot ${sel?.state === 'loaded' ? 'loaded' : 'unloaded'}`;
@@ -164,7 +170,7 @@ window.addEventListener('message', (event) => handleExtensionMessage(event.data,
   onGenerationStart: streamCtrl.onGenerationStart, onGenerationEnd: streamCtrl.onGenerationEnd,
   onStartTimer: streamCtrl.startTimer, onStopTimer: streamCtrl.stopTimer,
   isGenerating: streamCtrl.isGenerating, onAutoResize: autoResize,
-  onForceScroll: () => scrollMgr.forceScrollToBottom(),
+  onForceScroll: () => scrollMgr.forceScrollToBottom(), onSeedPromptHistory: (items) => promptHistory.seedFromMessages(items),
   onSetActivePlanActions: (el) => { activePlanCardActions?.remove(); activePlanCardActions = el; },
 }));
 vscode.postMessage({ type: 'ready' });

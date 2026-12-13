@@ -1,0 +1,17 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Studio Companion Theme Config",
+  "type": "object",
+  "properties": {
+    "theme": {
+      "type": "string",
+      "enum": ["default", "cyberpunk", "aurora", "sunset", "oceanic", "synthwave"],
+      "default": "default"
+    },
+    "fontFamily": { "type": "string" },
+    "overrides": {
+      "type": "object",
+      "additionalProperties": { "type": "string" }
+    }
+  }
+}

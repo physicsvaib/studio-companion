@@ -1,0 +1,20 @@
+{
+  "id": "security-audit",
+  "name": "Security Audit",
+  "description": "Read-only security review with terminal disabled and strict file-read scope.",
+  "stages": [
+    {
+      "id": "audit",
+      "name": "Read-Only Security Audit",
+      "modelTier": "primary",
+      "prompt": "Perform a thorough read-only security audit for:\n\n{{request}}\n\nList concrete vulnerabilities, file paths, line ranges, and remediations.",
+      "sandbox": {
+        "readOnly": true,
+        "allowTerminal": false,
+        "maxSteps": 10
+      },
+      "gate": "none",
+      "onFailure": "stop"
+    }
+  ]
+}

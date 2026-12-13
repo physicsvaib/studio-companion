@@ -9,6 +9,7 @@ export function createScrollManager(
   onPinnedChange?: (pinned: boolean) => void
 ): ScrollManager {
   let pinned = true;
+  let rafId: number | null = null;
 
   const setPinned = (next: boolean) => {
     if (pinned !== next) {
@@ -23,6 +24,14 @@ export function createScrollManager(
     setPinned(distanceFromBottom <= 36);
   };
 
+  const scheduleScroll = () => {
+    if (rafId !== null) return;
+    rafId = requestAnimationFrame(() => {
+      rafId = null;
+      if (pinned) container.scrollTop = container.scrollHeight;
+    });
+  };
+
   container.addEventListener('scroll', updatePinned, { passive: true });
   container.addEventListener(
     'wheel',
@@ -34,13 +43,11 @@ export function createScrollManager(
 
   return {
     scrollToBottomIfPinned() {
-      if (pinned) {
-        container.scrollTop = container.scrollHeight;
-      }
+      if (pinned) scheduleScroll();
     },
     forceScrollToBottom() {
       setPinned(true);
-      container.scrollTop = container.scrollHeight;
+      scheduleScroll();
     },
     isPinned() {
       return pinned;

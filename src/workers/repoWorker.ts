@@ -1,7 +1,7 @@
 import { parentPort } from 'worker_threads';
 import * as fs from 'fs';
 import * as path from 'path';
-import { scanProjectCodeFiles } from '../agent/projectPadScanner';
+import { scanProjectCodeFiles } from '../infra/storage/projectPadScanner';
 
 interface WorkerRequest {
   id: number;

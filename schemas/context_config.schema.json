@@ -1,0 +1,155 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Studio Companion Context Config",
+  "type": "object",
+  "properties": {
+    "default_context_limit": {
+      "type": "integer",
+      "minimum": 512,
+      "default": 8192
+    },
+    "manual_context_limit": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 512,
+      "default": null
+    },
+    "model_context_limits": {
+      "type": "object",
+      "additionalProperties": {
+        "type": [
+          "integer",
+          "null"
+        ],
+        "minimum": 512
+      }
+    },
+    "auto_compact_threshold": {
+      "type": "number",
+      "minimum": 0.3,
+      "maximum": 0.95,
+      "default": 0.75
+    },
+    "max_agent_steps": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "maximum": 100,
+      "default": null
+    },
+    "verify_command": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "default": null
+    },
+    "fast_model": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "default": null
+    },
+    "routing": {
+      "type": "object",
+      "properties": {
+        "strategy": {
+          "type": "string",
+          "enum": [
+            "hybrid",
+            "separate_models",
+            "single_model_effort"
+          ],
+          "default": "hybrid"
+        },
+        "small_model": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "use_llm_router": {
+          "type": "boolean",
+          "default": true
+        },
+        "reasoning_control": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "api_effort",
+            "qwen_no_think",
+            "off"
+          ],
+          "default": "auto"
+        },
+        "default_effort": {
+          "type": "string",
+          "enum": [
+            "none",
+            "low",
+            "medium",
+            "high"
+          ],
+          "default": "medium"
+        }
+      }
+    },
+    "lmstudio_load_defaults": {
+      "type": "object",
+      "properties": {
+        "context_length": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 512
+        },
+        "eval_batch_size": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "max_concurrent_predictions": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "unified_kv_cache": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "gpu_offload": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        }
+      }
+    },
+    "notes": {
+      "type": "string"
+    },
+    "max_tool_retries": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "maximum": 10,
+      "default": 3
+    }
+  }
+}

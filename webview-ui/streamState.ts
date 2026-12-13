@@ -1,6 +1,6 @@
-import { IncrementalMarkdownState, renderMarkdown, renderMarkdownIncremental } from './markdown';
+import { IncrementalMarkdownState, renderMarkdownIncremental } from './markdown';
 import type { MarkdownHooks } from './markdown';
-import { appendChatMessage } from './sessionRestore';
+import { appendChatMessage, attachMsgHoverActions } from './sessionRestore';
 import type { AppendHooks } from './sessionRestore';
 import { DEFAULT_PLACEHOLDER, STEERING_PLACEHOLDER } from './types';
 import type { WebviewUiRefs } from './webviewHandlers';
@@ -28,12 +28,16 @@ export function createStreamController(opts: {
   let renderTimerId: number | null = null;
   let mdState: IncrementalMarkdownState = { committedLen: 0, committedHost: null, tailHost: null };
 
-  const flushRender = () => {
-    renderTimerId = null;
+  const flushThinkText = () => {
     if (pendingThinkText && currentThinkBody) {
-      currentThinkBody.textContent += pendingThinkText;
+      currentThinkBody.appendChild(document.createTextNode(pendingThinkText));
       pendingThinkText = '';
     }
+  };
+
+  const flushRender = () => {
+    renderTimerId = null;
+    flushThinkText();
     if (currentAssistantEl && currentAssistantRaw) {
       renderMarkdownIncremental(currentAssistantEl, currentAssistantRaw, mdHooks, mdState);
     }
@@ -42,7 +46,9 @@ export function createStreamController(opts: {
 
   const scheduleFlush = () => {
     if (renderTimerId === null) {
-      renderTimerId = window.setTimeout(flushRender, 120);
+      const tailLen = currentAssistantRaw.length - mdState.committedLen;
+      const delay = tailLen > 4000 ? 80 : 16;
+      renderTimerId = window.setTimeout(flushRender, delay);
     }
   };
 
@@ -87,7 +93,7 @@ export function createStreamController(opts: {
     },
     onStreamToken: (delta: string) => {
       if (currentThinkEl) {
-        if (pendingThinkText && currentThinkBody) { currentThinkBody.textContent += pendingThinkText; pendingThinkText = ''; }
+        flushThinkText();
         currentThinkEl.open = false; currentThinkEl = null; currentThinkBody = null;
       }
       if (!currentAssistantEl) currentAssistantEl = appendChatMessage(refs.chatLog, 'assistant', '', appendHooks);
@@ -97,6 +103,7 @@ export function createStreamController(opts: {
     onAssistantTurnEnd: () => {
       if (renderTimerId !== null) { window.clearTimeout(renderTimerId); renderTimerId = null; }
       flushRender();
+      if (currentAssistantEl && currentAssistantRaw.trim()) attachMsgHoverActions(currentAssistantEl, 'assistant', currentAssistantRaw, appendHooks);
       if (currentThinkEl) currentThinkEl.open = false;
       resetStream();
     },

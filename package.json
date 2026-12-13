@@ -2,7 +2,7 @@
   "name": "studio-companion",
   "displayName": "Studio Companion",
   "description": "Local LM Studio chat, model manager, and Express coding agent in the VS Code Activity Bar.",
-  "version": "0.11.7",
+  "version": "0.12.9",
   "publisher": "studio-companion",
   "engines": {
     "vscode": "^1.90.0"
@@ -73,6 +73,30 @@
       {
         "command": "studioCompanion.inlineEdit",
         "title": "Studio Companion: Inline Quick Edit"
+      },
+      {
+        "command": "studioCompanion.copyDebugReport",
+        "title": "Studio Companion: Copy Debug Report"
+      },
+      {
+        "command": "studioCompanion.createPipeline",
+        "title": "Studio Companion: Create or Open Pipeline"
+      },
+      {
+        "command": "studioCompanion.troubleshootingGuide",
+        "title": "Studio Companion: Troubleshooting & Freeze Prevention Guide"
+      },
+      {
+        "command": "studioCompanion.selectFastModel",
+        "title": "Studio Companion: Select Fast / Small Model"
+      },
+      {
+        "command": "studioCompanion.selectDefaultModel",
+        "title": "Studio Companion: Select Default Model"
+      },
+      {
+        "command": "studioCompanion.reloadMcp",
+        "title": "Studio Companion: Reload MCP Servers"
       }
     ],
     "menus": {
@@ -84,81 +108,484 @@
         }
       ]
     },
-    "configuration": {
-      "title": "Studio Companion",
-      "properties": {
-        "studioCompanion.baseUrl": {
-          "type": "string",
-          "default": "http://localhost:1234",
-          "description": "Base URL of the local LM Studio server."
-        },
-        "studioCompanion.apiToken": {
-          "type": "string",
-          "default": "",
-          "description": "Optional LM Studio API Bearer token (if authentication is enabled)."
-        },
-        "studioCompanion.defaultMode": {
-          "type": "string",
-          "enum": [
-            "manual",
-            "auto",
-            "readonly",
-            "express"
-          ],
-          "default": "manual",
-          "description": "Default agent mode: readonly (Ask), manual (Agent), auto (Auto-Accept), or express (Planner + stateless worker loop)."
-        },
-        "studioCompanion.defaultMethodology": {
-          "type": "string",
-          "enum": [
-            "standard",
-            "tdd",
-            "bdd",
-            "ddd",
-            "hdd"
-          ],
-          "default": "standard",
-          "description": "Default development methodology: standard, tdd, bdd, ddd, or hdd (Human-Driven Development)."
-        },
-        "studioCompanion.autoCompactThreshold": {
-          "type": "number",
-          "default": 0.8,
-          "minimum": 0.5,
-          "maximum": 0.95,
-          "description": "Fraction of max context length at which auto-compaction triggers."
-        },
-        "studioCompanion.maxAgentSteps": {
-          "type": "number",
-          "default": 12,
-          "minimum": 1,
-          "maximum": 100,
-          "description": "Maximum tool-calling iterations per agent turn (can also be overridden per workspace via .studio_companion/config/context_config.json -> max_agent_steps)."
-        },
-        "studioCompanion.temperature": {
-          "type": "number",
-          "default": 0.2,
-          "minimum": 0,
-          "maximum": 2,
-          "description": "Sampling temperature for chat completions."
-        },
-        "studioCompanion.customSystemPrompt": {
-          "type": "string",
-          "default": "",
-          "description": "Global custom instructions appended to Studio Companion's system prompt across all workspaces."
-        },
-        "studioCompanion.fastModel": {
-          "type": "string",
-          "default": "",
-          "description": "Optional fast/small LM Studio model ID for background tasks (compaction, /project_read). Overridden by context_config.json -> fast_model."
+    "configuration": [
+      {
+        "title": "Connection & Provider",
+        "properties": {
+          "studioCompanion.provider": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "lmstudio",
+              "ollama",
+              "vllm",
+              "llamacpp",
+              "openai-compatible"
+            ],
+            "enumDescriptions": [
+              "Auto-detect local server (LM Studio, Ollama, vLLM, llama-server, or OpenAI-compatible).",
+              "LM Studio (/api/v1/models, load/unload, /v1/chat/completions).",
+              "Ollama (/api/tags, /api/ps, /api/chat with num_ctx + think).",
+              "vLLM (/v1/models, /v1/chat/completions with reasoning_effort).",
+              "llama.cpp llama-server (/v1/models, /v1/chat/completions with chat_template_kwargs).",
+              "Generic OpenAI-compatible server (Jan, KoboldCpp, LocalAI, etc.)."
+            ],
+            "default": "auto",
+            "description": "Local LLM server backend. Auto-detects LM Studio, Ollama, vLLM, or llama.cpp; set explicitly if auto-detection picks the wrong API format."
+          },
+          "studioCompanion.baseUrl": {
+            "type": "string",
+            "default": "http://localhost:1234",
+            "description": "HTTP base URL of your local LLM server. Changing this switches which server instance receives all model and chat requests."
+          },
+          "studioCompanion.apiToken": {
+            "type": "string",
+            "default": "",
+            "description": "Optional Bearer token sent in Authorization headers. Required only if your local/remote server enforces authentication."
+          },
+          "studioCompanion.ollamaUseNativeChat": {
+            "type": "boolean",
+            "default": true,
+            "description": "When using Ollama, call /api/chat instead of /v1/chat/completions so num_ctx and think flags are honored. Disable only if using an Ollama proxy that only supports OpenAI endpoints."
+          }
+        }
+      },
+      {
+        "title": "Development & Granularity",
+        "properties": {
+          "studioCompanion.developmentGranularity": {
+            "type": "integer",
+            "enum": [
+              1,
+              2,
+              3
+            ],
+            "enumDescriptions": [
+              "1 \u2014 Small & Fast Feedback: 1 small file or targeted edit per step. Minimizes hallucinations and stream timeouts on local models.",
+              "2 \u2014 Balanced: 1-2 closely related small edits per step while keeping turns concise.",
+              "3 \u2014 Batch: Multi-file or larger module edits per turn when context budget allows."
+            ],
+            "default": 1,
+            "minimum": 1,
+            "maximum": 3,
+            "description": "Controls how much code the model writes per turn (1 = Small & Fast Feedback, 2 = Balanced, 3 = Batch). Lower values give faster feedback and fewer hallucinations; higher values use fewer turns but risk long-output timeouts."
+          },
+          "studioCompanion.defaultMode": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "auto",
+              "readonly",
+              "express",
+              "harness"
+            ],
+            "enumDescriptions": [
+              "Agent mode: asks approval before editing files or running terminal commands.",
+              "Auto-Accept mode: executes edits and commands automatically.",
+              "Ask (Read-Only) mode: inspects code and answers questions without modifying files.",
+              "Express mode: plans first, then runs a stateless worker loop.",
+              "Harness mode: multi-stage Manager -> Architect -> Dev -> QA pipeline with crash-safe checkpoints."
+            ],
+            "default": "manual",
+            "description": "Default execution mode on startup. Manual asks approval for edits/commands; Auto runs them immediately; Readonly blocks all writes; Express/Harness run structured multi-step workflows."
+          },
+          "studioCompanion.defaultMethodology": {
+            "type": "string",
+            "enum": [
+              "standard",
+              "tdd",
+              "bdd",
+              "ddd",
+              "hdd"
+            ],
+            "default": "standard",
+            "description": "Default engineering methodology (standard, tdd, bdd, ddd, hdd). Stricter modes add planning/test-first prompts, which increases quality at the cost of extra turns."
+          },
+          "studioCompanion.maxAgentSteps": {
+            "type": "number",
+            "default": 12,
+            "minimum": 1,
+            "maximum": 100,
+            "description": "Maximum model tool-call turns per request before stopping and summarizing. Higher values allow deeper autonomous fixes; lower values stop runaway loops sooner."
+          },
+          "studioCompanion.maxToolRetries": {
+            "type": "integer",
+            "default": 3,
+            "minimum": 1,
+            "maximum": 10,
+            "description": "Consecutive identical tool failures before pausing for human approval. Higher values let the model self-correct longer; lower values escalate stuck loops faster."
+          },
+          "studioCompanion.temperature": {
+            "type": "number",
+            "default": 0.2,
+            "minimum": 0,
+            "maximum": 2,
+            "description": "Sampling randomness for chat completions (0-2). Lower (0-0.2) produces deterministic, accurate code; higher (>0.6) increases creativity but raises hallucination risk."
+          },
+          "studioCompanion.verifyCommand": {
+            "type": "string",
+            "default": "",
+            "description": "Optional shell command run automatically after agent file edits (e.g. \"npm test\"). Catches regressions immediately, at the cost of running this command after every edit turn."
+          },
+          "studioCompanion.customSystemPrompt": {
+            "type": "string",
+            "default": "",
+            "description": "Global custom instructions appended to every system prompt. Keep concise on small local models so it does not crowd out code context."
+          },
+          "studioCompanion.allowedTerminalCommands": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "default": [],
+            "description": "Command prefixes auto-approved in Manual mode. Reduces approval prompts for safe commands, but any matching prefix runs without confirmation."
+          }
+        }
+      },
+      {
+        "title": "Performance & Resource Profile",
+        "properties": {
+          "studioCompanion.performanceProfile": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "custom"
+            ],
+            "enumDescriptions": [
+              "Low (Conserve Resources): 4k context, 128 eval batch, 1 concurrent, unified KV cache ON, compact at 70%, 32ms UI batching.",
+              "Medium (Balanced): 8k context, 256 eval batch, 1 concurrent, compact at 80%, 16ms UI batching.",
+              "High (Best Quality): 16k context, 512 eval batch, 2 concurrent, compact at 85%, 8ms UI batching.",
+              "Custom: Manual override of individual performance settings."
+            ],
+            "default": "medium",
+            "description": "Master resource & quality preset. Choosing Low, Medium, or High updates context limit, LM Studio load defaults, compaction threshold, and UI batching; editing any individual performance setting switches this to Custom."
+          },
+          "studioCompanion.defaultModel": {
+            "type": "string",
+            "default": "",
+            "description": "Default main model ID auto-selected on startup. Use a stronger coding model here when using hybrid or separate_models routing."
+          },
+          "studioCompanion.smallModel": {
+            "type": "string",
+            "default": "",
+            "description": "Small/fast model ID for lightweight chat & intent routing. Offloading simple chat keeps the main model free and cuts latency."
+          },
+          "studioCompanion.fastModel": {
+            "type": "string",
+            "default": "",
+            "description": "Legacy alias for Small/Fast model ID used for lightweight chat & background tasks."
+          },
+          "studioCompanion.defaultContextLimit": {
+            "type": "integer",
+            "minimum": 512,
+            "default": 8192,
+            "description": "Fallback context window (tokens) when the server does not report active_context_length. Higher values remember more code but use more VRAM and slow prefill; too high can cause OOM."
+          },
+          "studioCompanion.manualContextLimit": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 512,
+            "default": null,
+            "description": "Optional hard cap on context window size (tokens). Useful to prevent OOM crashes on smaller GPUs even if the model supports larger contexts."
+          },
+          "studioCompanion.autoCompactThreshold": {
+            "type": "number",
+            "default": 0.8,
+            "minimum": 0.5,
+            "maximum": 0.95,
+            "description": "Fraction (0.5-0.95) of max context at which auto-compaction summarizes older history. Lower compacts earlier to keep prompts fast; higher preserves raw history longer."
+          },
+          "studioCompanion.lmstudioLoadContextLength": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 512,
+            "default": null,
+            "description": "Default context_length passed when loading a model in LM Studio. Larger values increase VRAM usage significantly."
+          },
+          "studioCompanion.lmstudioLoadEvalBatchSize": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "default": 512,
+            "description": "Prompt-eval batch size passed when loading a model in LM Studio. Higher values speed up prompt processing on strong GPUs; lower values conserve VRAM."
+          },
+          "studioCompanion.lmstudioLoadMaxConcurrentPredictions": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "default": 1,
+            "description": "Max concurrent predictions in LM Studio. Keeping at 1 saves VRAM and prevents GPU thrashing; raising allows parallel background requests."
+          },
+          "studioCompanion.lmstudioLoadUnifiedKvCache": {
+            "type": "boolean",
+            "default": false,
+            "description": "Enable unified KV cache when loading a model in LM Studio. Conserves VRAM on memory-constrained systems, with a slight throughput trade-off."
+          },
+          "studioCompanion.lmstudioLoadGpuOffload": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "default": null,
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Fraction of model layers offloaded to GPU (0 = CPU only, 1 = 100% GPU, null = LM Studio default). Keeping this at 1 prevents slow CPU/RAM fallback."
+          },
+          "studioCompanion.streamBatchIntervalMs": {
+            "type": "integer",
+            "default": 16,
+            "minimum": 0,
+            "maximum": 250,
+            "description": "Webview IPC token batching interval in milliseconds. Lower (0-8ms) paints tokens immediately at higher CPU cost; higher (16-32ms) reduces UI overhead on fast streams."
+          },
+          "studioCompanion.toolOutputMaxChars": {
+            "type": "integer",
+            "default": 4500,
+            "minimum": 500,
+            "maximum": 20000,
+            "description": "Maximum characters retained from the latest tool output in model context. Lower values save context tokens on 4k-8k models; higher values preserve more file/test output."
+          },
+          "studioCompanion.streamIdleTimeoutSeconds": {
+            "type": "integer",
+            "default": 180,
+            "minimum": 15,
+            "maximum": 1800,
+            "description": "Seconds to wait without receiving a stream chunk before aborting as timed out. Increase for slow prompt evaluation on large contexts; decrease to fail fast on hung servers."
+          },
+          "studioCompanion.lmstudioLoadCpuThreads": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "default": null,
+            "minimum": 1,
+            "maximum": 128,
+            "description": "CPU thread count passed to LM Studio when loading a model (null = LM Studio auto). Useful when layers run on CPU to avoid thread thrashing or underutilization."
+          }
+        }
+      },
+      {
+        "title": "Inline Autocomplete",
+        "properties": {
+          "studioCompanion.enableInlineAutocomplete": {
+            "type": "boolean",
+            "default": false,
+            "description": "Enable ghost-text inline code autocomplete powered by your Small / Fast model (automatically pauses while chat or agent streaming is active)."
+          },
+          "studioCompanion.autocompleteDebounceMs": {
+            "type": "integer",
+            "default": 350,
+            "minimum": 50,
+            "maximum": 2000,
+            "description": "Debounce delay in milliseconds after typing stops before requesting an inline completion (50-2000ms)."
+          },
+          "studioCompanion.autocompleteMaxTokens": {
+            "type": "integer",
+            "default": 64,
+            "minimum": 16,
+            "maximum": 256,
+            "description": "Maximum tokens generated per inline autocomplete suggestion (16-256). Lower keeps completions fast and single-line."
+          },
+          "studioCompanion.autocompleteContextLines": {
+            "type": "integer",
+            "default": 40,
+            "minimum": 10,
+            "maximum": 150,
+            "description": "Number of code lines before the cursor sent as context for inline autocomplete (10-150). Lower values reduce prefill latency."
+          }
+        }
+      },
+      {
+        "title": "Routing & Reasoning",
+        "properties": {
+          "studioCompanion.routingStrategy": {
+            "type": "string",
+            "enum": [
+              "hybrid",
+              "separate_models",
+              "single_model_effort"
+            ],
+            "enumDescriptions": [
+              "Route simple chat/greetings to smallModel (no thinking) and keep Q&A/tasks on the main model.",
+              "Route simple chat and general Q&A to smallModel; reserve the main model for workspace inspection and agent tasks.",
+              "Keep a single active model and dynamically switch reasoning_effort (none/low/medium/high) per turn."
+            ],
+            "default": "hybrid",
+            "description": "How chat vs. coding turns are routed. Hybrid uses Small Model for chat; Separate Models also routes light Q&A; Single Model Effort keeps one model and varies reasoning_effort."
+          },
+          "studioCompanion.useLlmRouter": {
+            "type": "boolean",
+            "default": true,
+            "description": "Use Small Model for fast non-thinking intent classification (CHAT/QA/AGENT) on ambiguous prompts. Disable for zero pre-turn routing calls."
+          },
+          "studioCompanion.llmRouterTimeoutMs": {
+            "type": "integer",
+            "default": 2500,
+            "minimum": 500,
+            "maximum": 30000,
+            "description": "Milliseconds to wait for the small LLM intent router before falling back to deterministic rules. Lower values keep turn startup snappy; higher values help if your small model loads slowly."
+          },
+          "studioCompanion.defaultReasoningEffort": {
+            "type": "string",
+            "enum": [
+              "none",
+              "low",
+              "medium",
+              "high"
+            ],
+            "enumDescriptions": [
+              "Disable thinking tokens (fastest replies).",
+              "Light reasoning for simple Q&A.",
+              "Balanced reasoning for standard coding tasks.",
+              "Deep reasoning for architecture, debugging, and complex multi-step work."
+            ],
+            "default": "medium",
+            "description": "Default thinking budget for normal turns. None is fastest; High gives deepest reasoning for complex tasks at the cost of much longer generation times."
+          },
+          "studioCompanion.reasoningControl": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "api_effort",
+              "qwen_no_think",
+              "off"
+            ],
+            "enumDescriptions": [
+              "Send reasoning_effort in the API body AND append /no_think when effort is none (recommended for Qwen3, SmolLM3, and LM Studio).",
+              "Only send reasoning_effort in the /v1/chat/completions request body.",
+              "Only append /no_think (or /think for high) to the user prompt.",
+              "Disable automatic reasoning control."
+            ],
+            "default": "auto",
+            "description": "How reasoning is toggled (auto sends both reasoning_effort API field and /no_think tag). Use off if your model rejects reasoning parameters."
+          }
+        }
+      },
+      {
+        "title": "Timeouts & Limits",
+        "properties": {
+          "studioCompanion.terminalTimeoutSeconds": {
+            "type": "integer",
+            "default": 45,
+            "minimum": 5,
+            "maximum": 600,
+            "description": "Maximum seconds a terminal, build, or test command may run before timing out. Increase for slow test suites or Rust/C++ builds."
+          }
+        }
+      },
+      {
+        "title": "UI, Theme & Voice",
+        "properties": {
+          "studioCompanion.theme": {
+            "type": "string",
+            "enum": [
+              "default",
+              "cyberpunk",
+              "aurora",
+              "sunset",
+              "oceanic",
+              "synthwave"
+            ],
+            "enumDescriptions": [
+              "Matches your active VS Code color theme.",
+              "Neon cyan/magenta cyberpunk accent theme.",
+              "Cool emerald & violet aurora theme.",
+              "Warm amber & coral sunset theme.",
+              "Deep teal & seafoam oceanic theme.",
+              "Retro purple & pink synthwave theme."
+            ],
+            "default": "default",
+            "description": "Sidebar color theme (overridden by .studio_companion/config/theme_config.json if set)."
+          },
+          "studioCompanion.fontFamily": {
+            "type": "string",
+            "default": "",
+            "description": "Optional CSS font-family for code and chat in the sidebar."
+          },
+          "studioCompanion.sttProvider": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "whisper-cli",
+              "http",
+              "vscode-speech"
+            ],
+            "enumDescriptions": [
+              "Automatically pick the best available offline/local STT provider.",
+              "Use local whisper-cli / faster-whisper / openai-whisper binary.",
+              "Use a local or self-hosted OpenAI-compatible /v1/audio/transcriptions HTTP endpoint.",
+              "Use VS Code built-in Speech extension."
+            ],
+            "default": "auto",
+            "description": "Speech-to-Text provider for voice input."
+          },
+          "studioCompanion.sttWhisperBinary": {
+            "type": "string",
+            "default": "",
+            "description": "Path or command name for whisper-cli / whisper binary."
+          },
+          "studioCompanion.sttWhisperModelPath": {
+            "type": "string",
+            "default": "",
+            "description": "Path to local Whisper GGML/model file."
+          },
+          "studioCompanion.sttHttpEndpoint": {
+            "type": "string",
+            "default": "",
+            "description": "HTTP endpoint URL for /v1/audio/transcriptions (e.g. http://localhost:8000/v1/audio/transcriptions)."
+          },
+          "studioCompanion.sttHttpApiKey": {
+            "type": "string",
+            "default": "",
+            "description": "Optional API key for the STT HTTP endpoint."
+          },
+          "studioCompanion.sttHttpModel": {
+            "type": "string",
+            "default": "whisper-1",
+            "description": "Model name sent to the STT HTTP endpoint."
+          },
+          "studioCompanion.sttLanguage": {
+            "type": "string",
+            "default": "en",
+            "description": "BCP-47 / ISO-639-1 language code for Speech-to-Text (e.g. \"en\", \"hi\", \"es\")."
+          }
         }
       }
-    },
+    ],
     "keybindings": [
       {
         "command": "studioCompanion.inlineEdit",
         "key": "ctrl+alt+k",
         "mac": "cmd+alt+k",
         "when": "editorTextFocus"
+      }
+    ],
+    "jsonValidation": [
+      {
+        "fileMatch": ".studio_companion/config/context_config.json",
+        "url": "./schemas/context_config.schema.json"
+      },
+      {
+        "fileMatch": ".studio_companion/config/theme_config.json",
+        "url": "./schemas/theme_config.schema.json"
+      },
+      {
+        "fileMatch": ".studio_companion/config/permissions.json",
+        "url": "./schemas/permissions.schema.json"
+      },
+      {
+        "fileMatch": ".studio_companion/pipelines/*.json",
+        "url": "./schemas/pipeline.schema.json"
       }
     ]
   },

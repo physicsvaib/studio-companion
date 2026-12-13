@@ -41,19 +41,19 @@ function checkPersonaToolPolicy(personaId, policy, toolName, args) {
 test('personaPolicy blocks product_manager from reading or editing src/ code', () => {
   const pmPolicy = {
     tools: ['create_file', 'edit_file', 'read_file'],
-    readablePaths: ['.studio_companion/harness_scratch_pad/**'],
-    writablePaths: ['.studio_companion/harness_scratch_pad/**'],
+    readablePaths: ['.studio_companion/scratch_pad/harness/**'],
+    writablePaths: ['.studio_companion/scratch_pad/harness/**'],
   };
   assert.ok(checkPersonaToolPolicy('product_manager', pmPolicy, 'read_file', { path: 'src/agent/loop.ts' }));
   assert.ok(checkPersonaToolPolicy('product_manager', pmPolicy, 'run_terminal', { command: 'ls' }));
-  assert.equal(checkPersonaToolPolicy('product_manager', pmPolicy, 'create_file', { path: '.studio_companion/harness_scratch_pad/01_prd.md' }), null);
+  assert.equal(checkPersonaToolPolicy('product_manager', pmPolicy, 'create_file', { path: '.studio_companion/scratch_pad/harness/01_prd.md' }), null);
 });
 
 test('personaPolicy isolates unit_tester to tests/ and allowlisted test commands', () => {
   const testerPolicy = {
     tools: ['read_file', 'create_file', 'edit_file', 'run_terminal'],
-    readablePaths: ['.studio_companion/harness_scratch_pad/**', 'tests/**', 'src/test/**'],
-    writablePaths: ['tests/**', 'src/test/**', '.studio_companion/harness_scratch_pad/**'],
+    readablePaths: ['.studio_companion/scratch_pad/harness/**', 'tests/**', 'src/test/**'],
+    writablePaths: ['tests/**', 'src/test/**', '.studio_companion/scratch_pad/harness/**'],
     terminalAllowlist: ['npm test', 'pytest'],
   };
   assert.ok(checkPersonaToolPolicy('unit_tester', testerPolicy, 'read_file', { path: 'src/agent/loop.ts' }));

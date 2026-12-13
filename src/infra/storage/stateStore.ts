@@ -1,0 +1,32 @@
+import { HarnessCheckpoint, readHarnessCheckpoint } from '../../engine/modes/harness/harnessPad';
+import { PipelineCheckpoint, readPipelineCheckpoint } from '../../pipelines/pipelineRunner';
+
+export interface StateStore<T> {
+  read(): Promise<T | null>;
+  write(value: T): Promise<void>;
+  clear(): Promise<void>;
+}
+
+export class MemoryStateStore<T> implements StateStore<T> {
+  private value: T | null;
+  constructor(initial: T | null = null) { this.value = initial; }
+  async read(): Promise<T | null> { return this.value; }
+  async write(value: T): Promise<void> { this.value = value; }
+  async clear(): Promise<void> { this.value = null; }
+}
+
+export type ActiveCheckpoint =
+  | { kind: 'harness'; checkpoint: HarnessCheckpoint }
+  | { kind: 'pipeline'; checkpoint: PipelineCheckpoint };
+
+export class WorkspaceCheckpointStore {
+  async getActiveCheckpoint(): Promise<ActiveCheckpoint | null> {
+    const hCp = await readHarnessCheckpoint();
+    if (hCp && hCp.stage !== 'done') return { kind: 'harness', checkpoint: hCp };
+    const pCp = await readPipelineCheckpoint();
+    if (pCp && !pCp.done) return { kind: 'pipeline', checkpoint: pCp };
+    return null;
+  }
+}
+
+export const defaultCheckpointStore = new WorkspaceCheckpointStore();
