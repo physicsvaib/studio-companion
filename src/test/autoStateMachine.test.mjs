@@ -20,5 +20,7 @@ test('AutoStateMachine, TaskLedger, and WorkspaceIndex are implemented and wired
   assert.match(smSrc, /ledger\.phase = 'FIX'/);
   assert.match(hostSrc, /runAutoTurn/);
   assert.match(storeSrc, /kind: 'auto'/);
-  assert.match(pipeSrc, /runAutoTurn/);
+  const regSrc = fs.readFileSync(path.resolve('src/ui/runners/registerModes.ts'), 'utf8');
+  assert.match(regSrc, /runAutoTurn/);
+  assert.match(pipeSrc, /defaultModeRegistry\.dispatch/);
 });

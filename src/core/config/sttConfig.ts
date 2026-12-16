@@ -1,9 +1,9 @@
-import * as vscode from 'vscode';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { execFile } from 'child_process';
 import { promisify } from 'util';
+import { getRuntimeHost } from '../host/runtimeHost';
 import { logWarn } from '../logging/logger';
 
 export const execFileAsync = promisify(execFile);
@@ -43,9 +43,25 @@ export async function resolveBinaryPath(cmd: string): Promise<string | null> {
     if (first) return first;
   } catch { /* probe user-local dirs */ }
   const home = os.homedir();
-  for (const dir of [path.join(home, '.local', 'bin'), path.join(home, '.cargo', 'bin'), path.join(home, 'bin'), '/usr/local/bin']) {
-    const full = path.join(dir, cmd);
-    if (fs.existsSync(full)) return full;
+  const dirs = process.platform === 'win32'
+    ? [
+        path.join(home, '.local', 'bin'),
+        path.join(home, 'scoop', 'shims'),
+        path.join(process.env.ProgramData || 'C:\\ProgramData', 'chocolatey', 'bin'),
+      ]
+    : [
+        path.join(home, '.local', 'bin'),
+        path.join(home, '.cargo', 'bin'),
+        path.join(home, 'bin'),
+        '/opt/homebrew/bin',
+        '/usr/local/bin',
+      ];
+  const exts = process.platform === 'win32' && !/\.(exe|cmd|bat)$/i.test(cmd) ? ['', '.exe', '.cmd', '.bat'] : [''];
+  for (const dir of dirs) {
+    for (const ext of exts) {
+      const full = path.join(dir, cmd + ext);
+      if (fs.existsSync(full)) return full;
+    }
   }
   return null;
 }
@@ -54,29 +70,29 @@ export async function commandExists(cmd: string): Promise<boolean> {
   return (await resolveBinaryPath(cmd)) !== null;
 }
 
-function readVsCodeSttDefaults(): SttConfig {
-  const cfg = vscode.workspace.getConfiguration('studioCompanion');
-  const p = cfg.get<string>('sttProvider');
+function readHostSttDefaults(): SttConfig {
+  const host = getRuntimeHost();
+  const p = host.getSetting<string>('sttProvider');
   const provider: SttConfig['provider'] = p === 'whisper-cli' || p === 'http' || p === 'vscode-speech' ? p : 'auto';
   return {
     provider,
-    whisperBinary: (cfg.get<string>('sttWhisperBinary') || '').trim(),
-    whisperModelPath: (cfg.get<string>('sttWhisperModelPath') || '').trim(),
-    httpEndpoint: (cfg.get<string>('sttHttpEndpoint') || '').trim(),
-    httpApiKey: (cfg.get<string>('sttHttpApiKey') || '').trim(),
-    httpModel: (cfg.get<string>('sttHttpModel') || '').trim() || 'whisper-1',
-    language: (cfg.get<string>('sttLanguage') || '').trim() || 'en',
+    whisperBinary: (host.getSetting<string>('sttWhisperBinary') || '').trim(),
+    whisperModelPath: (host.getSetting<string>('sttWhisperModelPath') || '').trim(),
+    httpEndpoint: (host.getSetting<string>('sttHttpEndpoint') || '').trim(),
+    httpApiKey: (host.getSetting<string>('sttHttpApiKey') || '').trim(),
+    httpModel: (host.getSetting<string>('sttHttpModel') || '').trim() || 'whisper-1',
+    language: (host.getSetting<string>('sttLanguage') || '').trim() || 'en',
     notes: DEFAULT_STT_CONFIG.notes,
   };
 }
 
 export async function readSttConfig(): Promise<SttConfig> {
-  const vsDef = readVsCodeSttDefaults();
-  const root = vscode.workspace.workspaceFolders?.[0]?.uri;
+  const vsDef = readHostSttDefaults();
+  const root = getRuntimeHost().getWorkspaceRoot();
   if (!root) return vsDef;
   try {
-    const bytes = await vscode.workspace.fs.readFile(vscode.Uri.joinPath(root, ...STT_CONFIG_REL));
-    const parsed = JSON.parse(Buffer.from(bytes).toString('utf8')) as Partial<SttConfig>;
+    const raw = await fs.promises.readFile(path.join(root, ...STT_CONFIG_REL), 'utf8');
+    const parsed = JSON.parse(raw) as Partial<SttConfig>;
     return {
       provider: parsed.provider || vsDef.provider,
       whisperBinary: parsed.whisperBinary || vsDef.whisperBinary,
@@ -92,16 +108,16 @@ export async function readSttConfig(): Promise<SttConfig> {
   }
 }
 
-export async function ensureSttConfig(): Promise<vscode.Uri | null> {
-  const root = vscode.workspace.workspaceFolders?.[0]?.uri;
+export async function ensureSttConfig(): Promise<string | null> {
+  const root = getRuntimeHost().getWorkspaceRoot();
   if (!root) return null;
-  const dirUri = vscode.Uri.joinPath(root, '.studio_companion', 'config');
-  const fileUri = vscode.Uri.joinPath(root, ...STT_CONFIG_REL);
+  const filePath = path.join(root, ...STT_CONFIG_REL);
   try {
-    await vscode.workspace.fs.createDirectory(dirUri);
-    try { await vscode.workspace.fs.stat(fileUri); }
-    catch { await vscode.workspace.fs.writeFile(fileUri, Buffer.from(JSON.stringify({ notes: DEFAULT_STT_CONFIG.notes }, null, 2) + '\n', 'utf8')); }
-    return fileUri;
+    fs.mkdirSync(path.dirname(filePath), { recursive: true });
+    if (!fs.existsSync(filePath)) {
+      fs.writeFileSync(filePath, JSON.stringify({ notes: DEFAULT_STT_CONFIG.notes }, null, 2) + '\n', 'utf8');
+    }
+    return filePath;
   } catch (err) {
     logWarn('STT', 'Could not create stt_config.json', err);
     return null;

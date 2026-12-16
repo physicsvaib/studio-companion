@@ -3,6 +3,7 @@ import { ChatMessage, MethodologyMode } from '../../../infra/llm/types';
 import { getMethodologyLabel, getMethodologyPromptNote } from '../../routing/methodology';
 import { estimateTextTokens, getWorkspaceSummary } from '../../context/context';
 import { readGuidanceTextSync } from '../../../core/config/ruleset';
+import { getEffectiveMaxFileLines } from '../../../core/permissions/fileLimitGuard';
 import { ActivePersona } from '../../../personas/personas';
 import { parseHandoffTasks, readScratchFile, writeScratchFile } from '../../../infra/storage/scratchpad';
 import { executeTool } from '../../../tools/tools';
@@ -40,6 +41,7 @@ export async function runExpressPlanner(
     ? `Active LM Studio model context window: ${contextLength} tokens.`
     : 'Active LM Studio model context window: unknown (keep each task ultra-small and modular).';
   const guidance = readGuidanceTextSync();
+  const maxLines = getEffectiveMaxFileLines();
 
   const plannerMessages: ChatMessage[] = [
     {
@@ -50,8 +52,9 @@ export async function runExpressPlanner(
         ctxNote,
         getMethodologyPromptNote(methodology),
         guidance ? `Project Guidance:\n${guidance}` : '',
-        'Break the user request into small, modular, single-context-window tasks that a fresh worker agent can execute one at a time.',
+        `Break the user request into small, modular, single-context-window tasks that a fresh worker agent can execute one at a time. Keep every code file under ${maxLines} lines (split larger logic across small modules).`,
         'Ground every task ONLY in the Workspace Files shown below. NEVER assume files/models/tests exist if not listed; if target files do not exist yet, the FIRST task(s) must create them with create_file.',
+        'One-Feature Rule: Scope the plan strictly to ONE feature or smallest logical slice at a time—never bundle unrelated features into one plan; if multiple features were asked, plan ONLY the first one and note deferred items in user_outcome.',
         'Be CONCISE: keep "user_outcome" to 1-2 short sentences, and keep each task in "tasks" to one short line naming exact file(s).',
         'Include an "assumptions" array listing ALL assumptions, methodology constraints, and workspace/user inputs being taken in.',
         'If the task is too massive or vague to fit into small modular steps without risking context overflow, set "can_proceed": false and explain how to split it.',

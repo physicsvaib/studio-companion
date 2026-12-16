@@ -12,9 +12,9 @@ import { bindWebviewDomEvents } from './domEvents';
 import { createPromptHistory } from './promptHistory';
 import { initSettingsPanel, syncSettingsPanelModels } from './settingsPanel';
 import { AgentMode, DEFAULT_PLACEHOLDER, FileChip, ImageChip, ModelItem, SLASH_COMMANDS, STEERING_PLACEHOLDER, SelectionAttachment } from './types';
+import { resolveClientTransport } from './transport';
 
-declare function acquireVsCodeApi(): { postMessage(msg: unknown): void };
-const vscode = acquireVsCodeApi();
+const { api: vscode, transport } = resolveClientTransport();
 
 window.addEventListener('error', (ev) => {
   vscode.postMessage({ type: 'webviewError', message: ev.message || 'Uncaught webview error', stack: ev.error?.stack });
@@ -81,7 +81,7 @@ streamCtrl = createStreamController({
 });
 
 const supersedeActiveActions = () => { while (activeActionContainers.length) activeActionContainers.pop()?.remove(); activePlanCardActions = null; };
-const autoResize = () => { refs.promptInput.style.height = 'auto'; refs.promptInput.style.height = `${Math.min(160, Math.max(40, refs.promptInput.scrollHeight))}px`; };
+const autoResize = () => { refs.promptInput.style.height = 'auto'; refs.promptInput.style.height = `${Math.min(160, Math.max(38, refs.promptInput.scrollHeight))}px`; };
 const prefillAndFocus = (text: string) => { refs.promptInput.value = text; autoResize(); refs.promptInput.focus(); };
 const setPlanEditMode = (enabled: boolean) => {
   if (enabled) supersedeActiveActions();
@@ -142,7 +142,7 @@ bindWebviewDomEvents({
 });
 
 renderEmptyState(refs.chatLog, prefillAndFocus);
-window.addEventListener('message', (event) => handleExtensionMessage(event.data, {
+transport.onMessage((data) => handleExtensionMessage(data, {
   refs, toolCardEls, appendHooks,
   cardCtx: {
     chatLog: refs.chatLog, vscode, registerAction: (el) => activeActionContainers.push(el),
@@ -152,7 +152,7 @@ window.addEventListener('message', (event) => handleExtensionMessage(event.data,
   onModels: (list, selectedId) => {
     models = list;
     syncSettingsPanelModels(list);
-    refs.modelSelect.replaceChildren(...(list.length ? list.map((m) => { const o = document.createElement('option'); o.value = m.id; o.textContent = `${m.state === 'loaded' ? '● ' : '○ '}${m.id}`; return o; }) : [Object.assign(document.createElement('option'), { value: '', textContent: 'No models found' })]));
+    refs.modelSelect.replaceChildren(...(list.length ? list.map((m) => { const o = document.createElement('option'); o.value = m.id; o.textContent = m.id; return o; }) : [Object.assign(document.createElement('option'), { value: '', textContent: 'No models found' })]));
     if (selectedId && list.some((m) => m.id === selectedId)) refs.modelSelect.value = selectedId;
     const sel = list.find((m) => m.id === refs.modelSelect.value);
     statusDot.className = `dot ${sel?.state === 'loaded' ? 'loaded' : 'unloaded'}`;

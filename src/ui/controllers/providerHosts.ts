@@ -1,3 +1,4 @@
+import { appendUserQuery } from '../../infra/storage/scratchpadLogs';
 import { logError } from '../../core/logging/logger';
 import { AgentMode, MethodologyMode } from '../../infra/llm/types';
 import { markLastEditedCompleted, restoreSessionScratchFiles } from '../../infra/storage/scratchpad';
@@ -29,6 +30,7 @@ export function createRouterHost(ctx: ProviderContext, onReady: () => Promise<vo
     attachUris: (uris) => ctx.attachments.attachUris(uris),
     attachDroppedContent: (n, c) => ctx.attachments.attachDroppedContent(n, c),
     pickFiles: () => ctx.attachments.pickFiles(),
+    attachSelection: () => ctx.attachments.attachSelection(),
     emitWorkspaceFiles: () => emitWorkspaceFileList(ctx.post),
     emitPersonas: () => emitPersonaList(ctx.post),
     attachRelativePaths: (paths) => ctx.attachments.attachRelativePaths(paths),
@@ -91,6 +93,7 @@ export function createRouterHost(ctx: ProviderContext, onReady: () => Promise<vo
       if (steer && ctx.getAbortController()) {
         ctx.steeringQueue.push(steer);
         ctx.sessionCtrl.uiMessages.push({ type: 'user', text: `[Steering] ${steer}` });
+        void appendUserQuery('STEERING', steer, ctx.getMode());
         ctx.post({ type: 'info', message: `⚡ Steering sent to model: "${steer.slice(0, 80)}"` });
         ctx.triggerSteerInterrupt?.();
       }

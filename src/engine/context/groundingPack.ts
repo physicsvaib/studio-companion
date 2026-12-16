@@ -1,28 +1,9 @@
-import * as vscode from 'vscode';
+import { getRuntimeHost } from '../../core/host/runtimeHost';
+import { ensureProjectIndexReady, queryProjectIndex } from '../../infra/storage/projectIndex';
 import * as fs from 'fs';
 import * as path from 'path';
 import { UserIntent } from '../routing/preprocess';
 import { isSensitiveFilePath } from '../../core/permissions/secretGuard';
-
-const STOPWORDS = new Set([
-  'the', 'and', 'for', 'with', 'that', 'this', 'from', 'are', 'was', 'were', 'have', 'has', 'had',
-  'will', 'would', 'should', 'could', 'you', 'your', 'our', 'can', 'not', 'all', 'already', 'written',
-  'continue', 'there', 'here', 'create', 'edit', 'update', 'make', 'build', 'write', 'add', 'fix',
-  'test', 'tests', 'file', 'files', 'code', 'scenario', 'scenarios', 'active', 'exists', 'matches',
-]);
-
-function extractPromptTokens(text: string): string[] {
-  const raw = text.toLowerCase().match(/[a-z0-9_./-]{3,}/g) || [];
-  const out = new Set<string>();
-  for (const tok of raw) {
-    if (STOPWORDS.has(tok)) continue;
-    out.add(tok);
-    for (const part of tok.split(/[./_-]+/)) {
-      if (part.length >= 3 && !STOPWORDS.has(part)) out.add(part);
-    }
-  }
-  return Array.from(out).slice(0, 16);
-}
 
 function detectManifestSummary(root: string): string[] {
   const lines: string[] = [];
@@ -62,48 +43,37 @@ function detectManifestSummary(root: string): string[] {
 
 export async function buildGroundingPack(rawText: string, intent: UserIntent): Promise<string> {
   if (intent === 'conversational') return '';
-  const root = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
+  const root = getRuntimeHost().getWorkspaceRoot();
   if (!root) return '';
 
-  const tokens = extractPromptTokens(rawText);
   const manifestLines = detectManifestSummary(root);
+  await ensureProjectIndexReady();
+  const hits = queryProjectIndex(rawText, 22).filter((h) => !isSensitiveFilePath(h.entry.relPath));
 
-  let relPaths: string[] = [];
-  try {
-    const uris = await vscode.workspace.findFiles('**/*', '**/{node_modules,.git,dist,__pycache__,.venv,.studio_companion}/**', 250);
-    relPaths = uris.map((u) => vscode.workspace.asRelativePath(u, false)).filter((p) => !isSensitiveFilePath(p)).sort();
-  } catch { relPaths = []; }
-
-  const scored = relPaths.map((p) => {
-    const low = p.toLowerCase();
-    let score = 0;
-    for (const t of tokens) if (low.includes(t)) score += t.includes('.') || t.includes('/') ? 4 : 2;
-    if (/(conftest|pytest|behave|base\.py|models\.py|schema)/i.test(low)) score += 1;
-    return { p, score };
+  const matched = hits.filter((h) => h.score > 0);
+  const treePreview = (matched.length > 0 ? matched : hits.slice(0, 15)).map((h) => {
+    const exp = h.entry.exports.length ? ` [${h.entry.exports.slice(0, 3).join(', ')}]` : '';
+    return `${h.entry.relPath} (${h.entry.lineCount}L)${exp}`;
   });
-  scored.sort((a, b) => b.score - a.score || a.p.localeCompare(b.p));
 
-  const relevantPaths = scored.filter((s) => s.score > 0).slice(0, 25).map((s) => s.p);
-  const treePreview = relevantPaths.length > 0 ? relevantPaths : relPaths.slice(0, 25);
-
-  const preloadCandidates = scored.filter((s) => s.score >= 2).slice(0, 3).map((s) => s.p);
+  const preloadCandidates = hits.filter((h) => h.score >= 4).slice(0, 3).map((h) => h.entry.relPath);
   const preloaded: string[] = [];
   let totalPreloadChars = 0;
   for (const rel of preloadCandidates) {
-    if (totalPreloadChars >= 3600) break;
+    if (totalPreloadChars >= 3200) break;
     try {
       const full = path.join(root, rel);
       const stat = fs.statSync(full);
       if (stat.isDirectory() || stat.size > 40 * 1024) continue;
-      const numbered = fs.readFileSync(full, 'utf8').split('\n').slice(0, 90).map((l, i) => `${i + 1}: ${l}`).join('\n').slice(0, 1400);
+      const numbered = fs.readFileSync(full, 'utf8').split('\n').slice(0, 90).map((l, i) => `${i + 1}: ${l}`).join('\n').slice(0, 1300);
       totalPreloadChars += numbered.length;
       preloaded.push(`--- ${rel} ---\n${numbered}`);
     } catch { /* ignore */ }
   }
 
-  const sections: string[] = ['=== WORKSPACE GROUNDING (AUTO-LOADED) ==='];
+  const sections: string[] = ['=== WORKSPACE GROUNDING (FROM /project_index) ==='];
   if (manifestLines.length > 0) sections.push(`Project & Test Runner:\n${manifestLines.join('\n')}`);
-  if (treePreview.length > 0) sections.push(`Relevant Files:\n${treePreview.join('\n')}`);
+  if (treePreview.length > 0) sections.push(`Indexed Relevant Files:\n${treePreview.join('\n')}`);
   if (preloaded.length > 0) sections.push(`Pre-loaded Key Files (do NOT re-read unless truncated):\n${preloaded.join('\n\n')}`);
   return sections.length > 1 ? sections.join('\n\n') : '';
 }

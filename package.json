@@ -2,7 +2,7 @@
   "name": "studio-companion",
   "displayName": "Studio Companion",
   "description": "Local LM Studio chat, model manager, and Express coding agent in the VS Code Activity Bar.",
-  "version": "0.13.4",
+  "version": "0.13.31",
   "publisher": "studio-companion",
   "engines": {
     "vscode": "^1.90.0"
@@ -34,6 +34,10 @@
       ]
     },
     "commands": [
+      {
+        "command": "studioCompanion.openQuickMenu",
+        "title": "Studio Companion: Open Quick Menu"
+      },
       {
         "command": "studioCompanion.openChat",
         "title": "Studio Companion: Open Chat"
@@ -97,6 +101,30 @@
       {
         "command": "studioCompanion.reloadMcp",
         "title": "Studio Companion: Reload MCP Servers"
+      },
+      {
+        "command": "studioCompanion.openDebugManual",
+        "title": "Studio Companion: Open Debug Manual"
+      },
+      {
+        "command": "studioCompanion.createDebugReport",
+        "title": "Studio Companion: Create Debug Report"
+      },
+      {
+        "command": "studioCompanion.launchPhoenix",
+        "title": "Studio Companion: Start Arize Phoenix (Python Trace UI)"
+      },
+      {
+        "command": "studioCompanion.editDesignRules",
+        "title": "Studio Companion: Edit Project Design Guide (rules.md)"
+      },
+      {
+        "command": "studioCompanion.indexProject",
+        "title": "Studio Companion: Index Project (/project_read)"
+      },
+      {
+        "command": "studioCompanion.buildProjectFileIndex",
+        "title": "Studio Companion: Build File Index (/project_index)"
       }
     ],
     "menus": {
@@ -147,6 +175,21 @@
             "type": "boolean",
             "default": true,
             "description": "When using Ollama, call /api/chat instead of /v1/chat/completions so num_ctx and think flags are honored. Disable only if using an Ollama proxy that only supports OpenAI endpoints."
+          },
+          "studioCompanion.enableTracing": {
+            "type": "boolean",
+            "default": true,
+            "description": "Export OpenTelemetry span traces to Arize Phoenix or Jaeger (OTLP/HTTP) for visual waterfall debugging."
+          },
+          "studioCompanion.jaegerEndpoint": {
+            "type": "string",
+            "default": "http://localhost:4318/v1/traces",
+            "description": "Jaeger OTLP/HTTP traces endpoint."
+          },
+          "studioCompanion.traceEndpoint": {
+            "type": "string",
+            "default": "http://localhost:6006/v1/traces",
+            "description": "OTLP/HTTP traces endpoint (Arize Phoenix default: http://localhost:6006/v1/traces; Jaeger: http://localhost:4318/v1/traces)."
           }
         }
       },
@@ -170,6 +213,13 @@
             "maximum": 3,
             "description": "Controls how much code the model writes per turn (1 = Small & Fast Feedback, 2 = Balanced, 3 = Batch). Lower values give faster feedback and fewer hallucinations; higher values use fewer turns but risk long-output timeouts."
           },
+          "studioCompanion.maxFileLines": {
+            "type": "integer",
+            "default": 100,
+            "minimum": 20,
+            "maximum": 2000,
+            "description": "Maximum allowed line count for generated or edited code files (default 100). Enforced across coding modes and file tools; split larger modules into smaller focused files."
+          },
           "studioCompanion.defaultMode": {
             "type": "string",
             "enum": [
@@ -177,6 +227,7 @@
               "auto",
               "readonly",
               "express",
+              "probe",
               "harness"
             ],
             "enumDescriptions": [

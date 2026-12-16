@@ -11,6 +11,8 @@ export async function readSseChatStream(
   const decoder = new TextDecoder('utf-8');
   let buffer = '';
   let fullContent = '';
+  let reasoningChars = 0;
+  let finishReason = '';
   let usage: TokenUsage | undefined;
   const toolCallMap = new Map<number, ToolCall>();
   let inThinkTag = false;
@@ -18,6 +20,11 @@ export async function readSseChatStream(
   const startedAt = Date.now();
   let streamedChunks = 0;
   let firstByteAt = 0;
+
+  const summary = () => {
+    const tcs = Array.from(toolCallMap.values()).map((t) => t.function.name || 'unnamed').join(',');
+    return `chunks=${streamedChunks} contentChars=${fullContent.length} reasoningChars=${reasoningChars} toolCalls=[${tcs}] finish=${finishReason || 'none'} ms=${Date.now() - startedAt}`;
+  };
 
   const emitContentChunk = (chunk: string) => {
     let text = tagCarry + chunk;
@@ -45,14 +52,14 @@ export async function readSseChatStream(
           const partialIdx = text.lastIndexOf('<');
           if (partialIdx !== -1 && '</think>'.startsWith(text.slice(partialIdx))) {
             const safe = text.slice(0, partialIdx);
-            if (safe) onReasoning?.(safe);
+            if (safe) { reasoningChars += safe.length; onReasoning?.(safe); }
             tagCarry = text.slice(partialIdx);
             break;
           }
-          onReasoning?.(text); break;
+          reasoningChars += text.length; onReasoning?.(text); break;
         }
         const thought = text.slice(0, closeIdx);
-        if (thought) onReasoning?.(thought);
+        if (thought) { reasoningChars += thought.length; onReasoning?.(thought); }
         inThinkTag = false;
         text = text.slice(closeIdx + 8);
       }
@@ -62,14 +69,14 @@ export async function readSseChatStream(
   const timeoutSec = Math.round(idleTimeoutMs / 1000);
   const readWithWatchdog = (): Promise<ReadableStreamReadResult<Uint8Array>> =>
     new Promise((resolve, reject) => {
-      const t = setTimeout(() => { logWarn('LLM:SSE', `Idle timeout (${timeoutSec}s) chunks=${streamedChunks} chars=${fullContent.length} firstByte=${firstByteAt ? `${firstByteAt - startedAt}ms` : 'never'}`); void reader.cancel().catch(() => {}); reject(new Error(`LM Studio stream idle timeout (${timeoutSec}s)`)); }, idleTimeoutMs);
+      const t = setTimeout(() => { logWarn('LLM:SSE', `Idle timeout (${timeoutSec}s) ${summary()} firstByte=${firstByteAt ? `${firstByteAt - startedAt}ms` : 'never'}`); void reader.cancel().catch(() => {}); reject(new Error(`LM Studio stream idle timeout (${timeoutSec}s)`)); }, idleTimeoutMs);
       reader.read().then((r) => { clearTimeout(t); resolve(r); }, (e) => { clearTimeout(t); reject(e); });
     });
 
   let streamDone = false;
   while (!streamDone) {
     const { done, value } = await readWithWatchdog();
-    if (done) { logInfo('LLM:SSE', `Stream EOF chunks=${streamedChunks} chars=${fullContent.length} ms=${Date.now() - startedAt}`); break; }
+    if (done) { logInfo('LLM:SSE', `Stream EOF ${summary()}`); break; }
     if (!firstByteAt) { firstByteAt = Date.now(); logInfo('LLM:SSE', `First byte in ${firstByteAt - startedAt}ms`); }
     buffer += decoder.decode(value, { stream: true });
     if (buffer.length > 2 * 1024 * 1024) throw new Error('LM Studio SSE buffer exceeded 2MB without newline.');
@@ -80,12 +87,13 @@ export async function readSseChatStream(
       const line = rawLine.trim();
       if (!line || !line.startsWith('data:')) continue;
       const payload = line.slice(5).trim();
-      if (payload === '[DONE]') { logInfo('LLM:SSE', `Received [DONE] chunks=${streamedChunks} chars=${fullContent.length} ms=${Date.now() - startedAt}`); streamDone = true; void reader.cancel().catch(() => {}); break; }
+      if (payload === '[DONE]') { logInfo('LLM:SSE', `Received [DONE] ${summary()}`); streamDone = true; void reader.cancel().catch(() => {}); break; }
       try {
         const parsed = JSON.parse(payload) as {
           error?: { message?: string } | string;
           usage?: TokenUsage;
           choices?: Array<{
+            finish_reason?: string | null;
             delta?: {
               content?: string;
               reasoning_content?: string;
@@ -99,11 +107,13 @@ export async function readSseChatStream(
           throw new Error(`LM Studio stream error: ${errMsg}`);
         }
         if (parsed.usage) usage = parsed.usage;
-        const delta = parsed.choices?.[0]?.delta;
+        const choice = parsed.choices?.[0];
+        if (choice?.finish_reason) finishReason = choice.finish_reason;
+        const delta = choice?.delta;
         if (!delta) continue;
         const reasoningDelta = delta.reasoning_content || delta.reasoning;
         if (reasoningDelta || delta.content || delta.tool_calls) streamedChunks++;
-        if (reasoningDelta) onReasoning?.(reasoningDelta);
+        if (reasoningDelta) { reasoningChars += reasoningDelta.length; onReasoning?.(reasoningDelta); }
         if (delta.content) emitContentChunk(delta.content);
         if (delta.tool_calls) {
           for (const tcDelta of delta.tool_calls) {
@@ -126,7 +136,7 @@ export async function readSseChatStream(
   }
 
   if (tagCarry) {
-    if (inThinkTag) onReasoning?.(tagCarry);
+    if (inThinkTag) { reasoningChars += tagCarry.length; onReasoning?.(tagCarry); }
     else { fullContent += tagCarry; onToken(tagCarry); }
   }
 

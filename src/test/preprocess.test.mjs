@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -63,4 +65,25 @@ test('work_log formatting stays strictly 2 lines', () => {
   const line2 = detail.replace(/\s+/g, ' ').trim().slice(0, 180);
   const block = `- **[2026-12-12 10:00:00] [EXPRESS]** ${line1}\n  ${line2}`;
   assert.equal(block.split('\n').length, 2);
+});
+
+test('preprocess.ts routes read-only harness/project questions to qa_inspect and registerModes gates harness/express/pipeline on intent === task', () => {
+  const srcPreprocess = fs.readFileSync(path.join(path.resolve('.'), 'src/engine/routing/preprocess.ts'), 'utf8');
+  const srcModes = fs.readFileSync(path.join(path.resolve('.'), 'src/ui/runners/registerModes.ts'), 'utf8');
+  const taskReBlock = srcPreprocess.match(/const TASK_VERB_RE =[\s\S]*?;/)?.[0] || '';
+  assert.doesNotMatch(taskReBlock, /\|check\|inspect\|verify/);
+  assert.match(srcPreprocess, /harness\|pipeline/);
+  assert.match(srcModes, /i\.mode === 'harness' && i\.intent === 'task'/);
+  assert.match(srcModes, /i\.mode === 'express' && i\.intent === 'task'/);
+  assert.match(srcModes, /i\.mode\.startsWith\('pipeline:'\) && i\.intent === 'task'/);
+});
+
+test('preprocess.ts routes conversational lead-in + guide/run questions to qa_inspect', () => {
+  const src = fs.readFileSync(path.join(process.cwd(), 'src/engine/routing/preprocess.ts'), 'utf8');
+  assert.match(src, /const stripped = normalized\.replace/);
+  assert.match(src, /guide\\s\+me\|how\\s\+to\\s\+run/);
+  const sys = fs.readFileSync(path.join(process.cwd(), 'src/engine/context/systemPrompt.ts'), 'utf8');
+  assert.match(sys, /user_queries\.md/);
+  const logs = fs.readFileSync(path.join(process.cwd(), 'src/infra/storage/scratchpadLogs.ts'), 'utf8');
+  assert.match(logs, /'user_queries\.md'/);
 });

@@ -1,4 +1,4 @@
-import * as vscode from 'vscode';
+import { getActiveWorkspaceRootPath } from './workspaceRoot';
 import * as fs from 'fs';
 import * as path from 'path';
 import { LMStudioClient } from '../llm/client';
@@ -6,6 +6,7 @@ import { resolveFastModel } from '../../core/config/contextConfig';
 import { ChatMessage } from '../llm/types';
 import { logInfo, logWarn } from '../../core/logging/logger';
 import { ScannedFileInfo, dirToPadSlug, scanProjectCodeFiles, splitDirectoryClusters } from './projectPadScanner';
+import { extractProjectRunSection } from './projectRunInfo';
 import { runRepoWorkerTask } from '../platform/workerBridge';
 
 interface ManifestEntry {
@@ -18,7 +19,7 @@ interface ManifestEntry {
 const PAD_REL = ['.studio_companion', 'scratch_pad', 'project_pad'];
 
 function getPadDirPath(): string | null {
-  const root = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
+  const root = getActiveWorkspaceRootPath();
   return root ? path.join(root, ...PAD_REL) : null;
 }
 
@@ -36,25 +37,20 @@ export function readProjectPadIndexSync(): string {
   } catch { return ''; }
 }
 
-export async function ensureProjectPadReady(
-  client: LMStudioClient,
-  modelId: string,
-  onStatus?: (msg: string) => void,
-  signal?: AbortSignal
-): Promise<string> {
+export async function ensureProjectPadReady(client: LMStudioClient, modelId: string, onStatus?: (msg: string) => void, signal?: AbortSignal): Promise<string> {
   const existing = readProjectPadIndexSync();
   if (existing) return existing;
   const res = await runProjectRead(client, modelId, onStatus, signal);
   return res.indexContent;
 }
 
-export async function runProjectRead(
-  client: LMStudioClient,
-  modelId: string,
-  onStatus?: (msg: string) => void,
-  signal?: AbortSignal
-): Promise<{ totalFiles: number; updatedFiles: number; padFiles: number; indexContent: string }> {
-  const root = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
+export async function refreshProjectPadFast(): Promise<void> {
+  if (!getActiveWorkspaceRootPath()) return;
+  try { await runProjectRead(null as unknown as LMStudioClient, '', undefined, undefined, true); } catch { /* non-fatal */ }
+}
+
+export async function runProjectRead(client: LMStudioClient, modelId: string, onStatus?: (msg: string) => void, signal?: AbortSignal, skipLlm = false): Promise<{ totalFiles: number; updatedFiles: number; padFiles: number; indexContent: string }> {
+  const root = getActiveWorkspaceRootPath();
   if (!root) throw new Error('Open a workspace folder to run /project_read.');
 
   const padDir = path.join(root, ...PAD_REL);
@@ -65,29 +61,35 @@ export async function runProjectRead(
   onStatus?.('Scanning workspace files for project_pad...');
   const workerScanned = await runRepoWorkerTask<ScannedFileInfo[]>('scanProject', { rootDir: root, maxFiles: 400 });
   const scanned = workerScanned ?? (await scanProjectCodeFiles(root, 400, signal));
+  const isFirstInit = Object.keys(manifest).length === 0;
   const activeSet = new Set(scanned.map((f) => f.relPath));
+  const dirtyDirs = new Set<string>();
+  let removedCount = 0;
   for (const key of Object.keys(manifest)) {
-    if (!activeSet.has(key)) delete manifest[key];
+    if (!activeSet.has(key)) {
+      dirtyDirs.add(path.dirname(key).replace(/\\/g, '/') === '.' ? '.' : path.dirname(key).replace(/\\/g, '/'));
+      delete manifest[key];
+      removedCount++;
+    }
   }
 
   const changed = scanned.filter((f) => {
     const prev = manifest[f.relPath];
     return !prev || prev.mtimeMs !== f.mtimeMs || prev.size !== f.size || !prev.summary;
   });
+  for (const f of changed) dirtyDirs.add(f.relDir);
+  if (!isFirstInit && changed.length === 0 && removedCount === 0 && fs.existsSync(path.join(padDir, '_index.md'))) {
+    return { totalFiles: scanned.length, updatedFiles: 0, padFiles: 0, indexContent: readProjectPadIndexSync() };
+  }
 
-  for (let i = 0; i < changed.length; i += 5) {
+  if (skipLlm) {
+    for (const f of changed) manifest[f.relPath] = { mtimeMs: f.mtimeMs, size: f.size, summary: manifest[f.relPath]?.summary || buildFallbackSummary(f), padFile: '' };
+  } else for (let i = 0; i < changed.length; i += 5) {
     if (signal?.aborted) break;
     const batch = changed.slice(i, i + 5);
     onStatus?.(`Indexing project_pad (${Math.min(i + batch.length, changed.length)}/${changed.length} changed files)...`);
     const summaries = await summarizeBatch(client, modelId, batch, signal);
-    for (const f of batch) {
-      manifest[f.relPath] = {
-        mtimeMs: f.mtimeMs,
-        size: f.size,
-        summary: summaries.get(f.relPath) || buildFallbackSummary(f),
-        padFile: '',
-      };
-    }
+    for (const f of batch) manifest[f.relPath] = { mtimeMs: f.mtimeMs, size: f.size, summary: summaries.get(f.relPath) || buildFallbackSummary(f), padFile: '' };
   }
 
   const byDir = new Map<string, ScannedFileInfo[]>();
@@ -119,13 +121,17 @@ export async function runProjectRead(
         if (f.exports.length) lines.push(`  - Exports: \`${f.exports.slice(0, 6).join('`, `')}\``);
         if (f.imports.length) lines.push(`  - Calls: \`${f.imports.slice(0, 6).join('`, `')}\``);
       }
-      await fs.promises.writeFile(path.join(padDir, padFile), lines.join('\n') + '\n', 'utf8');
+      const padOutPath = path.join(padDir, padFile);
+      if (isFirstInit || dirtyDirs.has(relDir) || !fs.existsSync(padOutPath)) {
+        await fs.promises.writeFile(padOutPath, lines.join('\n') + '\n', 'utf8');
+      }
     }
     const padRefs = clusters.map((c) => `\`${slug}${c.suffix}.md\``).join(', ');
     indexRows.push(`- **${relDir}** (${files.length} files) → ${padRefs}`);
   }
 
-  const indexContent = ['# Project Pad Index (.studio_companion/scratch_pad/project_pad)', '', `Indexed ${scanned.length} file(s) across ${byDir.size} directory(s).`, 'Read a directory pad below with `read_file` before opening raw source files.', '', '## Directories', ...indexRows].join('\n');
+  const runLines = extractProjectRunSection(root, scanned);
+  const indexContent = ['# Project Pad Index (.studio_companion/scratch_pad/project_pad)', '', `Indexed ${scanned.length} file(s) across ${byDir.size} directory(s).`, 'Read a directory pad below with `read_file` before opening raw source files.', '', ...runLines, '## Directories', ...indexRows].join('\n');
 
   await fs.promises.writeFile(path.join(padDir, '_index.md'), indexContent + '\n', 'utf8');
   cachedPadIdx = { path: path.join(padDir, '_index.md'), at: Date.now(), text: indexContent.trim() };
@@ -146,12 +152,7 @@ function buildFallbackSummary(f: ScannedFileInfo): string {
   return `Module (${f.lineCount} lines).`;
 }
 
-async function summarizeBatch(
-  client: LMStudioClient,
-  modelId: string,
-  batch: ScannedFileInfo[],
-  signal?: AbortSignal
-): Promise<Map<string, string>> {
+async function summarizeBatch(client: LMStudioClient, modelId: string, batch: ScannedFileInfo[], signal?: AbortSignal): Promise<Map<string, string>> {
   const out = new Map<string, string>();
   if (!modelId || batch.length === 0) return out;
   const payload = batch.map((f) => `FILE: ${f.relPath} (${f.lineCount}L)\nExports: ${f.exports.join(', ') || 'none'}\nImports: ${f.imports.join(', ') || 'none'}\n${f.preview}`).join('\n---\n');

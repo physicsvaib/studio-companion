@@ -1,6 +1,6 @@
-import * as vscode from 'vscode';
-import { DiffContentProvider } from './diffProvider';
-import { buildDiffSummary, resolveWorkspaceUri } from './snapshotDiff';
+import * as fs from 'fs';
+import { getRuntimeHost } from '../core/host/runtimeHost';
+import { buildDiffSummary, resolveWorkspacePath } from './snapshotDiff';
 
 export interface FileSnapshot {
   path: string;
@@ -16,9 +16,9 @@ export async function captureSnapshot(
   const relPath = String(args.path || '');
   if (!relPath) return null;
   try {
-    const uri = resolveWorkspaceUri(relPath);
-    const bytes = await vscode.workspace.fs.readFile(uri);
-    return { path: relPath, existed: true, previousContent: Buffer.from(bytes).toString('utf8') };
+    const targetPath = resolveWorkspacePath(relPath);
+    const previousContent = await fs.promises.readFile(targetPath, 'utf8');
+    return { path: relPath, existed: true, previousContent };
   } catch {
     return { path: relPath, existed: false, previousContent: '' };
   }
@@ -28,11 +28,11 @@ export async function revertSnapshots(snapshots: FileSnapshot[]): Promise<number
   let count = 0;
   for (const snap of [...snapshots].reverse()) {
     try {
-      const uri = resolveWorkspaceUri(snap.path);
+      const targetPath = resolveWorkspacePath(snap.path);
       if (snap.existed) {
-        await vscode.workspace.fs.writeFile(uri, Buffer.from(snap.previousContent, 'utf8'));
+        await fs.promises.writeFile(targetPath, snap.previousContent, 'utf8');
       } else {
-        await vscode.workspace.fs.delete(uri);
+        await fs.promises.unlink(targetPath);
       }
       count++;
     } catch {
@@ -47,9 +47,8 @@ export async function computeFileDiffFromSnapshot(
 ): Promise<{ added: number; removed: number }> {
   let after = '';
   try {
-    const uri = resolveWorkspaceUri(snap.path);
-    const bytes = await vscode.workspace.fs.readFile(uri);
-    after = Buffer.from(bytes).toString('utf8');
+    const targetPath = resolveWorkspacePath(snap.path);
+    after = await fs.promises.readFile(targetPath, 'utf8');
   } catch {
     after = '';
   }
@@ -58,18 +57,13 @@ export async function computeFileDiffFromSnapshot(
 }
 
 export async function openSnapshotDiff(
-  diffProvider: DiffContentProvider,
+  _diffProvider: unknown,
   snap: FileSnapshot
 ): Promise<void> {
-  const targetUri = resolveWorkspaceUri(snap.path);
-  const leftUri = diffProvider.setContent(
+  await getRuntimeHost().editor?.openDiff?.(
     `snap_${snap.path.replace(/[^a-zA-Z0-9._-]/g, '_')}`,
-    snap.existed ? snap.previousContent : ''
-  );
-  await vscode.commands.executeCommand(
-    'vscode.diff',
-    leftUri,
-    targetUri,
+    snap.existed ? snap.previousContent : '',
+    snap.path,
     `Studio Companion: ${snap.path} (Changes)`
   );
 }

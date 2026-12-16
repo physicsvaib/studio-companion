@@ -1,10 +1,23 @@
 import * as vscode from 'vscode';
 import { LMStudioClient } from '../../infra/llm/client';
-import { AgentMode, InteractiveDoubt, MethodologyMode } from '../../infra/llm/types';
+import { AgentMode, ChatMessage, InteractiveDoubt, MethodologyMode, getMessageTextContent } from '../../infra/llm/types';
 import { getMethodologyLabel, runMethodologyDiscovery, saveDiscoveryToScratchpad } from '../../engine/routing/methodology';
 import { getSavedTargetFolder, setSavedTargetFolder } from '../../infra/storage/scratchpad';
 
 export { ensureProjectGuidance, exportChatTranscript } from '../workspace/projectSetup';
+
+export function buildRecentChatDigest(history: ChatMessage[], maxChars = 1200): string {
+  const recent = history
+    .filter((m) => m.role === 'user' || m.role === 'assistant')
+    .slice(-4)
+    .map((m) => {
+      const txt = getMessageTextContent(m.content).replace(/\s+/g, ' ').trim();
+      return txt ? `${m.role === 'user' ? 'User' : 'Assistant'}: ${txt.slice(0, 320)}` : '';
+    })
+    .filter(Boolean);
+  if (recent.length === 0) return '';
+  return `Recent Conversation Context:\n${recent.join('\n').slice(0, maxChars)}`;
+}
 
 export async function resolveTargetFolderIfNeeded(opts: {
   userText: string;

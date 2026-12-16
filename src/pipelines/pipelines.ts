@@ -1,38 +1,35 @@
-import * as vscode from 'vscode';
 import * as fs from 'fs';
 import * as path from 'path';
 import { logWarn } from '../core/logging/logger';
 import { PipelineDefinition, PipelineInfo, STARTER_PIPELINES } from './pipelineTypes';
-import { getActiveWorkspaceRootUri } from '../infra/storage/workspaceRoot';
+import { getActiveWorkspaceRootPath } from '../infra/storage/workspaceRoot';
 
 const PIPELINES_REL = ['.studio_companion', 'config', 'pipelines'];
 
-export function getPipelinesDirUri(): vscode.Uri | null {
-  const root = getActiveWorkspaceRootUri();
-  return root ? vscode.Uri.joinPath(root, ...PIPELINES_REL) : null;
+export function getPipelinesDirPath(): string | null {
+  const root = getActiveWorkspaceRootPath();
+  return root ? path.join(root, ...PIPELINES_REL) : null;
 }
 
-export function isPipelineFileUri(uri: vscode.Uri): boolean {
-  const dir = getPipelinesDirUri();
+export function isPipelineFilePath(filePath: string): boolean {
+  const dir = getPipelinesDirPath();
   if (!dir) return false;
-  const rel = path.relative(dir.fsPath, uri.fsPath);
+  const rel = path.relative(dir, filePath);
   return Boolean(rel) && !rel.startsWith('..') && !path.isAbsolute(rel) && rel.toLowerCase().endsWith('.json');
 }
 
-export async function ensurePipelinesDir(): Promise<vscode.Uri | null> {
-  const dirUri = getPipelinesDirUri();
-  if (!dirUri) return null;
+export async function ensurePipelinesDir(): Promise<string | null> {
+  const dirPath = getPipelinesDirPath();
+  if (!dirPath) return null;
   try {
-    await vscode.workspace.fs.createDirectory(dirUri);
+    await fs.promises.mkdir(dirPath, { recursive: true });
     for (const [filename, def] of Object.entries(STARTER_PIPELINES)) {
-      const fileUri = vscode.Uri.joinPath(dirUri, filename);
-      try {
-        await vscode.workspace.fs.stat(fileUri);
-      } catch {
-        await vscode.workspace.fs.writeFile(fileUri, Buffer.from(JSON.stringify(def, null, 2) + '\n', 'utf8'));
+      const filePath = path.join(dirPath, filename);
+      if (!fs.existsSync(filePath)) {
+        await fs.promises.writeFile(filePath, JSON.stringify(def, null, 2) + '\n', 'utf8');
       }
     }
-    return dirUri;
+    return dirPath;
   } catch (err) {
     logWarn('Pipelines', 'Failed ensuring .studio_companion/config/pipelines directory', err);
     return null;
@@ -47,8 +44,10 @@ function parsePipelineFile(id: string, raw: string): PipelineDefinition | null {
       id: String(parsed.id || id).trim(),
       name: String(parsed.name || id).trim(),
       description: String(parsed.description || '').trim(),
+      stateMachine: parsed.stateMachine?.states?.length ? parsed.stateMachine : undefined,
       stages: parsed.stages.map((s, idx) => ({
         id: String(s.id || `stage_${idx + 1}`).trim(),
+        state: s.state ? String(s.state).trim() : String(s.id || `STAGE_${idx + 1}`).trim().toUpperCase(),
         name: String(s.name || `Stage ${idx + 1}`).trim(),
         persona: s.persona ? String(s.persona).trim() : undefined,
         modelTier: s.modelTier === 'fast' ? 'fast' : 'primary',
@@ -65,19 +64,20 @@ function parsePipelineFile(id: string, raw: string): PipelineDefinition | null {
 }
 
 export async function listPipelines(): Promise<PipelineInfo[]> {
-  const dirUri = await ensurePipelinesDir();
-  if (!dirUri) return [];
+  const dirPath = await ensurePipelinesDir();
+  if (!dirPath) return [];
   try {
-    const entries = await fs.promises.readdir(dirUri.fsPath, { withFileTypes: true });
+    const entries = await fs.promises.readdir(dirPath, { withFileTypes: true });
     const out: PipelineInfo[] = [];
     for (const entry of entries) {
       if (!entry.isFile() || !entry.name.toLowerCase().endsWith('.json')) continue;
       const id = entry.name.slice(0, -5).trim();
-      const fullPath = path.join(dirUri.fsPath, entry.name);
+      const fullPath = path.join(dirPath, entry.name);
       const raw = await fs.promises.readFile(fullPath, 'utf8').catch(() => '');
       const def = parsePipelineFile(id, raw);
       if (!def) continue;
-      out.push({ id: def.id, name: def.name, description: def.description, stageCount: def.stages.length, filePath: fullPath });
+      const phases = def.stateMachine?.states ?? def.stages.map((s) => s.state || s.id.toUpperCase());
+      out.push({ id: def.id, name: def.name, description: def.description, phases, stageCount: def.stages.length, filePath: fullPath });
     }
     return out.sort((a, b) => a.id.localeCompare(b.id));
   } catch (err) {
@@ -87,13 +87,13 @@ export async function listPipelines(): Promise<PipelineInfo[]> {
 }
 
 export async function getPipelineById(pipelineId: string): Promise<PipelineDefinition | null> {
-  const dirUri = await ensurePipelinesDir();
-  if (!dirUri) return null;
-  const entries = await fs.promises.readdir(dirUri.fsPath, { withFileTypes: true }).catch(() => []);
+  const dirPath = await ensurePipelinesDir();
+  if (!dirPath) return null;
+  const entries = await fs.promises.readdir(dirPath, { withFileTypes: true }).catch(() => []);
   for (const entry of entries) {
     if (!entry.isFile() || !entry.name.toLowerCase().endsWith('.json')) continue;
     const fileId = entry.name.slice(0, -5).trim();
-    const raw = await fs.promises.readFile(path.join(dirUri.fsPath, entry.name), 'utf8').catch(() => '');
+    const raw = await fs.promises.readFile(path.join(dirPath, entry.name), 'utf8').catch(() => '');
     const def = parsePipelineFile(fileId, raw);
     if (def && (def.id.toLowerCase() === pipelineId.toLowerCase() || fileId.toLowerCase() === pipelineId.toLowerCase())) {
       return def;

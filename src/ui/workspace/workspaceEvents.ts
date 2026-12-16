@@ -1,13 +1,13 @@
 import * as vscode from 'vscode';
 import { LMStudioClient } from '../../infra/llm/client';
-import { getContextConfigUri } from '../../core/config/contextConfig';
-import { isPersonaFileUri, listPersonas } from '../../personas/personas';
-import { isPipelineFileUri, listPipelines } from '../../pipelines/pipelines';
-import { generateGuidanceFromRuleset, getRulesetUri } from '../../core/config/ruleset';
-import { getScratchFileUri } from '../../infra/storage/scratchpad';
+import { getContextConfigPath } from '../../core/config/contextConfig';
+import { isPersonaFilePath, listPersonas } from '../../personas/personas';
+import { isPipelineFilePath, listPipelines } from '../../pipelines/pipelines';
+import { generateGuidanceFromRuleset, getRulesetPath } from '../../core/config/ruleset';
+import { getScratchFilePath } from '../../infra/storage/scratchpad';
 import { NativeMicRecorder } from '../../infra/platform/stt';
-import { getThemeConfigUri, readThemeConfig } from '../../core/config/themeConfig';
-import { ensureTerminalConfig, resolveWorkspaceUri } from '../../tools/tools';
+import { getThemeConfigPath, readThemeConfig } from '../../core/config/themeConfig';
+import { ensureTerminalConfig, resolveWorkspacePath } from '../../tools/tools';
 import { failLoudly, logWarn } from '../../core/logging/logger';
 
 export function registerWorkspaceWatchers(opts: {
@@ -55,13 +55,13 @@ export function registerWorkspaceWatchers(opts: {
       });
     })(),
     vscode.workspace.onDidSaveTextDocument(async (doc) => {
-      const cfgUri = getContextConfigUri();
+      const cfgUri = getContextConfigPath();
       if (cfgUri && doc.uri.toString() === cfgUri.toString()) {
         await opts.onReloadContextConfig();
         ensureTerminalConfig();
         opts.onEmitContextUsage();
       }
-      const rulesetUri = getRulesetUri();
+      const rulesetUri = getRulesetPath();
       const modelId = opts.getSelectedModelId();
       if (rulesetUri && doc.uri.toString() === rulesetUri.toString() && modelId) {
         opts.post({ type: 'agentStatus', status: 'Distilling ruleset.md into guidance.md...', phase: 'GUIDANCE' });
@@ -69,9 +69,9 @@ export function registerWorkspaceWatchers(opts: {
         opts.post({ type: 'agentStatus', status: '', phase: '' });
         vscode.window.showInformationMessage('Studio Companion: Updated .studio_companion/scratch_pad/guidance.md from ruleset.md.');
       }
-      if (isPersonaFileUri(doc.uri)) { void emitPersonaList(opts.post); void emitTheme(); }
-      if (isPipelineFileUri(doc.uri)) { void emitPipelineList(opts.post); }
-      const themeUri = getThemeConfigUri();
+      if (isPersonaFilePath(doc.uri.fsPath)) { void emitPersonaList(opts.post); void emitTheme(); }
+      if (isPipelineFilePath(doc.uri.fsPath)) { void emitPipelineList(opts.post); }
+      const themeUri = getThemeConfigPath();
       if (themeUri && doc.uri.toString() === themeUri.toString()) void emitTheme();
     }),
     personaWatcher,
@@ -111,14 +111,14 @@ export async function emitPipelineList(post: (msg: unknown) => void): Promise<vo
 export async function openWorkspaceFilePath(relPath: string): Promise<void> {
   if (!relPath) return;
   try {
-    const doc = await vscode.workspace.openTextDocument(resolveWorkspaceUri(relPath));
+    const doc = await vscode.workspace.openTextDocument(vscode.Uri.file(resolveWorkspacePath(relPath)));
     await vscode.window.showTextDocument(doc, { preview: false });
   } catch (err) { vscode.window.showErrorMessage(`Could not open ${relPath}: ${err}`); }
 }
 
 export async function openHandoffDoc(): Promise<void> {
   try {
-    const doc = await vscode.workspace.openTextDocument(getScratchFileUri('handoff.md'));
+    const doc = await vscode.workspace.openTextDocument(vscode.Uri.file(getScratchFilePath('handoff.md')));
     await vscode.window.showTextDocument(doc, { preview: false });
   } catch (err) { vscode.window.showErrorMessage(`Could not open handoff.md: ${err}`); }
 }

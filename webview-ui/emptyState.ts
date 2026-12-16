@@ -11,8 +11,8 @@ const LANGUAGE_PRESETS: LanguagePreset[] = [
     suggestions: [
       { label: 'Explain open file', prompt: 'Explain what the active file does and highlight any potential issues.' },
       { label: 'Find bugs', prompt: 'Review the active file for bugs, edge cases, and async/null handling gaps.' },
-      { label: 'Write Vitest/Jest tests', prompt: 'Write unit tests for the active TypeScript/JavaScript file.' },
-      { label: 'Refactor & type-safe', prompt: 'Refactor the active file for cleaner modularity and strict TypeScript types.' },
+      { label: 'Write unit tests', prompt: 'Write unit tests for the active TypeScript/JavaScript file.' },
+      { label: 'Refactor & types', prompt: 'Refactor the active file for cleaner modularity and strict TypeScript types.' },
     ],
   },
   {
@@ -108,7 +108,7 @@ export function renderEmptyState(
 
   const badge = document.createElement('div');
   badge.className = 'empty-badge';
-  badge.textContent = 'AI · LOCAL';
+  badge.textContent = 'LOCAL AI';
 
   const title = document.createElement('div');
   title.className = 'empty-title';
@@ -117,14 +117,14 @@ export function renderEmptyState(
   const sub = document.createElement('div');
   sub.className = 'empty-sub';
   sub.innerHTML =
-    'Use <code>@file</code>, <code>#persona</code>, <code>/push</code>, paste or drop images, or switch to <strong>Express</strong>.';
+    'Use <code>@file</code>, <code>#persona</code>, <code>/push</code>, or drop images.';
 
   const langBar = document.createElement('div');
   langBar.className = 'lang-picker-row';
 
   const langLabel = document.createElement('span');
   langLabel.className = 'lang-picker-label';
-  langLabel.textContent = 'What language are you working in?';
+  langLabel.textContent = 'Stack';
 
   const langSelect = document.createElement('select');
   langSelect.className = 'lang-picker-select';

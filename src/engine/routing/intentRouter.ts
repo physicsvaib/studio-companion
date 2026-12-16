@@ -15,7 +15,7 @@ export interface RouteDecision {
 }
 
 const ROUTER_SYSTEM_PROMPT =
-  'Classify the user message for a coding assistant. Reply with ONLY one token: CHAT (greeting, small talk, simple general chat needing no tools or deep thinking), QA (question or explanation needing light read-only lookup), or AGENT (coding, debugging, file edits, commands, planning, or multi-step work).';
+  'Classify the user message for a coding assistant. Reply with ONLY one token: CHAT (greeting, small talk, simple general chat needing no tools), QA (question, explanation, status check, or request for guidance/advice/recommendations — including "how do I...", "what should we...", "guide me..."), or AGENT (explicit imperative command to write/edit code, run commands, fix files, or build something).';
 
 function isComplexityHint(text: string): boolean {
   return text.length > 220 || /\b(architect|design|refactor|debug|race\s+condition|performance|security|memory|crash|oom|why\s+is\s+.*\s+failing|step\s+by\s+step|plan)\b/i.test(text);
@@ -80,7 +80,7 @@ export async function resolveTurnRoute(opts: {
   signal?: AbortSignal;
 }): Promise<RouteDecision> {
   const basePreprocess = classifyUserIntent(opts.rawText, opts.hasAttachments);
-  if (basePreprocess.intent === 'conversational' || opts.hasAttachments) {
+  if (basePreprocess.intent === 'conversational' || basePreprocess.intent === 'qa_inspect' || opts.hasAttachments) {
     return buildRouteDecision({ ...opts, preprocess: basePreprocess });
   }
 

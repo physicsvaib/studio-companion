@@ -1,4 +1,4 @@
-export type AgentMode = 'manual' | 'auto' | 'readonly' | 'express' | 'harness' | `pipeline:${string}`;
+export type AgentMode = 'manual' | 'auto' | 'readonly' | 'express' | 'harness' | 'probe' | `pipeline:${string}`;
 export type MethodologyMode = 'standard' | 'tdd' | 'bdd' | 'ddd' | 'hdd';
 
 export interface InteractiveDoubt {

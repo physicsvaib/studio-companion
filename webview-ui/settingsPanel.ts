@@ -34,7 +34,6 @@ function populateModelSelect(select: HTMLSelectElement | null, models: ModelItem
 
 export function syncSettingsPanelModels(models: ModelItem[]): void {
   const fastVal = String(lastSettings.smallModel || '');
-  populateModelSelect(el<HTMLSelectElement>('fastModelSelect'), models, '(Auto / Same as Main)', fastVal);
   populateModelSelect(el<HTMLSelectElement>('settingDefaultModel'), models, '(Auto / First Loaded)', String(lastSettings.defaultModel || ''));
   populateModelSelect(el<HTMLSelectElement>('settingSmallModel'), models, '(None / Same as Main)', fastVal);
 }
@@ -50,7 +49,6 @@ export function applyUiSettings(settings: Record<string, unknown> | undefined): 
     const chk = el<HTMLInputElement>(id);
     if (chk) chk.checked = Boolean(val);
   };
-  setVal('fastModelSelect', settings.smallModel);
   setVal('settingProvider', settings.provider);
   setVal('settingBaseUrl', settings.baseUrl);
   setVal('settingDefaultModel', settings.defaultModel);
@@ -72,6 +70,7 @@ export function applyUiSettings(settings: Record<string, unknown> | undefined): 
   setVal('settingAutocompleteDebounceMs', settings.autocompleteDebounceMs ?? 350);
   setVal('settingAutocompleteMaxTokens', settings.autocompleteMaxTokens ?? 64);
   setVal('settingAutocompleteContextLines', settings.autocompleteContextLines ?? 40);
+  setVal('settingMaxFileLines', settings.maxFileLines ?? 100);
   setVal('settingMaxAgentSteps', settings.maxAgentSteps);
   setVal('settingMaxToolRetries', settings.maxToolRetries);
   setVal('settingTemperature', settings.temperature);
@@ -110,7 +109,6 @@ export function initSettingsPanel(vscode: VsCodeApi): void {
     if (chk) chk.onchange = () => vscode.postMessage({ type: 'updateSetting', key, value: chk.checked });
   };
 
-  bindSelect('fastModelSelect', 'smallModel');
   bindSelect('settingProvider', 'provider');
   bindSelect('settingDefaultModel', 'defaultModel');
   bindSelect('settingSmallModel', 'smallModel');
@@ -127,6 +125,7 @@ export function initSettingsPanel(vscode: VsCodeApi): void {
   bindNum('settingAutocompleteDebounceMs', 'autocompleteDebounceMs', 50, 2000, true);
   bindNum('settingAutocompleteMaxTokens', 'autocompleteMaxTokens', 16, 256, true);
   bindNum('settingAutocompleteContextLines', 'autocompleteContextLines', 10, 150, true);
+  bindNum('settingMaxFileLines', 'maxFileLines', 20, 2000, true);
   bindNum('settingMaxAgentSteps', 'maxAgentSteps', 1, 200, true);
   bindNum('settingMaxToolRetries', 'maxToolRetries', 1, 10, true);
   bindNum('settingTemperature', 'temperature', 0, 2, false);

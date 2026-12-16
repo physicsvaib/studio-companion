@@ -1,5 +1,6 @@
-import * as vscode from 'vscode';
-import { getActiveWorkspaceRootUri } from './workspaceRoot';
+import * as fs from 'fs';
+import * as path from 'path';
+import { getActiveWorkspaceRootPath } from './workspaceRoot';
 
 export type ScratchPadFile =
   | 'goal.md'
@@ -13,8 +14,10 @@ export type ScratchPadFile =
   | 'domain_model.md'
   | 'last_edited.md'
   | 'work_log.md'
+  | 'completed.md'
   | 'target_folder.md'
   | 'guidance.md'
+  | 'user_queries.md'
   | 'compaction_summary.md';
 
 export interface HandoffTask {
@@ -26,32 +29,30 @@ export interface HandoffTask {
 
 const SCRATCH_REL = ['.studio_companion', 'scratch_pad'];
 
-function getScratchDirUri(): vscode.Uri {
-  const root = getActiveWorkspaceRootUri();
+function getScratchDirPath(): string {
+  const root = getActiveWorkspaceRootPath();
   if (!root) {
     throw new Error('Open a workspace folder to use Express Mode.');
   }
-  return vscode.Uri.joinPath(root, ...SCRATCH_REL);
+  return path.join(root, ...SCRATCH_REL);
 }
 
-export function getScratchFileUri(file: ScratchPadFile): vscode.Uri {
-  return vscode.Uri.joinPath(getScratchDirUri(), file);
+export function getScratchFilePath(file: ScratchPadFile): string {
+  return path.join(getScratchDirPath(), file);
 }
 
 export async function ensureScratchPadDir(): Promise<void> {
-  await vscode.workspace.fs.createDirectory(getScratchDirUri());
+  await fs.promises.mkdir(getScratchDirPath(), { recursive: true });
 }
 
 export async function writeScratchFile(file: ScratchPadFile, content: string): Promise<void> {
   await ensureScratchPadDir();
-  const uri = getScratchFileUri(file);
-  await vscode.workspace.fs.writeFile(uri, Buffer.from(content.trim() + '\n', 'utf8'));
+  await fs.promises.writeFile(getScratchFilePath(file), content.trim() + '\n', 'utf8');
 }
 
 export async function readScratchFile(file: ScratchPadFile): Promise<string> {
   try {
-    const bytes = await vscode.workspace.fs.readFile(getScratchFileUri(file));
-    return Buffer.from(bytes).toString('utf8');
+    return await fs.promises.readFile(getScratchFilePath(file), 'utf8');
   } catch {
     return '';
   }

@@ -7,6 +7,8 @@ import { defaultDecisionEngine } from '../core/permissions/decisionEngine';
 import { agentEventBus } from '../core/events/eventBus';
 import { ToolMiddleware, composeToolMiddleware } from './toolMiddleware';
 import { DiffSummary, FileSnapshot, captureSnapshot, executeTool, openDiffPreview } from './tools';
+import { logInfo, logWarn } from '../core/logging/logger';
+import { withSpan } from '../core/logging/tracer';
 import type { AgentCallbacks } from '../engine/loop/loop';
 
 export function trimOlderToolOutputs(
@@ -76,6 +78,7 @@ export function evaluateToolApproval(
 const personaPolicyMw: ToolMiddleware = async (ctx, next) => {
   const err = ctx.persona ? checkPersonaToolPolicy(ctx.persona.id, ctx.persona.policy, ctx.tc.function.name, ctx.parsedArgs) : null;
   if (err) {
+    logWarn('Tool', `Blocked by persona policy: ${ctx.tc.function.name} (${err.slice(0, 120)})`);
     ctx.callbacks.onToolStart(ctx.tc, false);
     ctx.callbacks.onToolFinish(ctx.tc.id, err);
     ctx.output = err; ctx.approved = false; ctx.halted = true;
@@ -86,6 +89,7 @@ const personaPolicyMw: ToolMiddleware = async (ctx, next) => {
 
 const decisionAndApprovalMw: ToolMiddleware = async (ctx, next) => {
   const decision = defaultDecisionEngine.evaluateTool({ mode: ctx.mode, toolName: ctx.tc.function.name, args: ctx.parsedArgs });
+  logInfo('Tool', `Start ${ctx.tc.function.name} decision=${decision.outcome} args=${(ctx.tc.function.arguments || '{}').slice(0, 140)}`);
   if (decision.outcome === 'deny') {
     ctx.callbacks.onToolStart(ctx.tc, false);
     ctx.output = decision.reason || 'Blocked by policy.';
@@ -108,6 +112,7 @@ const decisionAndApprovalMw: ToolMiddleware = async (ctx, next) => {
   agentEventBus.emit('tool:start', { call: ctx.tc, requiresApproval: needsApproval, isEscalation });
   if (needsApproval) {
     ctx.approved = await ctx.callbacks.requestApproval(ctx.tc);
+    logInfo('Tool', `Approval ${ctx.approved ? 'GRANTED' : 'REJECTED'} for ${ctx.tc.function.name}`);
     ctx.diffProvider.clear(`empty_${ctx.tc.id}`);
     ctx.diffProvider.clear(`proposed_${ctx.tc.id}`);
   }
@@ -115,6 +120,7 @@ const decisionAndApprovalMw: ToolMiddleware = async (ctx, next) => {
 };
 
 const executeAndSnapshotMw: ToolMiddleware = async (ctx, next) => {
+  const t0 = Date.now();
   if (!ctx.approved) {
     ctx.output = 'Action rejected by user.';
   } else {
@@ -124,8 +130,11 @@ const executeAndSnapshotMw: ToolMiddleware = async (ctx, next) => {
     const res = await executeTool(ctx.tc.function.name, ctx.parsedArgs, ctx.tc.id, (chunk) => ctx.callbacks.onToolOutput?.(ctx.tc.id, chunk));
     ctx.output = res.output;
     ctx.diff = res.diff;
+    if (snap && !/^(Tool error:|Command failed:|Error:)/i.test(res.output.trim())) await ctx.callbacks.onSnapshots([snap]);
     if (res.diff) agentEventBus.emit('file:mutated', { filePath: res.diff.filePath, tool: ctx.tc.function.name });
   }
+  const isErr = /^(Tool error:|Command failed:|Error:)/i.test(ctx.output.trim());
+  logInfo('Tool', `Done ${ctx.tc.function.name} ms=${Date.now() - t0} chars=${ctx.output.length} error=${isErr}`);
   ctx.callbacks.onToolFinish(ctx.tc.id, ctx.output, ctx.diff);
   agentEventBus.emit('tool:finish', { callId: ctx.tc.id, output: ctx.output });
   await next();
@@ -137,7 +146,12 @@ export async function executeApprovedToolCall(opts: {
   tc: ToolCall; parsedArgs: Record<string, unknown>; mode: AgentMode; persona?: ActivePersona | null;
   diffProvider: DiffContentProvider; callbacks: AgentCallbacks; turnSnapshots: FileSnapshot[];
 }): Promise<{ output: string; approved: boolean }> {
-  const ctx = { ...opts, approved: true, output: '' };
-  await runToolPipeline(ctx);
-  return { output: ctx.output, approved: ctx.approved };
+  return withSpan('tool.exec', { tool: opts.tc.function.name, mode: opts.mode }, async (span) => {
+    const ctx = { ...opts, approved: true, output: '' };
+    await runToolPipeline(ctx);
+    span.setAttribute('approved', ctx.approved);
+    span.setAttribute('output_chars', ctx.output.length);
+    span.setAttribute('error', /^(Tool error:|Command failed:|Error:)/i.test(ctx.output.trim()));
+    return { output: ctx.output, approved: ctx.approved };
+  });
 }

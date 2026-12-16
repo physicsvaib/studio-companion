@@ -24,8 +24,16 @@ export function bindWebviewDomEvents(opts: {
   btn('cancelPlanEditBtn').onclick = () => opts.onSetPlanEditMode(false);
   btn('refreshBtn').onclick = () => vscode.postMessage({ type: 'refreshModels' });
   btn('sessionsBtn').onclick = () => vscode.postMessage({ type: 'showSessions' });
-  btn('pickFilesBtn').onclick = () => vscode.postMessage({ type: 'pickFiles' });
-  btn('attachBtn').onclick = () => vscode.postMessage({ type: 'attachSelection' });
+  const attachPopover = document.getElementById('attachPopover');
+  const attachPlusBtn = document.getElementById('attachPlusBtn');
+  if (attachPlusBtn && attachPopover) {
+    attachPlusBtn.onclick = (e) => { e.stopPropagation(); attachPopover.classList.toggle('hidden'); };
+    document.addEventListener('click', (e) => {
+      if (!attachPopover.classList.contains('hidden') && !attachPopover.contains(e.target as Node) && e.target !== attachPlusBtn) attachPopover.classList.add('hidden');
+    });
+  }
+  btn('pickFilesBtn').onclick = () => { attachPopover?.classList.add('hidden'); vscode.postMessage({ type: 'pickFiles' }); };
+  btn('attachBtn').onclick = () => { attachPopover?.classList.add('hidden'); vscode.postMessage({ type: 'attachSelection' }); };
   refs.contextMeterBtn.onclick = () => contextPopover.classList.toggle('hidden');
   btn('editContextLimitBtn').onclick = () => { contextPopover.classList.add('hidden'); vscode.postMessage({ type: 'openContextConfig' }); };
   refs.compactNowBtn.onclick = () => { contextPopover.classList.add('hidden'); vscode.postMessage({ type: 'compactNow' }); };
@@ -53,6 +61,7 @@ export function bindWebviewDomEvents(opts: {
     if (e.key === 'Escape') {
       if (opts.isGenerating()) { e.preventDefault(); vscode.postMessage({ type: 'stopGeneration' }); return; }
       contextPopover.classList.add('hidden');
+      attachPopover?.classList.add('hidden');
       document.getElementById('settingsPopover')?.classList.add('hidden');
       return;
     }

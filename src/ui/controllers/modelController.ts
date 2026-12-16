@@ -7,7 +7,7 @@ import { buildSystemPrompt } from '../../engine/loop/loop';
 import {
   ContextConfig,
   DEFAULT_CONTEXT_CONFIG,
-  ensureContextConfig,
+  ensureContextConfigPath,
   readContextConfig,
   resolveEffectiveContextLength,
   syncModelsInContextConfig,
@@ -139,14 +139,14 @@ export class ModelController {
   }
 
   public async openContextConfig(): Promise<void> {
-    const uri = await ensureContextConfig();
-    if (!uri) {
+    const cfgPath = await ensureContextConfigPath();
+    if (!cfgPath) {
       vscode.window.showInformationMessage(
         'Open a workspace folder to edit .studio_companion/config/context_config.json.'
       );
       return;
     }
-    const doc = await vscode.workspace.openTextDocument(uri);
+    const doc = await vscode.workspace.openTextDocument(vscode.Uri.file(cfgPath));
     await vscode.window.showTextDocument(doc, { preview: false });
   }
 }

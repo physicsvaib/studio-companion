@@ -1,3 +1,5 @@
+import { refreshProjectPadFast } from '../../infra/storage/projectPad';
+import { refreshProjectIndexFast } from '../../infra/storage/projectIndex';
 import * as vscode from 'vscode';
 import { ProviderContext } from '../controllers/providerContext';
 import { AutoTaskLedger } from '../../engine/modes/auto/taskLedger';
@@ -9,7 +11,8 @@ export async function runAutoTurn(
   ctx: ProviderContext,
   modelId: string,
   text: string,
-  resumeLedger?: AutoTaskLedger | null
+  resumeLedger?: AutoTaskLedger | null,
+  extraContext = ''
 ): Promise<boolean> {
   const root = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
   if (!root) return false;
@@ -32,6 +35,7 @@ export async function runAutoTurn(
   };
 
   try {
+    const fullGoal = extraContext ? `${text}\n\n${extraContext}` : text;
     const res = await runAutoStateMachine(
       {
         client: ctx.client,
@@ -41,13 +45,14 @@ export async function runAutoTurn(
         post: postWithHistory,
         recordSnapshots: (snaps) => ctx.sessionCtrl.recordSnapshots(turnId, snaps, 'auto'),
       },
-      text,
+      fullGoal,
       resumeLedger
     );
     if (!res.handled) {
       ctx.sessionCtrl.uiMessages.pop();
       return false;
     }
+    await Promise.all([refreshProjectPadFast(), refreshProjectIndexFast()]);
     void appendWorkLog({
       phase: 'AUTO',
       action: res.summary.slice(0, 130),

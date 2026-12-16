@@ -1,5 +1,6 @@
 import { ChildProcess, spawn } from 'child_process';
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 import { logInfo, logWarn } from '../core/logging/logger';
 
@@ -43,6 +44,8 @@ export function runStreamingTerminal(
     }
     const nmBin = path.join(cwd, 'node_modules', '.bin');
     if (fs.existsSync(nmBin)) extraBins.push(nmBin);
+    const localBin = path.join(os.homedir(), '.local', 'bin');
+    if (fs.existsSync(localBin)) extraBins.push(localBin);
     if (extraBins.length > 0) env.PATH = `${extraBins.join(path.delimiter)}${path.delimiter}${env.PATH || ''}`;
     logInfo('Terminal', `Exec cmd="${command}" cwd="${cwd}" venv=${env.VIRTUAL_ENV || 'none'}`);
     const child = spawn(command, { cwd, shell: true, env });

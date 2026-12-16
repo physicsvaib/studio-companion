@@ -60,7 +60,9 @@ export function checkPersonaToolPolicy(
 
   if (toolName === 'run_terminal' && policy.terminalAllowlist && policy.terminalAllowlist.length > 0) {
     const cmd = String(args.command || '').trim();
-    const allowed = policy.terminalAllowlist.some((prefix) => cmd.startsWith(prefix));
+    const cdMatch = cmd.match(/^cd\s+([^&;|\n]+?)\s*&&\s*(.+)$/i);
+    const effectiveCmd = cdMatch && !cdMatch[1].includes('..') && !cdMatch[1].startsWith('/') && !/^[a-zA-Z]:[\\/]/.test(cdMatch[1]) ? cdMatch[2].trim() : cmd;
+    const allowed = policy.terminalAllowlist.some((prefix) => effectiveCmd.startsWith(prefix));
     if (!allowed) {
       return `Blocked by #${personaId} policy: command "${cmd.slice(0, 60)}" must start with one of: ${policy.terminalAllowlist.join(', ')}.`;
     }

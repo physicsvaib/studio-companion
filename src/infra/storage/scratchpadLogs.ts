@@ -1,7 +1,7 @@
-import * as vscode from 'vscode';
+import * as fs from 'fs';
 import {
   ScratchPadFile,
-  getScratchFileUri,
+  getScratchFilePath,
   readScratchFile,
   writeScratchFile,
 } from './scratchpad';
@@ -35,10 +35,22 @@ export async function markLastEditedCompleted(): Promise<void> {
 
 export async function clearLastEdited(): Promise<void> {
   try {
-    await vscode.workspace.fs.delete(getScratchFileUri('last_edited.md'), { useTrash: false });
+    await fs.promises.unlink(getScratchFilePath('last_edited.md'));
   } catch {
     // Ignore if not present
   }
+}
+
+export async function appendCompletedRecord(phase: string, summary: string): Promise<void> {
+  try {
+    const existing = await readScratchFile('completed.md');
+    const lines = existing.split('\n').map((s) => s.trim()).filter((s) => s.startsWith('- ['));
+    const ts = new Date().toISOString().slice(0, 19).replace('T', ' ');
+    const clean = summary.replace(/\s+/g, ' ').trim().slice(0, 180);
+    if (!clean) return;
+    lines.push(`- [${ts}] [${phase}] ${clean}`);
+    await writeScratchFile('completed.md', `# Completed Work Record\n${lines.slice(-50).join('\n')}`);
+  } catch { /* Non-fatal if workspace is unavailable */ }
 }
 
 export async function appendWorkLog(entry: {
@@ -56,15 +68,30 @@ export async function appendWorkLog(entry: {
     const line1 = entry.action.replace(/\s+/g, ' ').trim().slice(0, 140);
     const line2 = (entry.detail || 'No file changes recorded.').replace(/\s+/g, ' ').trim().slice(0, 180);
     entries.push(`- **[${ts}] [${entry.phase}]** ${line1}\n  ${line2}`);
-    const capped = entries.slice(-8);
-    await writeScratchFile('work_log.md', `# Studio Companion Work Log (Latest 8)\n${capped.join('\n')}`);
-  } catch {
-    // Non-fatal if workspace is unavailable
-  }
+    await writeScratchFile('work_log.md', `# Studio Companion Work Log (Latest 8)\n${entries.slice(-8).join('\n')}`);
+    if (entry.phase !== 'ERROR' && entry.phase !== 'SYSTEM') {
+      await appendCompletedRecord(entry.phase, entry.action);
+    }
+  } catch { /* Non-fatal if workspace is unavailable */ }
+}
+
+
+export async function appendUserQuery(kind: 'PROMPT' | 'STEERING', text: string, mode?: string): Promise<void> {
+  try {
+    const clean = text.replace(/\s+/g, ' ').trim().slice(0, 320);
+    if (!clean) return;
+    const existing = await readScratchFile('user_queries.md');
+    const lines = existing.split('\n').map((s) => s.trim()).filter((s) => s.startsWith('- ['));
+    const ts = new Date().toISOString().slice(0, 19).replace('T', ' ');
+    const tag = mode ? `${kind}:${mode}` : kind;
+    lines.push(`- [${ts}] [${tag}] ${clean}`);
+    await writeScratchFile('user_queries.md', `# User Queries & Steering History\n${lines.slice(-40).join('\n')}`);
+  } catch { /* Non-fatal if workspace is unavailable */ }
 }
 
 const RESET_TEMPLATES: Partial<Record<ScratchPadFile, string>> = {
   'goal.md': '# Current Goal\n\n_None yet._',
+  'user_queries.md': '# User Queries & Steering History\n\n_None yet._',
   'user_given_context.md': '# User Context\n\n_None yet._',
   'handoff.md': '# Handoff Tasks\n\n_No pending tasks._',
   'extracted_entities.md': '# Extracted Entities\n\n_None yet._',

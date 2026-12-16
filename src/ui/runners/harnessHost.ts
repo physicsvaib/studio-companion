@@ -5,7 +5,8 @@ import { ProviderContext } from '../controllers/providerContext';
 export async function runHarnessTurn(
   ctx: ProviderContext,
   modelId: string,
-  text: string
+  text: string,
+  extraContext = ''
 ): Promise<void> {
   const turnId = `harness_${Date.now()}`;
   ctx.sessionCtrl.uiMessages.push({ type: 'user', text });
@@ -29,6 +30,24 @@ export async function runHarnessTurn(
     ctx.post(raw);
   };
 
+  const askDoubt = (title: string, question: string, options: string[], placeholder: string) =>
+    new Promise<{ skipped: boolean; selected: string[]; otherText: string }>((resolve, reject) => {
+      const onAbort = () => {
+        ctx.setPendingDoubt(undefined);
+        const e = new Error('Aborted');
+        e.name = 'AbortError';
+        reject(e);
+      };
+      if (ac.signal.aborted) { onAbort(); return; }
+      ac.signal.addEventListener('abort', onAbort, { once: true });
+      ctx.setPendingDoubt((ans) => {
+        ac.signal.removeEventListener('abort', onAbort);
+        resolve(ans);
+      });
+      void ctx.notifyUser('info', `Studio Companion: ${title}`, 'Open Chat', ctx.focusChatView);
+      ctx.post({ type: 'interactiveDoubt', doubt: { title, question, options, assumptions: [], placeholder } });
+    });
+
   try {
     await runHarnessWorkflow(
       {
@@ -36,6 +55,7 @@ export async function runHarnessTurn(
         diffProvider: ctx.diffProvider,
         modelId,
         signal: ac.signal,
+        onSnapshots: (snaps) => ctx.sessionCtrl.recordSnapshots(turnId, snaps, 'harness'),
         post: postWithHistory,
         requestApproval: (call: ToolCall) =>
           new Promise<boolean>((r) => {
@@ -44,35 +64,20 @@ export async function runHarnessTurn(
             ac.signal.addEventListener('abort', onAbort, { once: true });
             ctx.pendingApprovals.set(call.id, (ok) => { ac.signal.removeEventListener('abort', onAbort); r(ok); });
           }),
-        requestGateApproval: (title, question, preview) =>
-          new Promise((resolve, reject) => {
-            const onAbort = () => {
-              ctx.setPendingDoubt(undefined);
-              const e = new Error('Aborted');
-              e.name = 'AbortError';
-              reject(e);
-            };
-            if (ac.signal.aborted) { onAbort(); return; }
-            ac.signal.addEventListener('abort', onAbort, { once: true });
-            ctx.setPendingDoubt((ans) => {
-              ac.signal.removeEventListener('abort', onAbort);
-              const approved = !ans.skipped && ans.selected.some((s) => /approve/i.test(s));
-              resolve({ approved, feedback: ans.otherText || '' });
-            });
-            void ctx.notifyUser('info', `Studio Companion: ${title}`, 'Open Chat', ctx.focusChatView);
-            ctx.post({
-              type: 'interactiveDoubt',
-              doubt: {
-                title,
-                question: `${question}\n\n${preview}`,
-                options: ['Approve & Continue', 'Request Changes'],
-                assumptions: [],
-                placeholder: 'Optional feedback if requesting changes...',
-              },
-            });
-          }),
+        requestGateApproval: async (title, question, preview) => {
+          const ans = await askDoubt(title, `${question}\n\n${preview}`, ['Approve & Continue', 'Request Changes'], 'Optional feedback if requesting changes...');
+          return { approved: !ans.skipped && ans.selected.some((s) => /approve/i.test(s)), feedback: ans.otherText || '' };
+        },
+        requestSegmentEscalation: async (title, question, options) => {
+          const ans = await askDoubt(title, question, options, 'Other (type exact guidance or decision for this segment)...');
+          if (ans.skipped || ans.selected.some((s) => /stop/i.test(s))) return { action: 'stop', guidance: '' };
+          if (ans.selected.some((s) => /skip/i.test(s))) return { action: 'skip', guidance: '' };
+          const picked = [...ans.selected, ...(ans.otherText ? [ans.otherText] : [])].filter(Boolean);
+          return { action: 'retry', guidance: picked.join(' · ') };
+        },
       },
-      text
+      text,
+      extraContext
     );
     void ctx.notifyUser('info', 'Studio Companion: Harness Mode run finished.', 'Open Chat', ctx.focusChatView);
   } catch (err) {

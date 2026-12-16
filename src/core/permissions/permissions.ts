@@ -1,4 +1,4 @@
-import * as vscode from 'vscode';
+import { getRuntimeHost } from '../host/runtimeHost';
 import { getActiveWorkspaceRootPath } from '../../infra/storage/workspaceRoot';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -28,7 +28,7 @@ export function extractCommandPrefix(command: string): string {
 function readAllowedSync(): string[] {
   const now = Date.now();
   if (cachedPrefixes && now - cachedAt < 4000) return cachedPrefixes;
-  const fromSettings = (vscode.workspace.getConfiguration('studioCompanion').get<string[]>('allowedTerminalCommands') || [])
+  const fromSettings = (getRuntimeHost().getSetting<string[]>('allowedTerminalCommands') || [])
     .map((s) => String(s).trim())
     .filter(Boolean);
   const p = getPermissionsPath();

@@ -1,10 +1,11 @@
+import * as vscode from 'vscode';
 import {
   AttachedFileInfo,
   estimateTextTokens,
-  getActiveFileSnapshot,
 } from '../../engine/context/context';
+import { getActiveFileSnapshot, getActiveSelection } from './editorContext';
 import { isSensitiveFilePath } from '../../core/permissions/secretGuard';
-import { resolveWorkspaceUri } from '../../tools/tools';
+import { resolveWorkspacePath } from '../../tools/tools';
 import { AttachedImageInfo, LMStudioModel } from '../../infra/llm/types';
 import {
   loadAttachmentsFromList,
@@ -46,6 +47,18 @@ export class AttachmentManager {
 
   toggleActiveFile(enabled: boolean): void {
     this.includeActiveFile = enabled;
+    this.emitAttachments();
+    this.host.onAttachmentsChanged();
+  }
+
+  attachSelection(): void {
+    const sel = getActiveSelection();
+    if (!sel) { this.host.post({ type: 'info', message: 'Select code in an open editor first, then click + Sel.' }); return; }
+    if (isSensitiveFilePath(sel.filePath)) { this.host.post({ type: 'info', message: 'Blocked attaching selection from a sensitive file.' }); return; }
+    const id = `sel:${sel.filePath}:${sel.startLine}-${sel.endLine}`;
+    if (!this.manualFiles.some((f) => f.id === id)) {
+      this.manualFiles.push({ id, filePath: `${sel.filePath}:${sel.startLine}-${sel.endLine}`, languageId: sel.languageId, lineCount: sel.endLine - sel.startLine + 1, estimatedTokens: estimateTextTokens(sel.text), content: sel.text });
+    }
     this.emitAttachments();
     this.host.onAttachmentsChanged();
   }
@@ -109,7 +122,7 @@ export class AttachmentManager {
   async attachRelativePaths(paths: string[]): Promise<void> {
     const { attachedCount, failed } = await loadAttachmentsFromList({
       items: paths,
-      resolveUri: resolveWorkspaceUri,
+      resolveUri: (rel: string) => vscode.Uri.file(resolveWorkspacePath(rel)),
       hasFile: (id) => this.manualFiles.some((f) => f.id === id),
       onImage: (n, m, d) => this.attachImage(n, m, d),
       onFile: (info) => this.manualFiles.push(info),

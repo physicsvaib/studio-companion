@@ -4,6 +4,7 @@ import { DiffContentProvider } from '../../tools/diffProvider';
 import { NativeMicRecorder } from '../../infra/platform/stt';
 import { ActivePersona } from '../../personas/personas';
 import { runProjectRead } from '../../infra/storage/projectPad';
+import { runProjectIndex } from '../../infra/storage/projectIndex';
 import { AttachmentManager } from '../workspace/attachments';
 import { ExpressHost } from '../runners/expressRunner';
 import { runMethodologyDiscoveryStep } from './turnSetup';
@@ -54,7 +55,6 @@ export function createExpressHost(ctx: ProviderContext): ExpressHost {
     client: ctx.client,
     diffProvider: ctx.diffProvider,
     selectedModelId: ctx.modelsCtrl.selectedModelId,
-    setMode: (mode) => { ctx.setMode(mode); ctx.post({ type: 'initMode', mode, methodology: ctx.getMethodology() }); },
     currentMethodology: ctx.getMethodology(),
     get awaitingExpressPlanConfirm() { return ctx.getAwaitingExpressPlanConfirm(); },
     set awaitingExpressPlanConfirm(val: boolean) { ctx.setAwaitingExpressPlanConfirm(val); },
@@ -90,7 +90,7 @@ export function createExpressHost(ctx: ProviderContext): ExpressHost {
           ctx.setPendingDoubt((ans) => { s.removeEventListener('abort', onAbort); resolve(ans); });
         }),
       }),
-    emitContextUsage: (tps?: number) => { if (typeof tps === 'number') ctx.modelsCtrl.lastTokensPerSec = tps; ctx.emitContextUsage(); },
+    emitContextUsage: () => ctx.emitContextUsage(),
     post: ctx.post,
     notifyUser: ctx.notifyUser,
     focusChatView: ctx.focusChatView,
@@ -102,6 +102,7 @@ export function createSlashHost(ctx: ProviderContext): SlashCommandHost {
     selectedModelId: ctx.modelsCtrl.selectedModelId,
     get stickyPersonaId() { return ctx.getStickyPersonaId(); },
     set stickyPersonaId(v: string | null) { ctx.setStickyPersonaId(v); },
+    setMode: ctx.setMode,
     getTouchedFiles: () => ctx.sessionCtrl.changedFiles.getKeys(),
     clearTouchedFiles: () => ctx.sessionCtrl.changedFiles.clear(),
     clearAttachments: () => ctx.attachments.clearManualAndImages(),
@@ -117,6 +118,17 @@ export function createSlashHost(ctx: ProviderContext): SlashCommandHost {
         ctx.post({ type: 'info', message: `project_pad updated: ${res.totalFiles} file(s) indexed (${res.updatedFiles} refreshed) across ${res.padFiles} pad file(s).` });
       } catch (err) {
         ctx.post({ type: 'error', message: `project_read failed: ${err instanceof Error ? err.message : String(err)}` });
+      } finally {
+        ctx.post({ type: 'agentStatus', status: '', phase: '' });
+      }
+    },
+    runProjectIndex: async () => {
+      try {
+        ctx.post({ type: 'agentStatus', status: 'Indexing workspace files...', phase: 'PROJECT_INDEX' });
+        const res = await runProjectIndex();
+        ctx.post({ type: 'info', message: `project_index updated: ${res.totalFiles} file(s) (+${res.added} added, ~${res.updated} updated, -${res.removed} removed).` });
+      } catch (err) {
+        ctx.post({ type: 'error', message: `project_index failed: ${err instanceof Error ? err.message : String(err)}` });
       } finally {
         ctx.post({ type: 'agentStatus', status: '', phase: '' });
       }

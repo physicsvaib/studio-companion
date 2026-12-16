@@ -158,6 +158,8 @@ export function handleExtensionMessage(msg: any, cb: HandlerCallbacks) {
     case 'toolFinish': handleToolFinish(msg, cb); break;
     case 'turnComplete': renderTurnCompleteCard(msg, cb.cardCtx); break;
     case 'generationEnd': cb.onGenerationEnd(); collapseOlderToolCards(refs.chatLog); break;
+    case 'attentionAlert': { const b = document.getElementById('attentionBanner'); const t = document.getElementById('attentionText'); const j = document.getElementById('attentionJumpBtn'); const d = document.getElementById('attentionDismissBtn'); if (b && t) { t.textContent = String(msg.message || 'Action needed'); b.classList.toggle('warn', msg.level === 'warn' || Boolean(msg.needsAction)); b.classList.remove('hidden'); if (j) j.onclick = () => { cb.onForceScroll(); b.classList.add('hidden'); }; if (d) d.onclick = () => b.classList.add('hidden'); } break; }
+    case 'clearAttention': document.getElementById('attentionBanner')?.classList.add('hidden'); break;
     case 'info': appendChatMessage(refs.chatLog, 'info', msg.message, cb.appendHooks); cb.cardCtx.scrollToBottomIfPinned(); break;
     case 'error': appendChatMessage(refs.chatLog, 'error', msg.message, cb.appendHooks); cb.cardCtx.scrollToBottomIfPinned(); break;
   }

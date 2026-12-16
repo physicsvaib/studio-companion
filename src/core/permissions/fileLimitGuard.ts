@@ -1,6 +1,7 @@
-import * as vscode from 'vscode';
+import { getRuntimeHost } from '../host/runtimeHost';
 import * as fs from 'fs';
 import * as path from 'path';
+import { DEFAULT_MAX_FILE_LINES, resolveClampedInt } from '../config/contextConfigTypes';
 import { readGuidanceTextSync, readRulesetTextSync } from '../config/ruleset';
 
 export function extractMaxFileLinesLimit(): number | null {
@@ -22,13 +23,34 @@ export function extractMaxFileLinesLimit(): number | null {
   return null;
 }
 
+export function getEffectiveMaxFileLines(): number {
+  const override = extractMaxFileLinesLimit();
+  if (override !== null) return Math.min(2000, Math.max(20, Math.floor(override)));
+  return resolveClampedInt(null, getRuntimeHost().getSetting<number>('maxFileLines', DEFAULT_MAX_FILE_LINES), DEFAULT_MAX_FILE_LINES, 20, 2000);
+}
+
+export function checkFileLineLimit(relPath: string, content: string): string | null {
+  const norm = relPath.replace(/\\/g, '/').replace(/^\.\//, '');
+  if (!norm) return null;
+  if (norm.startsWith('.studio_companion/scratch_pad/') && !/\.(md|json|txt)$/i.test(norm)) {
+    return `Blocked: "${relPath}" is inside .studio_companion/scratch_pad/ (reserved for .md/.json state). Write code and tests in the project directory (e.g. src/ or tests/).`;
+  }
+  if (norm.startsWith('.studio_companion/') || /\.(md|json|lock|txt|csv|svg|ya?ml|toml|ini|env)$/i.test(norm)) return null;
+  const limit = getEffectiveMaxFileLines();
+  const lines = content.split('\n').length;
+  if (lines > limit) {
+    return `Blocked: "${relPath}" is ${lines} lines, exceeding the ${limit}-line limit (studioCompanion.maxFileLines). Habit Hook: Do NOT split arbitrarily or name helpers with "And" just to satisfy the line count—extract cohesive domain modules/seams, keep functions single-purpose, and never disable lint rules or swallow errors.`;
+  }
+  return null;
+}
+
 export function estimateResultingFileLines(toolName: string, args: Record<string, unknown>): number | null {
   const relPath = String(args.path || '');
   if (!relPath) return null;
   if (toolName === 'create_file') {
     return String(args.content ?? '').split('\n').length;
   }
-  const root = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
+  const root = getRuntimeHost().getWorkspaceRoot();
   if (!root) return null;
   const fullPath = path.join(root, path.normalize(relPath).replace(/^(\.\.[/\\])+/, ''));
   let original = '';

@@ -1,7 +1,8 @@
 import * as vscode from 'vscode';
-import { AttachedFileInfo, readUriAsAttachment } from '../../engine/context/context';
+import { AttachedFileInfo } from '../../engine/context/context';
+import { readUriAsAttachment } from './editorContext';
 import { isSensitiveFilePath } from '../../core/permissions/secretGuard';
-import { resolveWorkspaceUri } from '../../tools/tools';
+import { resolveWorkspacePath } from '../../tools/tools';
 import { failLoudly, logWarn } from '../../core/logging/logger';
 
 const MIME_BY_EXT: Record<string, string> = {
@@ -71,7 +72,7 @@ export async function loadAttachmentsFromList(opts: {
 export function parseRawToUri(raw: string): vscode.Uri {
   if (raw.includes('://')) return vscode.Uri.parse(raw);
   if (raw.startsWith('/') || /^[a-zA-Z]:[\\/]/.test(raw)) return vscode.Uri.file(raw);
-  return resolveWorkspaceUri(raw);
+  return vscode.Uri.file(resolveWorkspacePath(raw));
 }
 
 export function reportAttachFailure(scope: string, title: string, failed: string[], post: (m: unknown) => void) {

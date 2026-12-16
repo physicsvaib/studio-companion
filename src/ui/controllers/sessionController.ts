@@ -113,7 +113,7 @@ export class SessionController {
   public async recordSnapshots(turnId: string, snapshots: FileSnapshot[], mode: AgentMode): Promise<void> {
     this.snapshotHistory.set(turnId, snapshots);
     while (this.snapshotHistory.size > 20) { const k = this.snapshotHistory.keys().next().value; if (!k) break; this.snapshotHistory.delete(k); }
-    await this.changedFiles.recordSnapshots(snapshots, mode === 'express' ? 'Express' : 'Agent');
+    await this.changedFiles.recordSnapshots(snapshots, mode === 'express' ? 'Express' : mode === 'probe' ? 'Probe' : 'Agent');
     this.emitChangedFiles(mode);
   }
 

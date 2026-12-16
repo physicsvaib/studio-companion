@@ -3,7 +3,7 @@ import { AgentMode, MethodologyMode } from '../../infra/llm/types';
 import { normalizeThemeName, writeThemeSelection } from '../../core/config/themeConfig';
 import { runInSecondaryTerminal } from '../../tools/terminalRunner';
 import { killTerminalProcess } from '../../tools/terminalExec';
-import { showLogs } from '../../core/logging/logger';
+import { logInfo, showLogs } from '../../core/logging/logger';
 import { applyUiSettingUpdate } from './settingsSync';
 
 export interface MessageRouterHost {
@@ -18,6 +18,7 @@ export interface MessageRouterHost {
   attachUris(uris: string[]): Promise<void>;
   attachDroppedContent(name: string, content: string): void;
   pickFiles(): Promise<void>;
+  attachSelection(): void;
   emitWorkspaceFiles(): Promise<void>;
   emitPersonas(): Promise<void>;
   attachRelativePaths(paths: string[]): Promise<void>;
@@ -55,6 +56,8 @@ export async function routeWebviewMessage(
   host: MessageRouterHost,
   msg: Record<string, unknown>
 ): Promise<void> {
+  const t = String(msg.type || '');
+  if (t && !['ready', 'listWorkspaceFiles', 'listPersonas', 'openLogs', 'webviewError'].includes(t)) logInfo('Webview', `action=${t}`);
   switch (msg.type) {
     case 'ready': await host.onReady(); break;
     case 'setMode': host.setMode((msg.mode as AgentMode) || 'manual'); break;
@@ -85,6 +88,7 @@ export async function routeWebviewMessage(
     case 'attachUris': await host.attachUris((msg.uris as string[]) || []); break;
     case 'attachDroppedContent': host.attachDroppedContent(String(msg.name || 'dropped.txt'), String(msg.content || '')); break;
     case 'pickFiles': await host.pickFiles(); break;
+    case 'attachSelection': host.attachSelection(); break;
     case 'listWorkspaceFiles': await host.emitWorkspaceFiles(); break;
     case 'listPersonas': await host.emitPersonas(); break;
     case 'attachRelativePaths': await host.attachRelativePaths(Array.isArray(msg.paths) ? msg.paths.map(String) : []); break;

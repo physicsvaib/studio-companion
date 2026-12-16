@@ -22,16 +22,35 @@ export interface McpRemoteTool {
   };
 }
 
+export interface McpPromptInfo {
+  name: string;
+  description?: string;
+  arguments?: Array<{ name: string; description?: string; required?: boolean }>;
+}
+
+export interface McpResourceInfo {
+  uri: string;
+  name: string;
+  description?: string;
+  mimeType?: string;
+}
+
 export interface McpServerStatus {
   name: string;
   transport: 'stdio' | 'http';
   connected: boolean;
   toolCount: number;
+  promptCount?: number;
+  resourceCount?: number;
   error?: string;
 }
 
 export interface McpClientHandle {
   listTools(): Promise<McpRemoteTool[]>;
   callTool(name: string, args: Record<string, unknown>): Promise<string>;
+  listPrompts?(): Promise<McpPromptInfo[]>;
+  getPrompt?(name: string, args?: Record<string, string>): Promise<string>;
+  listResources?(): Promise<McpResourceInfo[]>;
+  readResource?(uri: string): Promise<string>;
   dispose(): void;
 }

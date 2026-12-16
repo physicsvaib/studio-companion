@@ -1,4 +1,6 @@
-import * as vscode from 'vscode';
+import * as fs from 'fs';
+import * as path from 'path';
+import { getRuntimeHost } from '../core/host/runtimeHost';
 import { readContextConfig } from '../core/config/contextConfig';
 import { DEFAULT_TERMINAL_TIMEOUT_SECONDS, resolveClampedInt } from '../core/config/contextConfigTypes';
 import { executeGitTool } from './gitTools';
@@ -6,8 +8,10 @@ import { runLspTool } from './lspTools';
 import { executeReadTool } from './readTools';
 import { defaultToolRegistry } from './registry';
 import { ensureBuiltinToolPacks } from './builtinPacks';
+import { checkFileLineLimit } from '../core/permissions/fileLimitGuard';
+import { checkFakeTestFile, commentPolicyNote } from '../core/permissions/codeQualityGuard';
 import { isSensitiveFilePath } from '../core/permissions/secretGuard';
-import { DiffSummary, buildDiffSummary, resolveWorkspaceUri } from './snapshotDiff';
+import { DiffSummary, buildDiffSummary, resolveWorkspacePath } from './snapshotDiff';
 import { resolveTerminalCommandAndCwd } from './terminalCwd';
 import { runStreamingTerminal } from './terminalExec';
 import { runTestTool } from './testTools';
@@ -24,8 +28,8 @@ export interface ToolExecutionResult {
 
 async function getTerminalTimeoutMs(): Promise<number> {
   const cfg = await readContextConfig();
-  const vsVal = vscode.workspace.getConfiguration('studioCompanion').get<number>('terminalTimeoutSeconds');
-  return resolveClampedInt(cfg.terminal_timeout_seconds, vsVal, DEFAULT_TERMINAL_TIMEOUT_SECONDS, 5, 600) * 1000;
+  const hostVal = getRuntimeHost().getSetting<number>('terminalTimeoutSeconds');
+  return resolveClampedInt(cfg.terminal_timeout_seconds, hostVal, DEFAULT_TERMINAL_TIMEOUT_SECONDS, 5, 600) * 1000;
 }
 
 async function executeBuiltinTool(
@@ -43,49 +47,55 @@ async function executeBuiltinTool(
       if (!relPath) return { output: 'Tool error: Missing required "path" argument.' };
       if (isSensitiveFilePath(relPath)) return { output: `Blocked: "${relPath}" is a protected secret/sensitive file.` };
       if (args.content === undefined && args.text === undefined) return { output: 'Tool error: Missing required "content" argument for create_file.' };
-      const uri = resolveWorkspaceUri(relPath);
+      const fullPath = resolveWorkspacePath(relPath);
       let before = '';
-      try { before = Buffer.from(await vscode.workspace.fs.readFile(uri)).toString('utf8'); } catch { before = ''; }
-      try { await vscode.workspace.fs.createDirectory(vscode.Uri.joinPath(uri, '..')); } catch { /* ignore */ }
+      try { before = await fs.promises.readFile(fullPath, 'utf8'); } catch { before = ''; }
+      await fs.promises.mkdir(path.dirname(fullPath), { recursive: true });
       const content = String(args.content ?? args.text ?? '');
-      await vscode.workspace.fs.writeFile(uri, Buffer.from(content, 'utf8'));
-      return { output: `Created/updated ${relPath}`, diff: buildDiffSummary(relPath, before, content) };
+      const fakeErr = checkFakeTestFile(relPath, content);
+      if (fakeErr) return { output: fakeErr };
+      const limitErr = checkFileLineLimit(relPath, content);
+      if (limitErr) return { output: limitErr };
+      await fs.promises.writeFile(fullPath, content, 'utf8');
+      return { output: `Created/updated ${relPath}${commentPolicyNote(relPath, content)}`, diff: buildDiffSummary(relPath, before, content) };
     }
     case 'edit_file': {
       if (!relPath) return { output: 'Tool error: Missing required "path" argument.' };
       if (isSensitiveFilePath(relPath)) return { output: `Blocked: "${relPath}" is a protected secret/sensitive file.` };
-      const uri = resolveWorkspaceUri(relPath);
-      const doc = await vscode.workspace.openTextDocument(uri);
-      const before = doc.getText();
+      const fullPath = resolveWorkspacePath(relPath);
+      const before = await fs.promises.readFile(fullPath, 'utf8');
       const rawOld = String(args.oldText ?? args.old_text ?? '');
+      if (!rawOld) return { output: 'Tool error: Missing required non-empty "oldText" argument for edit_file. Use create_file for new files or replace_lines for line ranges.' };
       const newText = String(args.newText ?? args.new_text ?? '');
       const matchOld = before.includes(rawOld) ? rawOld : (before.includes('\r\n') && before.includes(rawOld.replace(/\n/g, '\r\n')) ? rawOld.replace(/\n/g, '\r\n') : '');
       const idx = matchOld ? before.indexOf(matchOld) : -1;
-      if (idx === -1) return { output: `Error: oldText not found in ${relPath}. Use read_file or replace_lines instead.` };
-      const edit = new vscode.WorkspaceEdit();
-      edit.replace(uri, new vscode.Range(doc.positionAt(idx), doc.positionAt(idx + matchOld.length)), newText);
-      await vscode.workspace.applyEdit(edit);
-      await doc.save();
-      return { output: `Edited ${relPath}`, diff: buildDiffSummary(relPath, before, doc.getText()) };
+      if (idx === -1) return { output: `Error: oldText not found in ${relPath} (${before.split('\n').length} lines). Use read_file to inspect exact lines or replace_lines instead.` };
+      const after = before.slice(0, idx) + newText + before.slice(idx + matchOld.length);
+      const fakeErr = checkFakeTestFile(relPath, after);
+      if (fakeErr) return { output: fakeErr };
+      const limitErr = checkFileLineLimit(relPath, after);
+      if (limitErr) return { output: limitErr };
+      await fs.promises.writeFile(fullPath, after, 'utf8');
+      return { output: `Edited ${relPath}${commentPolicyNote(relPath, after)}`, diff: buildDiffSummary(relPath, before, after) };
     }
     case 'replace_lines': {
       if (!relPath) return { output: 'Tool error: Missing required "path" argument.' };
       if (isSensitiveFilePath(relPath)) return { output: `Blocked: "${relPath}" is a protected secret/sensitive file.` };
-      const uri = resolveWorkspaceUri(relPath);
-      const doc = await vscode.workspace.openTextDocument(uri);
-      const before = doc.getText();
-      const startLine = Math.min(doc.lineCount, Math.max(1, Number(args.startLine ?? args.start_line) || 1));
-      const endLine = Math.max(startLine, Math.min(doc.lineCount, Number(args.endLine ?? args.end_line) || startLine));
-      const range = new vscode.Range(startLine - 1, 0, endLine - 1, doc.lineAt(endLine - 1).text.length);
-      const edit = new vscode.WorkspaceEdit();
-      edit.replace(uri, range, String(args.newText ?? args.new_text ?? ''));
-      await vscode.workspace.applyEdit(edit);
-      await doc.save();
-      return { output: `Replaced lines ${startLine}-${endLine} in ${relPath}`, diff: buildDiffSummary(relPath, before, doc.getText()) };
+      const fullPath = resolveWorkspacePath(relPath);
+      const before = await fs.promises.readFile(fullPath, 'utf8');
+      const lines = before.split('\n');
+      const startLine = Math.min(lines.length, Math.max(1, Number(args.startLine ?? args.start_line) || 1));
+      const endLine = Math.max(startLine, Math.min(lines.length, Number(args.endLine ?? args.end_line) || startLine));
+      const replacement = String(args.newText ?? args.new_text ?? '').split('\n');
+      lines.splice(startLine - 1, endLine - startLine + 1, ...replacement);
+      const after = lines.join('\n');
+      const limitErr = checkFileLineLimit(relPath, after);
+      if (limitErr) return { output: limitErr };
+      await fs.promises.writeFile(fullPath, after, 'utf8');
+      return { output: `Replaced lines ${startLine}-${endLine} in ${relPath}${commentPolicyNote(relPath, after)}`, diff: buildDiffSummary(relPath, before, after) };
     }
     case 'run_terminal': {
-      const activeUri = vscode.window.activeTextEditor?.document.uri;
-      const root = (activeUri ? vscode.workspace.getWorkspaceFolder(activeUri)?.uri.fsPath : undefined) ?? vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
+      const root = getRuntimeHost().getWorkspaceRoot();
       if (!root) return { output: 'Error: No workspace folder open.' };
       const resolved = resolveTerminalCommandAndCwd(root, args.cwd, String(args.command || ''));
       if (resolved.error || !resolved.cwd || !resolved.command) return { output: resolved.error || 'Tool error: Invalid command.' };
@@ -94,8 +104,7 @@ async function executeBuiltinTool(
     case 'detect_test_runner':
     case 'run_tests':
     case 'check_build': {
-      const activeUri = vscode.window.activeTextEditor?.document.uri;
-      const root = (activeUri ? vscode.workspace.getWorkspaceFolder(activeUri)?.uri.fsPath : undefined) ?? vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
+      const root = getRuntimeHost().getWorkspaceRoot();
       if (!root) return { output: 'Error: No workspace folder open.' };
       return { output: await runTestTool(name, root, args, callId, onOutput, await getTerminalTimeoutMs()) };
     }

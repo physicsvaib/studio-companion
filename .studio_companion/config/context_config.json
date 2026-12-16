@@ -1,9 +1,6 @@
 {
   "model_context_limits": {
-    "wukong-4b-qwen3.5-claude-opus-deepseek-slerp-2xmerge-heretic": 40192,
-    "qwen/qwen3.5-9b": null,
-    "google/gemma-4-e4b": null,
-    "text-embedding-nomic-embed-text-v1.5": null
+    "qwen3.5:latest": null
   },
   "notes": "Edit model_context_limits, max_agent_steps, max_tool_retries, development_granularity, timeouts, fast_model, routing, and lmstudio_load_defaults."
 }

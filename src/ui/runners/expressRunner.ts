@@ -3,6 +3,8 @@ import * as vscode from 'vscode';
 import { ToolCall } from '../../infra/llm/types';
 import { runExpressWorkerLoop, summarizeExpressCompletion } from '../../engine/modes/express/express';
 import { appendWorkLog, markLastEditedCompleted } from '../../infra/storage/scratchpad';
+import { refreshProjectPadFast } from '../../infra/storage/projectPad';
+import { refreshProjectIndexFast } from '../../infra/storage/projectIndex';
 import { commitSelfChangesAndPush } from '../../tools/gitSelfChanges';
 import { createStreamBatcher } from '../../engine/loop/streamBatcher';
 import { failLoudly } from '../../core/logging/logger';
@@ -74,6 +76,7 @@ export async function executeExpressPlan(host: ExpressHost): Promise<void> {
     const finalSummary = await summarizeExpressCompletion(host.client, host.selectedModelId, touchedFiles, ac.signal);
     host.post({ type: 'streamToken', delta: finalSummary });
     host.post({ type: 'assistantTurnEnd' });
+    await Promise.all([refreshProjectPadFast(), refreshProjectIndexFast()]);
 
     void appendWorkLog({
       phase: 'EXPRESS',

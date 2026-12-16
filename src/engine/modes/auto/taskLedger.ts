@@ -1,4 +1,4 @@
-import * as vscode from 'vscode';
+import { getRuntimeHost } from '../../../core/host/runtimeHost';
 import * as fs from 'fs';
 import * as path from 'path';
 
@@ -29,7 +29,7 @@ export interface AutoTaskLedger {
 }
 
 function getLedgerPath(): string | null {
-  const root = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
+  const root = getRuntimeHost().getWorkspaceRoot();
   return root ? path.join(root, '.studio_companion', 'scratch_pad', 'auto_ledger.json') : null;
 }
 

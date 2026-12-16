@@ -1,16 +1,7 @@
-import * as vscode from 'vscode';
-
-let channel: vscode.OutputChannel | undefined;
-
-export function getOutputChannel(): vscode.OutputChannel {
-  if (!channel) {
-    channel = vscode.window.createOutputChannel('Studio Companion');
-  }
-  return channel;
-}
+import { getRuntimeHost } from '../host/runtimeHost';
 
 export function showLogs(): void {
-  getOutputChannel().show(true);
+  getRuntimeHost().showLogs();
 }
 
 export function formatErrorDetails(err: unknown): { message: string; detail: string } {
@@ -46,12 +37,12 @@ export function formatErrorDetails(err: unknown): { message: string; detail: str
 
 function writeLine(level: 'INFO' | 'WARN' | 'ERROR', scope: string, message: string, err?: unknown): void {
   const ts = new Date().toISOString();
-  const out = getOutputChannel();
-  out.appendLine(`[${ts}] [${level}] [${scope}] ${message}`);
+  const host = getRuntimeHost();
+  host.log(level, `[${ts}] [${level}] [${scope}] ${message}`);
   if (err !== undefined) {
     const { detail } = formatErrorDetails(err);
     for (const line of detail.split('\n')) {
-      out.appendLine(`  ${line}`);
+      host.log(level, `  ${line}`);
     }
   }
 }
@@ -86,13 +77,7 @@ export function failLoudly(
   }
 
   if (options?.notify !== false) {
-    void vscode.window
-      .showErrorMessage(`Studio Companion — ${fullMessage}`, 'Open Logs')
-      .then((picked) => {
-        if (picked === 'Open Logs') {
-          showLogs();
-        }
-      });
+    getRuntimeHost().notifyError(fullMessage, 'Open Logs', () => showLogs());
   }
 
   return fullMessage;

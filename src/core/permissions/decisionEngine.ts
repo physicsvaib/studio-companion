@@ -1,4 +1,4 @@
-import * as vscode from 'vscode';
+import { getRuntimeHost } from '../host/runtimeHost';
 import * as fs from 'fs';
 import * as path from 'path';
 import { AgentMode } from '../../infra/llm/types';
@@ -49,7 +49,7 @@ function readPolicyRuleOutcome(root: string | undefined, keys: string[]): Decisi
 export class DecisionEngine {
   evaluateTool(ctx: ToolDecisionContext): DecisionResult {
     const { mode, toolName, args } = ctx;
-    const root = ctx.workspaceRoot ?? vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
+    const root = ctx.workspaceRoot ?? getRuntimeHost().getWorkspaceRoot();
     const relPath = String(args.path ?? args.file_path ?? '').trim();
     const regEntry = defaultToolRegistry.get(toolName);
     const capability = ctx.capability ?? regEntry?.capability;

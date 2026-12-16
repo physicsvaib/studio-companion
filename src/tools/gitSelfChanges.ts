@@ -1,4 +1,4 @@
-import * as vscode from 'vscode';
+import { getRuntimeHost } from '../core/host/runtimeHost';
 import { execFile } from 'child_process';
 import { promisify } from 'util';
 import { getCurrentGitBranch, isGitRepo, pushGitBranch } from './tools';
@@ -10,7 +10,7 @@ export async function commitSelfChangesAndPush(
   commitMessage?: string,
   branchName?: string
 ): Promise<{ pushedBranch: string; committedFiles: string[]; output: string }> {
-  const cwd = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
+  const cwd = getRuntimeHost().getWorkspaceRoot();
   if (!cwd) {
     throw new Error('No workspace folder is open.');
   }

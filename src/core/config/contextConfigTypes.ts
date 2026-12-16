@@ -28,6 +28,7 @@ export interface ContextConfig {
   max_agent_steps: number | null;
   max_tool_retries?: number | null;
   development_granularity?: DevelopmentGranularity | null;
+  max_file_lines?: number | null;
   stream_idle_timeout_seconds?: number | null;
   terminal_timeout_seconds?: number | null;
   llm_router_timeout_ms?: number | null;
@@ -45,6 +46,7 @@ export const DEFAULT_MAX_AGENT_STEPS = 40;
 export const MAX_AGENT_STEPS_CAP = 200;
 export const DEFAULT_MAX_TOOL_RETRIES = 3;
 export const DEFAULT_DEVELOPMENT_GRANULARITY: DevelopmentGranularity = 1;
+export const DEFAULT_MAX_FILE_LINES = 100;
 export const DEFAULT_STREAM_IDLE_TIMEOUT_SECONDS = 180;
 export const DEFAULT_TERMINAL_TIMEOUT_SECONDS = 45;
 export const DEFAULT_LLM_ROUTER_TIMEOUT_MS = 2500;
@@ -76,6 +78,7 @@ export const DEFAULT_CONTEXT_CONFIG: ContextConfig = {
   max_agent_steps: null,
   max_tool_retries: null,
   development_granularity: DEFAULT_DEVELOPMENT_GRANULARITY,
+  max_file_lines: DEFAULT_MAX_FILE_LINES,
   stream_idle_timeout_seconds: DEFAULT_STREAM_IDLE_TIMEOUT_SECONDS,
   terminal_timeout_seconds: DEFAULT_TERMINAL_TIMEOUT_SECONDS,
   llm_router_timeout_ms: DEFAULT_LLM_ROUTER_TIMEOUT_MS,
@@ -106,6 +109,10 @@ export function resolveMaxToolRetries(config: Pick<ContextConfig, 'max_tool_retr
 export function resolveDevelopmentGranularity(config: Pick<ContextConfig, 'development_granularity'>, settingValue?: number | null): DevelopmentGranularity {
   const val = resolveClampedInt(config.development_granularity, settingValue, DEFAULT_DEVELOPMENT_GRANULARITY, 1, 3);
   return val as DevelopmentGranularity;
+}
+
+export function resolveMaxFileLines(config: Pick<ContextConfig, 'max_file_lines'>, settingValue?: number | null): number {
+  return resolveClampedInt(config.max_file_lines, settingValue, DEFAULT_MAX_FILE_LINES, 20, 2000);
 }
 
 export function resolveEffectiveContextLength(modelId: string, detectedActive: number | null, config: ContextConfig): number {

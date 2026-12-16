@@ -7,7 +7,8 @@ export async function runPipelineTurn(
   ctx: ProviderContext,
   modelId: string,
   pipelineId: string,
-  text: string
+  text: string,
+  extraContext = ''
 ): Promise<void> {
   const pipeline = await getPipelineById(pipelineId);
   if (!pipeline) {
@@ -23,6 +24,7 @@ export async function runPipelineTurn(
   try {
     const fastId = ctx.modelsCtrl.contextConfig.fast_model?.trim();
     const fastModelId = fastId && ctx.modelsCtrl.models.some((m) => m.id === fastId) ? fastId : undefined;
+    const fullPrompt = extraContext ? `${text}\n\n${extraContext}` : text;
     await runCustomPipeline(
       {
         client: ctx.client,
@@ -67,7 +69,7 @@ export async function runPipelineTurn(
           }),
       },
       pipeline,
-      text
+      fullPrompt
     );
     void ctx.notifyUser('info', `Studio Companion: Pipeline "${pipeline.name}" finished.`, 'Open Chat', ctx.focusChatView);
   } catch (err) {

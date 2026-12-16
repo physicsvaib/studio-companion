@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
 import { AgentMode } from '../../infra/llm/types';
-import { listPersonas } from '../../personas/personas';
+import { listPersonas, refreshStarterPersonas } from '../../personas/personas';
 import { listPipelines } from '../../pipelines/pipelines';
 import { ensureRulesetFile } from '../../core/config/ruleset';
 import { appendWorkLog, clearSessionScratchFiles } from '../../infra/storage/scratchpad';
@@ -8,6 +8,8 @@ import { normalizeThemeName, writeThemeSelection } from '../../core/config/theme
 import { commitSelfChangesAndPush } from '../../tools/gitSelfChanges';
 import { extensionRegistry } from '../../extensions/extensionRegistry';
 import { defaultMcpManager } from '../../infra/mcp/mcpManager';
+import { ensureStarterSkill, listSkills } from '../../extensions/skillsLoader';
+import { ensureStarterPrompt, listPromptTemplates } from '../../extensions/promptsLoader';
 
 export interface SlashCommandHost {
   selectedModelId: string;
@@ -21,6 +23,7 @@ export interface SlashCommandHost {
   emitContextUsage(): void;
   runCompaction(focus: string): Promise<void>;
   runProjectRead(): Promise<void>;
+  runProjectIndex(): Promise<void>;
   exportChatMarkdown(): Promise<void>;
   persistCurrentSession(): Promise<void>;
   post(message: unknown): void;
@@ -38,6 +41,7 @@ const BUILTIN_COMMANDS = new Map<string, BuiltinSlashHandler>([
   }],
   ['compact', async (host, arg) => { await host.runCompaction(arg); }],
   ['project_read', async (host) => { await host.runProjectRead(); }],
+  ['project_index', async (host) => { await host.runProjectIndex(); }],
   ['theme', async (host, arg) => {
     const cfg = await writeThemeSelection(normalizeThemeName(arg));
     host.post({ type: 'themeChanged', theme: cfg.theme, fontFamily: cfg.fontFamily, overrides: cfg.overrides });
@@ -68,21 +72,42 @@ const BUILTIN_COMMANDS = new Map<string, BuiltinSlashHandler>([
   ['mcp', async (host, arg) => {
     const sub = arg.trim().toLowerCase();
     if (sub === 'init') {
-      const uri = await defaultMcpManager.ensureConfigFile();
-      if (uri) await vscode.window.showTextDocument(await vscode.workspace.openTextDocument(uri), { preview: false });
+      const cfgPath = await defaultMcpManager.ensureConfigFile();
+      if (cfgPath) await vscode.window.showTextDocument(await vscode.workspace.openTextDocument(vscode.Uri.file(cfgPath)), { preview: false });
       return;
     }
     const statuses = sub === 'reload' ? await defaultMcpManager.refreshAll() : defaultMcpManager.listStatus();
     if (statuses.length === 0) {
-      host.post({ type: 'info', message: 'No active MCP servers. Run `/mcp init` to create `.studio_companion/config/mcp.json`, then `/mcp reload`.' });
+      host.post({ type: 'info', message: 'No active MCP servers. Run `/mcp init` to create `.studio_companion/extensions/mcps/mcp.json`, then `/mcp reload`.' });
       return;
     }
-    const lines = statuses.map((s) => s.connected ? `- **${s.name}** (${s.transport}): ${s.toolCount} tool(s)` : `- **${s.name}** (${s.transport}): failed (${s.error})`);
+    const lines = statuses.map((s) => s.connected ? `- **${s.name}** (${s.transport}): ${s.toolCount} tool(s), ${s.promptCount ?? 0} prompt(s), ${s.resourceCount ?? 0} resource(s)` : `- **${s.name}** (${s.transport}): failed (${s.error})`);
     host.post({ type: 'info', message: `MCP Servers:\n${lines.join('\n')}` });
   }],
+  ['skills', async (host, arg) => {
+    if (arg.trim().toLowerCase() === 'init') {
+      const file = await ensureStarterSkill();
+      if (file) await vscode.window.showTextDocument(await vscode.workspace.openTextDocument(vscode.Uri.file(file)), { preview: false });
+      return;
+    }
+    const all = await listSkills();
+    if (!all.length) { host.post({ type: 'info', message: 'No skills in `.studio_companion/extensions/skills/`. Run `/skills init` to create a starter `SKILL.md`.' }); return; }
+    host.post({ type: 'info', message: `Skills:\n${all.map((s) => `- **${s.name}** (\`$${s.id}\`): ${s.description}`).join('\n')}` });
+  }],
+  ['prompts', async (host, arg) => {
+    if (arg.trim().toLowerCase() === 'init') {
+      const file = await ensureStarterPrompt();
+      if (file) await vscode.window.showTextDocument(await vscode.workspace.openTextDocument(vscode.Uri.file(file)), { preview: false });
+      return;
+    }
+    const all = await listPromptTemplates();
+    if (!all.length) { host.post({ type: 'info', message: 'No prompt templates in `.studio_companion/extensions/prompts/`. Run `/prompts init` to create one.' }); return; }
+    host.post({ type: 'info', message: `Prompt Templates:\n${all.map((p) => `- \`/${p.id}\`: ${p.description}`).join('\n')}` });
+  }],
+  ['refresh_personas', async (host) => { const n = await refreshStarterPersonas(); host.post({ type: 'info', message: n ? `Refreshed ${n} starter persona(s) in .studio_companion/config/personas/.` : 'Open a workspace folder first.' }); }],
   ['ruleset', async () => {
-    const uri = await ensureRulesetFile();
-    if (uri) await vscode.window.showTextDocument(await vscode.workspace.openTextDocument(uri), { preview: false });
+    const rulesPath = await ensureRulesetFile();
+    if (rulesPath) await vscode.window.showTextDocument(await vscode.workspace.openTextDocument(vscode.Uri.file(rulesPath)), { preview: false });
   }],
   ['export', async (host) => { await host.exportChatMarkdown(); }],
   ['push', async (host, arg) => {

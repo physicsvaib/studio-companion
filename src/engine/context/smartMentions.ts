@@ -1,4 +1,4 @@
-import * as vscode from 'vscode';
+import { getRuntimeHost } from '../../core/host/runtimeHost';
 import { getActiveWorkspaceRootPath } from '../../infra/storage/workspaceRoot';
 import { exec } from 'child_process';
 import { promisify } from 'util';
@@ -10,17 +10,11 @@ export async function resolveSmartMentions(text: string): Promise<string[]> {
   const blocks: string[] = [];
 
   if (/(?:^|\s)@problems\b/i.test(text)) {
-    const items: string[] = [];
-    for (const [uri, diags] of vscode.languages.getDiagnostics()) {
-      const rel = vscode.workspace.asRelativePath(uri, false);
-      for (const d of diags) {
-        if (d.severity > vscode.DiagnosticSeverity.Warning) continue;
-        const sev = d.severity === vscode.DiagnosticSeverity.Error ? 'ERROR' : 'WARN';
-        items.push(`[${sev}] ${rel}:${d.range.start.line + 1} - ${d.message}`);
-        if (items.length >= 40) break;
-      }
-      if (items.length >= 40) break;
-    }
+    const raw = getRuntimeHost().editor?.getDiagnostics?.() ?? [];
+    const items = raw
+      .filter((line) => /\[(Error|Warning)\]/i.test(line))
+      .slice(0, 40)
+      .map((line) => line.replace(/\[Error\]/i, '[ERROR]').replace(/\[Warning\]/i, '[WARN]'));
     blocks.push(`=== @problems (Workspace Diagnostics) ===\n${items.length ? items.join('\n') : 'No errors or warnings.'}`);
   }
 

@@ -1,5 +1,7 @@
+import { refreshProjectPadFast } from '../infra/storage/projectPad';
+import { refreshProjectIndexFast } from '../infra/storage/projectIndex';
 import { DEFAULT_STREAM_BATCH_INTERVAL_MS, resolveClampedInt } from '../core/config/contextConfigTypes';
-import * as vscode from 'vscode';
+import { getRuntimeHost } from '../core/host/runtimeHost';
 import * as fs from 'fs';
 import * as path from 'path';
 import { LMStudioClient } from '../infra/llm/client';
@@ -9,7 +11,7 @@ import { isContinueCommand } from '../engine/modes/harness/harnessPad';
 import { AgentCallbacks, runAgentLoop } from '../engine/loop/loop';
 import { ActivePersona, getPersonaById } from '../personas/personas';
 import { mergeStageSandboxPolicy } from './pipelinePolicy';
-import { getPipelinesDirUri } from './pipelines';
+import { getPipelinesDirPath } from './pipelines';
 import { PipelineDefinition, PipelineStage } from './pipelineTypes';
 import { appendWorkLog } from '../infra/storage/scratchpad';
 import { createStreamBatcher } from '../engine/loop/streamBatcher';
@@ -25,7 +27,7 @@ export interface PipelineHost {
   requestGateApproval: (title: string, question: string, preview: string) => Promise<{ approved: boolean; feedback: string }>;
 }
 
-interface PipelineCheckpoint {
+export interface PipelineCheckpoint {
   pipelineId: string;
   requestText: string;
   stageIdx: number;
@@ -35,7 +37,7 @@ interface PipelineCheckpoint {
 }
 
 export async function readPipelineCheckpoint(): Promise<PipelineCheckpoint | null> {
-  const dir = getPipelinesDirUri()?.fsPath;
+  const dir = getPipelinesDirPath();
   if (!dir) return null;
   const p = path.join(dir, '.checkpoint.json');
   try { return fs.existsSync(p) ? (JSON.parse(await fs.promises.readFile(p, 'utf8')) as PipelineCheckpoint) : null; }
@@ -43,7 +45,7 @@ export async function readPipelineCheckpoint(): Promise<PipelineCheckpoint | nul
 }
 
 async function writePipelineCheckpoint(cp: PipelineCheckpoint): Promise<void> {
-  const dir = getPipelinesDirUri()?.fsPath;
+  const dir = getPipelinesDirPath();
   if (!dir) return;
   await fs.promises.mkdir(dir, { recursive: true });
   await fs.promises.writeFile(path.join(dir, '.checkpoint.json'), JSON.stringify(cp, null, 2) + '\n', 'utf8');
@@ -68,10 +70,11 @@ function renderStagePrompt(template: string, requestText: string, prevOutput: st
   return out;
 }
 
+const findStageByState = (p: PipelineDefinition, state: string): number => p.stages.findIndex((s) => (s.state || s.id.toUpperCase()) === state);
+
 function hasStageFailure(output: string): boolean {
-  const trimmed = output.trim();
-  if (!trimmed) return false;
-  return /\b(fail|failed|error|assertionerror|blocked by)\b/i.test(trimmed) && !/\b0 failed\b/i.test(trimmed);
+  const t = output.trim();
+  return Boolean(t && /\b(fail|failed|error|assertionerror|blocked by)\b/i.test(t) && !/\b0 failed\b/i.test(t));
 }
 
 export async function runCustomPipeline(host: PipelineHost, pipeline: PipelineDefinition, rawInput: string): Promise<void> {
@@ -84,35 +87,36 @@ export async function runCustomPipeline(host: PipelineHost, pipeline: PipelineDe
 
   let requestText = resuming && existing ? existing.requestText : rawInput;
   let prevOutput = resuming && existing ? existing.prevOutput : '';
-  let stageIdx = resuming && existing ? existing.stageIdx : 0;
+  const initIdx = pipeline.stateMachine?.initialState ? Math.max(0, findStageByState(pipeline, pipeline.stateMachine.initialState)) : 0;
+  let stageIdx = resuming && existing ? existing.stageIdx : initIdx;
   let retries = 0;
   let gateFeedback = '';
-
-  if (resuming) {
-    host.post({ type: 'info', message: `Resuming **${pipeline.name}** from stage ${stageIdx + 1}/${pipeline.stages.length} (${pipeline.stages[stageIdx]?.name}).` });
-  }
+  const visits = new Map<string, number>();
+  if (resuming) host.post({ type: 'info', message: `Resuming **${pipeline.name}** from stage ${stageIdx + 1}/${pipeline.stages.length} (${pipeline.stages[stageIdx]?.name}).` });
 
   while (stageIdx < pipeline.stages.length && !host.signal.aborted) {
     const stage = pipeline.stages[stageIdx];
+    const stateName = stage.state || stage.id.toUpperCase();
+    visits.set(stateName, (visits.get(stateName) ?? 0) + 1);
     await writePipelineCheckpoint({ pipelineId: pipeline.id, requestText, stageIdx, prevOutput, done: false, updatedAt: new Date().toISOString() });
     const persona = await buildStagePersona(stage);
     const stageMode: AgentMode = stage.sandbox?.readOnly ? 'readonly' : 'manual';
     const stageModel = persona?.model || (stage.modelTier === 'fast' && host.fastModelId ? host.fastModelId : host.modelId);
-    const phaseLabel = `${pipeline.name} · ${stage.name}`;
-    const batcher = createStreamBatcher(host.post, resolveClampedInt(null, vscode.workspace.getConfiguration('studioCompanion').get<number>('streamBatchIntervalMs'), DEFAULT_STREAM_BATCH_INTERVAL_MS, 0, 250));
+    const phaseLabel = `${pipeline.name} · ${stateName}`;
+    const batcher = createStreamBatcher(host.post, resolveClampedInt(null, getRuntimeHost().getSetting<number>('streamBatchIntervalMs'), DEFAULT_STREAM_BATCH_INTERVAL_MS, 0, 250));
     let lastText = '';
 
-    host.post({ type: 'expressProgress', taskIndex: stageIdx, totalTasks: pipeline.stages.length, title: `${pipeline.name}: ${stage.name}${stage.persona ? ` (#${stage.persona})` : ''}`, attempt: retries + 1 });
-    host.post({ type: 'info', message: `**Stage ${stageIdx + 1}/${pipeline.stages.length} · ${stage.name}**${stage.persona ? ` (#${stage.persona})` : ''}: Running...` });
+    host.post({ type: 'expressProgress', taskIndex: stageIdx, totalTasks: pipeline.stages.length, title: `${pipeline.name} [${stateName}]: ${stage.name}${stage.persona ? ` (#${stage.persona})` : ''}`, attempt: retries + 1 });
+    host.post({ type: 'info', message: `**[${stateName}] ${stage.name}** (${stageIdx + 1}/${pipeline.stages.length})${stage.persona ? ` · #${stage.persona}` : ''}: Running...` });
 
     const callbacks: AgentCallbacks = {
-      onStatus: (s) => host.post({ type: 'agentStatus', status: `[${phaseLabel}] ${s}`, phase: 'PIPELINE' }),
+      onStatus: (s) => host.post({ type: 'agentStatus', status: `[${phaseLabel}] ${s}`, phase: stateName }),
       onReasoning: (d) => batcher.pushReasoning(d),
       onToken: (d) => batcher.pushToken(d),
       onAssistantTurnEnd: (c) => { batcher.flush(); if (c.trim()) lastText = c.trim(); host.post({ type: 'assistantTurnEnd' }); },
       onToolStart: (c, req, diff, reason, esc) => {
         batcher.flush();
-        host.post({ type: 'agentStatus', status: `[${phaseLabel}] Calling ${c.function.name}...`, phase: 'PIPELINE' });
+        host.post({ type: 'agentStatus', status: `[${phaseLabel}] Calling ${c.function.name}...`, phase: stateName });
         host.post({ type: 'toolStart', call: c, requiresApproval: req, previewDiff: diff, guardrailReason: reason, isEscalation: esc });
       },
       onToolFinish: (id, res, diff) => host.post({ type: 'toolFinish', callId: id, result: res, diff }),
@@ -126,24 +130,25 @@ export async function runCustomPipeline(host: PipelineHost, pipeline: PipelineDe
     gateFeedback = '';
     try {
       await runAgentLoop(host.client, host.diffProvider, stageModel, stageMode, history, host.signal, callbacks, 'standard', persona, { maxStepsOverride: stage.sandbox?.maxSteps });
-    } finally {
-      batcher.dispose();
-    }
+    } finally { batcher.dispose(); }
     if (host.signal.aborted) return;
 
     const failed = hasStageFailure(lastText);
+    const tr = pipeline.stateMachine?.transitions?.[stateName];
+    const targetState = failed ? tr?.onFailure : tr?.onSuccess;
+    if (targetState === 'DONE') { prevOutput = lastText; break; }
+    if (targetState && (!tr?.maxVisits || (visits.get(targetState) ?? 0) < tr.maxVisits)) {
+      const nextIdx = findStageByState(pipeline, targetState);
+      if (nextIdx >= 0) { prevOutput = lastText; retries = 0; stageIdx = nextIdx; continue; }
+    }
     const maxRetries = stage.maxRetries ?? 1;
     if (failed && stage.onFailure === 'retry' && retries < maxRetries) {
-      retries++;
-      host.post({ type: 'info', message: `Retrying stage "${stage.name}" (${retries}/${maxRetries})...` });
-      continue;
+      retries++; host.post({ type: 'info', message: `Retrying stage "${stage.name}" (${retries}/${maxRetries})...` }); continue;
     }
     if (failed && stage.onFailure === 'loop_prev' && stageIdx > 0 && retries < maxRetries) {
-      retries++;
-      prevOutput = lastText;
+      retries++; prevOutput = lastText;
       host.post({ type: 'info', message: `Looping back from "${stage.name}" to "${pipeline.stages[stageIdx - 1].name}" (${retries}/${maxRetries})...` });
-      stageIdx--;
-      continue;
+      stageIdx--; continue;
     }
     retries = 0;
 
@@ -151,8 +156,7 @@ export async function runCustomPipeline(host: PipelineHost, pipeline: PipelineDe
       const gate = await host.requestGateApproval(`${pipeline.name} · Approve "${stage.name}"`, `Approve output from stage "${stage.name}" to continue?`, lastText.slice(0, 1200));
       if (!gate.approved) {
         if (gate.feedback) { gateFeedback = gate.feedback; continue; }
-        host.post({ type: 'info', message: `Pipeline "${pipeline.name}" paused at "${stage.name}". Say **continue** to resume.` });
-        return;
+        host.post({ type: 'info', message: `Pipeline "${pipeline.name}" paused at "${stage.name}". Say **continue** to resume.` }); return;
       }
     }
 
@@ -161,6 +165,7 @@ export async function runCustomPipeline(host: PipelineHost, pipeline: PipelineDe
   }
 
   await writePipelineCheckpoint({ pipelineId: pipeline.id, requestText, stageIdx: pipeline.stages.length, prevOutput, done: true, updatedAt: new Date().toISOString() });
+  await Promise.all([refreshProjectPadFast(), refreshProjectIndexFast()]);
   void appendWorkLog({ phase: 'PIPELINE', action: `Completed pipeline "${pipeline.name}" (${pipeline.stages.length} stage(s)).`, detail: `Pipeline ID: ${pipeline.id} · Outcome: Done` });
   host.post({ type: 'info', message: `Pipeline "${pipeline.name}" finished (${pipeline.stages.length} stage(s)).` });
 }

@@ -12,3 +12,9 @@ test('sseStreamParser and ollamaChat exit immediately on [DONE] / done instead o
   assert.match(ollamaSrc, /streamDone = true/);
   assert.match(adapterSrc, /stream idle timeout/);
 });
+
+test('streamState displays live token count, tok/s rate, and first-token wait status', () => {
+  const ssSrc = fs.readFileSync(path.resolve('webview-ui/streamState.ts'), 'utf8');
+  assert.match(ssSrc, /tok\/s/);
+  assert.match(ssSrc, /waiting 1st tok/);
+});

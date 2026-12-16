@@ -1,4 +1,4 @@
-import * as vscode from 'vscode';
+import { getRuntimeHost } from '../../core/host/runtimeHost';
 import { ChatMessage, LMStudioModel, TokenUsage, ToolCall, ToolDefinition } from './types';
 import { DEFAULT_STREAM_IDLE_TIMEOUT_SECONDS, LMStudioLoadDefaults, ReasoningControlMode, ReasoningEffort, resolveClampedInt } from '../../core/config/contextConfigTypes';
 import { formatErrorDetails, logError } from '../../core/logging/logger';
@@ -34,14 +34,14 @@ export class LMStudioClient {
   }
 
   private getConfig() {
-    const cfg = vscode.workspace.getConfiguration('studioCompanion');
-    const baseUrl = (cfg.get<string>('baseUrl') || 'http://localhost:1234').replace(/\/+$/, '');
-    const apiToken = (cfg.get<string>('apiToken') || '').trim();
-    const temperature = cfg.get<number>('temperature') ?? 0.2;
-    const provider = (cfg.get<string>('provider') || 'auto') as LocalProvider;
-    const ollamaUseNativeChat = cfg.get<boolean>('ollamaUseNativeChat') ?? true;
-    const numCtx = cfg.get<number | null>('manualContextLimit') ?? cfg.get<number>('defaultContextLimit') ?? null;
-    const streamIdleTimeoutMs = resolveClampedInt(null, cfg.get<number>('streamIdleTimeoutSeconds'), DEFAULT_STREAM_IDLE_TIMEOUT_SECONDS, 15, 1800) * 1000;
+    const host = getRuntimeHost();
+    const baseUrl = (host.getSetting<string>('baseUrl') || 'http://localhost:1234').replace(/\/+$/, '');
+    const apiToken = (host.getSetting<string>('apiToken') || '').trim();
+    const temperature = host.getSetting<number>('temperature') ?? 0.2;
+    const provider = (host.getSetting<string>('provider') || 'auto') as LocalProvider;
+    const ollamaUseNativeChat = host.getSetting<boolean>('ollamaUseNativeChat') ?? true;
+    const numCtx = host.getSetting<number | null>('manualContextLimit') ?? host.getSetting<number>('defaultContextLimit') ?? null;
+    const streamIdleTimeoutMs = resolveClampedInt(null, host.getSetting<number>('streamIdleTimeoutSeconds'), DEFAULT_STREAM_IDLE_TIMEOUT_SECONDS, 15, 1800) * 1000;
     return { baseUrl, apiToken, temperature, provider, ollamaUseNativeChat, numCtx, streamIdleTimeoutMs };
   }
 

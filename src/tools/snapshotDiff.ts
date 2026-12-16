@@ -1,6 +1,6 @@
-import * as vscode from 'vscode';
+import * as fs from 'fs';
 import * as path from 'path';
-import { DiffContentProvider } from './diffProvider';
+import { getRuntimeHost } from '../core/host/runtimeHost';
 
 export interface DiffSummary {
   filePath: string;
@@ -9,13 +9,17 @@ export interface DiffSummary {
   previewLines: Array<{ type: 'add' | 'del' | 'ctx'; text: string }>;
 }
 
-export function resolveWorkspaceUri(relPath: string): vscode.Uri {
-  const root = vscode.workspace.workspaceFolders?.[0]?.uri;
+export function resolveWorkspacePath(relPath: string): string {
+  const root = getRuntimeHost().getWorkspaceRoot();
   if (!root) {
     throw new Error('No workspace folder is open.');
   }
   const normalized = path.normalize(relPath).replace(/^(\.\.[/\\])+/, '');
-  return vscode.Uri.joinPath(root, normalized);
+  const resolved = path.resolve(root, normalized);
+  if (resolved !== root && !resolved.startsWith(root + path.sep)) {
+    throw new Error(`Invalid workspace path: ${relPath}`);
+  }
+  return resolved;
 }
 
 export function buildDiffSummary(filePath: string, beforeText: string, afterText: string): DiffSummary {
@@ -61,7 +65,7 @@ export function buildDiffSummary(filePath: string, beforeText: string, afterText
 }
 
 export async function openDiffPreview(
-  diffProvider: DiffContentProvider,
+  _diffProvider: unknown,
   callId: string,
   name: string,
   args: Record<string, unknown>
@@ -70,13 +74,12 @@ export async function openDiffPreview(
   try {
     const relPath = String(args.path || '');
     if (!relPath) return undefined;
-    const targetUri = resolveWorkspaceUri(relPath);
+    const targetPath = resolveWorkspacePath(relPath);
 
     let originalText = '';
     let fileExists = true;
     try {
-      const bytes = await vscode.workspace.fs.readFile(targetUri);
-      originalText = Buffer.from(bytes).toString('utf8');
+      originalText = await fs.promises.readFile(targetPath, 'utf8');
     } catch {
       fileExists = false;
     }
@@ -99,13 +102,10 @@ export async function openDiffPreview(
       proposedText = lines.join('\n');
     }
 
-    const leftUri = fileExists ? targetUri : diffProvider.setContent(`empty_${callId}`, '');
-    const rightUri = diffProvider.setContent(`proposed_${callId}_${path.basename(relPath)}`, proposedText);
-
-    await vscode.commands.executeCommand(
-      'vscode.diff',
-      leftUri,
-      rightUri,
+    await getRuntimeHost().editor?.openDiffProposed?.(
+      fileExists ? relPath : null,
+      `proposed_${callId}_${path.basename(relPath)}`,
+      proposedText,
       `Studio Companion: Proposed ${relPath}`
     );
 

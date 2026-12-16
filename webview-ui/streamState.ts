@@ -20,6 +20,17 @@ export function createStreamController(opts: {
   let generating = false;
   let timerInterval: number | null = null;
   let generationStartedAt = 0;
+  let firstTokenAt = 0;
+  let lastTokenAt = 0;
+  let streamChunks = 0;
+  let streamChars = 0;
+  const recordToken = (delta: string) => {
+    const now = Date.now();
+    if (!firstTokenAt) firstTokenAt = now;
+    lastTokenAt = now;
+    streamChunks++;
+    streamChars += delta.length;
+  };
   let currentThinkEl: HTMLDetailsElement | null = null;
   let currentThinkBody: HTMLDivElement | null = null;
   let pendingThinkText = '';
@@ -58,7 +69,18 @@ export function createStreamController(opts: {
     liveStatus.classList.remove('hidden');
     if (timerInterval !== null) clearInterval(timerInterval);
     timerInterval = window.setInterval(() => {
-      liveTimer.textContent = `${((Date.now() - generationStartedAt) / 1000).toFixed(1)}s`;
+      const elapsed = (Date.now() - generationStartedAt) / 1000;
+      if (!firstTokenAt) {
+        liveTimer.textContent = `${elapsed.toFixed(1)}s · waiting 1st tok`;
+        return;
+      }
+      const estTok = Math.max(streamChunks, Math.round(streamChars / 4));
+      const genSec = Math.max(0.25, (Date.now() - firstTokenAt) / 1000);
+      const tps = (estTok / genSec).toFixed(1);
+      const idleSec = (Date.now() - lastTokenAt) / 1000;
+      liveTimer.textContent = idleSec >= 5
+        ? `${elapsed.toFixed(1)}s · ${estTok} tok (${tps} tok/s) · idle ${Math.round(idleSec)}s`
+        : `${elapsed.toFixed(1)}s · ${estTok} tok · ${tps} tok/s`;
     }, 250);
   };
 
@@ -71,6 +93,7 @@ export function createStreamController(opts: {
     if (renderTimerId !== null) { window.clearTimeout(renderTimerId); renderTimerId = null; }
     currentThinkEl = null; currentThinkBody = null; pendingThinkText = '';
     currentAssistantEl = null; currentAssistantRaw = '';
+    firstTokenAt = 0; lastTokenAt = 0; streamChunks = 0; streamChars = 0;
     mdState = { committedLen: 0, committedHost: null, tailHost: null };
   };
 
@@ -80,6 +103,7 @@ export function createStreamController(opts: {
     stopTimer,
     resetStream,
     onReasoningToken: (delta: string) => {
+      recordToken(delta);
       refs.livePhase.textContent = 'THINKING';
       if (!currentThinkEl) {
         currentThinkEl = document.createElement('details');
@@ -92,6 +116,7 @@ export function createStreamController(opts: {
       scheduleFlush();
     },
     onStreamToken: (delta: string) => {
+      recordToken(delta);
       if (currentThinkEl) {
         flushThinkText();
         currentThinkEl.open = false; currentThinkEl = null; currentThinkBody = null;

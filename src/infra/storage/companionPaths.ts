@@ -1,13 +1,9 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import * as vscode from 'vscode';
+import { getRuntimeHost } from '../../core/host/runtimeHost';
 
 export function getWorkspaceRootPath(): string | null {
-  return vscode.workspace.workspaceFolders?.[0]?.uri.fsPath ?? null;
-}
-
-export function getWorkspaceRootUri(): vscode.Uri | null {
-  return vscode.workspace.workspaceFolders?.[0]?.uri ?? null;
+  return getRuntimeHost().getWorkspaceRoot() ?? null;
 }
 
 export function getConfigDirPath(root: string): string {
@@ -18,12 +14,24 @@ export function getScratchDirPath(root: string): string {
   return path.join(root, '.studio_companion', 'scratch_pad');
 }
 
-export function getConfigDirUri(root: vscode.Uri): vscode.Uri {
-  return vscode.Uri.joinPath(root, '.studio_companion', 'config');
+export function getExtensionsDirPath(root: string): string {
+  return path.join(root, '.studio_companion', 'extensions');
 }
 
-export function getScratchDirUri(root: vscode.Uri): vscode.Uri {
-  return vscode.Uri.joinPath(root, '.studio_companion', 'scratch_pad');
+export function getMcpsDirPath(root: string): string {
+  return path.join(root, '.studio_companion', 'extensions', 'mcps');
+}
+
+export function getMcpConfigPath(root: string): string {
+  return path.join(root, '.studio_companion', 'extensions', 'mcps', 'mcp.json');
+}
+
+export function getSkillsDirPath(root: string): string {
+  return path.join(root, '.studio_companion', 'extensions', 'skills');
+}
+
+export function getPromptsDirPath(root: string): string {
+  return path.join(root, '.studio_companion', 'extensions', 'prompts');
 }
 
 export function getPersonasDirPath(root: string): string {
@@ -58,8 +66,8 @@ export function getHarnessDirPath(root: string): string {
   return path.join(root, '.studio_companion', 'scratch_pad', 'harness');
 }
 
-export function getExportsDirUri(root: vscode.Uri): vscode.Uri {
-  return vscode.Uri.joinPath(root, '.studio_companion', 'scratch_pad', 'exports');
+export function getExportsDirPath(root: string): string {
+  return path.join(root, '.studio_companion', 'scratch_pad', 'exports');
 }
 
 export function ensureDirSync(dirPath: string): void {

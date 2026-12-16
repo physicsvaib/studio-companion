@@ -1,5 +1,6 @@
-import * as vscode from 'vscode';
-import { getActiveWorkspaceRootUri } from './workspaceRoot';
+import * as fs from 'fs';
+import * as path from 'path';
+import { getActiveWorkspaceRootPath } from './workspaceRoot';
 import { AgentMode, ChatMessage, MethodologyMode, getMessageTextContent } from '../llm/types';
 import { CompactionResult } from '../../engine/context/compactor';
 import { DiffSummary } from '../../tools/tools';
@@ -42,10 +43,9 @@ export interface ChatSession {
 
 const SESSIONS_REL = ['.studio_companion', 'scratch_pad', 'sessions'];
 
-function getSessionsDirUri(): vscode.Uri | null {
-  const root = getActiveWorkspaceRootUri();
-  if (!root) return null;
-  return vscode.Uri.joinPath(root, ...SESSIONS_REL);
+function getSessionsDirPath(): string | null {
+  const root = getActiveWorkspaceRootPath();
+  return root ? path.join(root, ...SESSIONS_REL) : null;
 }
 
 export function generateSessionTitle(uiMessages: UiMessageRecord[], history: ChatMessage[]): string {
@@ -63,12 +63,12 @@ export function createSessionId(timestamp = Date.now()): string {
 }
 
 export async function saveSession(session: ChatSession): Promise<void> {
-  const dir = getSessionsDirUri();
+  const dir = getSessionsDirPath();
   if (!dir) return;
 
   try {
-    await vscode.workspace.fs.createDirectory(dir);
-    const fileUri = vscode.Uri.joinPath(dir, `${session.id}.json`);
+    await fs.promises.mkdir(dir, { recursive: true });
+    const filePath = path.join(dir, `${session.id}.json`);
     const compactSession: ChatSession = {
       ...session,
       history: session.history.slice(-80).map((m) => Array.isArray(m.content)
@@ -83,20 +83,20 @@ export async function saveSession(session: ChatSession): Promise<void> {
       pendingChanges: (session.pendingChanges || []).map((c) => c.status === 'kept' ? { ...c, previousContent: '' } : { ...c, previousContent: c.previousContent.slice(0, 65536) }),
     };
     const payload = JSON.stringify(compactSession);
-    await vscode.workspace.fs.writeFile(fileUri, Buffer.from(payload, 'utf8'));
+    await fs.promises.writeFile(filePath, payload, 'utf8');
   } catch (err) {
     logWarn('Sessions', `Failed saving session ${session.id}`, err);
   }
 }
 
 export async function loadSession(sessionId: string): Promise<ChatSession | null> {
-  const dir = getSessionsDirUri();
+  const dir = getSessionsDirPath();
   if (!dir) return null;
 
   try {
-    const fileUri = vscode.Uri.joinPath(dir, `${sessionId}.json`);
-    const bytes = await vscode.workspace.fs.readFile(fileUri);
-    const parsed = JSON.parse(Buffer.from(bytes).toString('utf8')) as Partial<ChatSession>;
+    const filePath = path.join(dir, `${sessionId}.json`);
+    const raw = await fs.promises.readFile(filePath, 'utf8');
+    const parsed = JSON.parse(raw) as Partial<ChatSession>;
     if (!parsed || typeof parsed.id !== 'string') return null;
 
     return {
@@ -120,16 +120,17 @@ export async function loadSession(sessionId: string): Promise<ChatSession | null
 }
 
 async function listSessionIdsByMtime(limit = 25): Promise<string[]> {
-  const dir = getSessionsDirUri();
+  const dir = getSessionsDirPath();
   if (!dir) return [];
   try {
-    const entries = await vscode.workspace.fs.readDirectory(dir);
+    const entries = await fs.promises.readdir(dir, { withFileTypes: true });
     const stats: Array<{ id: string; mtime: number }> = [];
-    for (const [name, fileType] of entries) {
-      if (fileType !== vscode.FileType.File || !name.startsWith('session_') || !name.endsWith('.json')) continue;
+    for (const ent of entries) {
+      const name = ent.name;
+      if (!ent.isFile() || !name.startsWith('session_') || !name.endsWith('.json')) continue;
       try {
-        const st = await vscode.workspace.fs.stat(vscode.Uri.joinPath(dir, name));
-        stats.push({ id: name.slice(0, -'.json'.length), mtime: st.mtime });
+        const st = await fs.promises.stat(path.join(dir, name));
+        stats.push({ id: name.slice(0, -'.json'.length), mtime: st.mtimeMs });
       } catch { /* ignore */ }
     }
     stats.sort((a, b) => b.mtime - a.mtime);
@@ -165,9 +166,9 @@ export async function loadLatestSession(): Promise<ChatSession | null> {
 }
 
 export async function deleteSession(sessionId: string): Promise<boolean> {
-  const dir = getSessionsDirUri();
+  const dir = getSessionsDirPath();
   if (!dir) return false;
-  try { await vscode.workspace.fs.delete(vscode.Uri.joinPath(dir, `${sessionId}.json`), { useTrash: false }); return true; }
+  try { await fs.promises.unlink(path.join(dir, `${sessionId}.json`)); return true; }
   catch (err) { logWarn('Sessions', `Failed deleting session ${sessionId}`, err); return false; }
 }
 

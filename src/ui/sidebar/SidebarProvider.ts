@@ -2,14 +2,14 @@ import * as vscode from 'vscode';
 import { LMStudioClient } from '../../infra/llm/client';
 import { failLoudly } from '../../core/logging/logger';
 import { AgentMode, MethodologyMode } from '../../infra/llm/types';
-import { getActiveSelection } from '../../engine/context/context';
+import { getActiveSelection } from '../workspace/editorContext';
 import { compactConversation } from '../../engine/context/compactor';
 import { DiffContentProvider } from '../../tools/diffProvider';
 import { runInlineQuickEdit } from '../../engine/modes/inline/inlineEdit';
-import { buildRedactedDebugReport } from '../../infra/platform/debugReport';
+import { buildRedactedDebugReport, createJaegerDebugReportFiles } from '../../infra/platform/debugReport';
 import { NativeMicRecorder } from '../../infra/platform/stt';
 import { ActivePersona } from '../../personas/personas';
-import { sendOsNotification } from '../../infra/platform/osNotify';
+import { AttentionNotifier } from './attentionNotifier';
 import { readThemeConfig } from '../../core/config/themeConfig';
 import { AttachmentManager } from '../workspace/attachments';
 import { getWebviewHtml } from './webviewHtml';
@@ -21,12 +21,12 @@ import { routeWebviewMessage } from './messageRouter';
 import { emitPersonaList, emitPipelineList, emitWorkspaceFileList, registerWorkspaceWatchers } from '../workspace/workspaceEvents';
 import { ProviderContext, createRouterHost } from '../controllers/providerHosts';
 import { runUserMessagePipeline } from '../controllers/userMessagePipeline';
-
 export class SidebarProvider implements vscode.WebviewViewProvider, vscode.Disposable {
   public static readonly viewType = 'studioCompanion.chatView';
   private view?: vscode.WebviewView;
   public readonly client = new LMStudioClient();
   private readonly micRecorder = new NativeMicRecorder();
+  private readonly attention = new AttentionNotifier((m) => this.post(m));
   private readonly disposables: vscode.Disposable[] = [];
   private readonly modelsCtrl: ModelController;
   private readonly sessionCtrl: SessionController;
@@ -47,7 +47,6 @@ export class SidebarProvider implements vscode.WebviewViewProvider, vscode.Dispo
     getSelectedModel: () => this.modelsCtrl.getSelectedModel(),
     onAttachmentsChanged: () => this.emitContextUsage(),
   });
-
   constructor(private readonly extensionUri: vscode.Uri, private readonly diffProvider: DiffContentProvider) {
     this.modelsCtrl = new ModelController(this.client, (m) => this.post(m));
     this.sessionCtrl = new SessionController(this.diffProvider, (m) => this.post(m));
@@ -58,20 +57,19 @@ export class SidebarProvider implements vscode.WebviewViewProvider, vscode.Dispo
       onEmitContextUsage: () => this.emitContextUsage(), post: (m) => this.post(m),
     }));
   }
-
-  dispose(): void { this.abortController?.abort(); this.micRecorder.cancel(); this.disposables.forEach((d) => d.dispose()); }
-
+  dispose(): void { this.attention.dispose(); this.abortController?.abort(); this.micRecorder.cancel(); this.disposables.forEach((d) => d.dispose()); }
   resolveWebviewView(webviewView: vscode.WebviewView): void {
     this.view = webviewView;
     webviewView.webview.options = { enableScripts: true, localResourceRoots: [vscode.Uri.joinPath(this.extensionUri, 'dist')] };
     webviewView.webview.html = getWebviewHtml(webviewView.webview, this.extensionUri);
+    this.disposables.push(this.attention.attachView(webviewView));
     const routerHost = createRouterHost(this.getProviderContext(), () => this.handleReady());
     webviewView.webview.onDidReceiveMessage(async (msg) => {
+      this.attention.clear();
       try { await routeWebviewMessage(routerHost, msg as Record<string, unknown>); }
       catch (err) { failLoudly(`WebviewMessage:${String(msg?.type || 'unknown')}`, `Failed handling "${String(msg?.type || 'unknown')}"`, err, { postToWebview: (m) => this.post(m) }); }
     });
   }
-
   public getSelectedModelId = (): string => this.modelsCtrl.selectedModelId;
   public refreshModels = (): Promise<void> => this.modelsCtrl.refreshModels(() => this.emitContextUsage());
   public prefillPrompt = (text: string): void => this.post({ type: 'prefillPrompt', text });
@@ -81,12 +79,17 @@ export class SidebarProvider implements vscode.WebviewViewProvider, vscode.Dispo
     await vscode.env.clipboard.writeText(report);
     vscode.window.showInformationMessage('Studio Companion: Redacted debug report copied to clipboard.');
   }
+  public async createDebugReport(extensionVersion: string): Promise<void> {
+    const res = await createJaegerDebugReportFiles({ extensionVersion, selectedModelId: this.modelsCtrl.selectedModelId, loadedModelsCount: this.modelsCtrl.models.filter((m) => m.state === 'loaded').length, mode: this.currentMode, methodology: this.currentMethodology });
+    await vscode.env.clipboard.writeText(res.jaegerPath);
+    await vscode.window.showTextDocument(await vscode.workspace.openTextDocument(res.reportPath), { preview: false });
+    void vscode.window.showInformationMessage(`Studio Companion: Debug report created (${res.spanCount} spans).`, 'Start Phoenix (uvx)', 'Open Phoenix UI').then((pick) => { if (pick === 'Start Phoenix (uvx)') void vscode.commands.executeCommand('studioCompanion.launchPhoenix'); else if (pick === 'Open Phoenix UI') void vscode.env.openExternal(vscode.Uri.parse('http://localhost:6006')); });
+  }
   public attachActiveSelection(): void {
     const sel = getActiveSelection();
     if (!sel) { vscode.window.showInformationMessage('Select some code in an editor first.'); return; }
     this.post({ type: 'selectionAttached', selection: sel });
   }
-
   private getProviderContext(): ProviderContext {
     const self = this;
     return {
@@ -170,11 +173,7 @@ export class SidebarProvider implements vscode.WebviewViewProvider, vscode.Dispo
     } finally { this.post({ type: 'compacting', active: false }); }
   }
 
-  private async notifyUser(level: 'info' | 'warn', message: string, actionLabel?: string, onAction?: () => void): Promise<void> {
-    if (!vscode.window.state.focused) sendOsNotification('Studio Companion', message, level);
-    const picked = actionLabel ? await (level === 'warn' ? vscode.window.showWarningMessage : vscode.window.showInformationMessage)(message, actionLabel) : await (level === 'warn' ? vscode.window.showWarningMessage : vscode.window.showInformationMessage)(message);
-    if (picked && picked === actionLabel && onAction) onAction();
-  }
+  private notifyUser = (l: 'info' | 'warn', msg: string, lbl?: string, fn?: () => void) => this.attention.notify(l, msg, lbl, fn);
 
   private post = (message: unknown): void => { void this.view?.webview.postMessage(message); };
 }

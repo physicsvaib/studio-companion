@@ -1,6 +1,6 @@
 import type { SlashItem } from './autocomplete';
 
-export type AgentMode = 'manual' | 'auto' | 'readonly' | 'express' | 'harness';
+export type AgentMode = 'manual' | 'auto' | 'readonly' | 'express' | 'harness' | 'probe';
 
 export interface VsCodeApi {
   postMessage(msg: unknown): void;
@@ -56,7 +56,7 @@ export const SLASH_COMMANDS: SlashItem[] = [
   { cmd: '/push', description: 'Commit self-made changes & push branch' },
 ];
 
-export const DEFAULT_PLACEHOLDER = 'Ask anything, @file to attach, #persona to summon, or /compact...';
+export const DEFAULT_PLACEHOLDER = 'Ask anything… (@ files, # persona, / commands)';
 export const STEERING_PLACEHOLDER = 'Type steering guidance & press Enter to redirect mid-run...';
 
 export function formatK(n: number): string {

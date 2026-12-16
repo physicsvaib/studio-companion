@@ -1,11 +1,11 @@
-import * as vscode from 'vscode';
+import { getRuntimeHost } from '../../core/host/runtimeHost';
 import { LMStudioClient } from '../../infra/llm/client';
 import { AgentMode, ChatMessage, MethodologyMode, TokenUsage, ToolCall } from '../../infra/llm/types';
 import { compactConversation } from '../context/compactor';
 import { readContextConfig, resolveDevelopmentGranularity, resolveMaxAgentSteps, resolveMaxToolRetries } from '../../core/config/contextConfig';
 import { DEFAULT_TOOL_OUTPUT_MAX_CHARS, MAX_AGENT_STEPS_CAP, ReasoningControlMode, ReasoningEffort, resolveClampedInt } from '../../core/config/contextConfigTypes';
 import { DiffContentProvider } from '../../tools/diffProvider';
-import { EscalationAttempt, EscalationInfo, ExploreState, checkRedundantExploreCall, recordExploreCall, runLoopWrapSummary, runSteerAwareStream, safeParseArgs } from './loopHelpers';
+import { EscalationAttempt, EscalationInfo, ExploreState, checkRedundantExploreCall, parseToolArgsWithError, recordExploreCall, runLoopWrapSummary, runSteerAwareStream } from './loopHelpers';
 import { ExploreGuard, formatLoopStatus, resolveStepReasoningEffort } from './exploreGuard';
 import { ActivePersona } from '../../personas/personas';
 import { buildSystemPrompt } from '../context/systemPrompt';
@@ -34,13 +34,13 @@ export async function runAgentLoop(
   methodology: MethodologyMode = 'standard', persona?: ActivePersona | null, options?: AgentLoopOptions
 ): Promise<ChatMessage[]> {
   const disableTools = Boolean(options?.disableTools);
-  const vsCfg = vscode.workspace.getConfiguration('studioCompanion');
+  const host = getRuntimeHost();
   const ctxCfg = await readContextConfig();
-  let stepBudget = disableTools ? 1 : (options?.maxStepsOverride ?? resolveMaxAgentSteps(ctxCfg, vsCfg.get<number>('maxAgentSteps')));
+  let stepBudget = disableTools ? 1 : (options?.maxStepsOverride ?? resolveMaxAgentSteps(ctxCfg, host.getSetting<number>('maxAgentSteps')));
   const hardCeiling = Math.min(MAX_AGENT_STEPS_CAP, Math.max(stepBudget * 2, 60));
-  const maxToolRetries = resolveMaxToolRetries(ctxCfg, vsCfg.get<number>('maxToolRetries'));
-  const granularity = resolveDevelopmentGranularity(ctxCfg, vsCfg.get<number>('developmentGranularity'));
-  const toolOutputMaxChars = resolveClampedInt(ctxCfg.tool_output_max_chars, vsCfg.get<number>('toolOutputMaxChars'), DEFAULT_TOOL_OUTPUT_MAX_CHARS, 500, 20000);
+  const maxToolRetries = resolveMaxToolRetries(ctxCfg, host.getSetting<number>('maxToolRetries'));
+  const granularity = resolveDevelopmentGranularity(ctxCfg, host.getSetting<number>('developmentGranularity'));
+  const toolOutputMaxChars = resolveClampedInt(ctxCfg.tool_output_max_chars, host.getSetting<number>('toolOutputMaxChars'), DEFAULT_TOOL_OUTPUT_MAX_CHARS, 500, 20000);
   const effectiveMaxCtx = options?.maxTokens || ctxCfg.manual_context_limit || ctxCfg.default_context_limit || 8192;
   const gitAvailable = disableTools ? false : await isGitRepo();
   const allowedTools = disableTools ? [] : getToolsForMode(mode === 'readonly', gitAvailable, persona?.policy?.tools);
@@ -51,8 +51,7 @@ export async function runAgentLoop(
     : ['list_files', 'read_file', 'create_file', 'edit_file', 'replace_lines', 'search_text', 'run_terminal', 'run_tests', 'get_diagnostics'];
   const loadedToolNames = new Set<string>(baseTools.filter((n) => allowedToolMap.has(n)));
   const exploreGuard = new ExploreGuard();
-  const getActiveTools = () =>
-    disableTools ? [] : [LOAD_TOOLS_DEF, ...Array.from(loadedToolNames).filter((n) => exploreGuard.shouldIncludeTool(n)).map((n) => allowedToolMap.get(n)).filter((t): t is NonNullable<typeof t> => Boolean(t))];
+  const getActiveTools = () => disableTools ? [] : [LOAD_TOOLS_DEF, ...Array.from(loadedToolNames).filter((n) => exploreGuard.shouldIncludeTool(n)).map((n) => allowedToolMap.get(n)).filter((t): t is NonNullable<typeof t> => Boolean(t))];
   const messages: ChatMessage[] = [buildSystemPrompt(mode, methodology, persona, gitAvailable, disableTools, granularity), ...history];
   const turnSnapshots: FileSnapshot[] = [];
   const sameCallFailures = new Map<string, number>();
@@ -71,10 +70,9 @@ export async function runAgentLoop(
     const stepEffort = resolveStepReasoningEffort(options?.reasoningEffort, step, hadToolErrorPrevStep);
     const streamRes = await runSteerAwareStream({
       client, modelId, messages, history, activeTools: getActiveTools(), signal, toolOutputMaxChars,
-      temperatureOverride: options?.temperatureOverride, maxTokensOverride: options?.maxTokensOverride,
+      temperatureOverride: options?.temperatureOverride, maxTokensOverride: options?.maxTokensOverride, effectiveMaxCtx, autoCompactThreshold: options?.autoCompactThreshold, onStatus: callbacks.onStatus,
       reasoningEffort: stepEffort, reasoningControl: options?.reasoningControl,
-      onToken: callbacks.onToken, onReasoning: callbacks.onReasoning,
-      onAssistantTurnEnd: callbacks.onAssistantTurnEnd, registerSteerInterrupt: callbacks.registerSteerInterrupt,
+      onToken: callbacks.onToken, onReasoning: callbacks.onReasoning, onAssistantTurnEnd: callbacks.onAssistantTurnEnd, registerSteerInterrupt: callbacks.registerSteerInterrupt,
     });
     if (streamRes.interrupted) continue;
     const { content, toolCalls, usage } = streamRes;
@@ -99,12 +97,14 @@ export async function runAgentLoop(
     try {
       for (const tc of toolCalls) {
         if (signal.aborted) break;
-        const parsedArgs = safeParseArgs(tc.function.arguments);
+        const { args: parsedArgs, parseError } = parseToolArgsWithError(tc.function.arguments);
         calledToolsThisStep.push(tc.function.name);
-        if (tc.function.name === 'load_tools') {
-          const msg = handleLoadToolsCall(tc, parsedArgs, allowedToolMap, allToolNames, loadedToolNames, callbacks);
-          messages.push(msg); history.push(msg); continue;
+        if (parseError) {
+          hadErrorThisStep = true; callbacks.onToolStart(tc, false); callbacks.onToolFinish(tc.id, parseError);
+          const msg: ChatMessage = { role: 'tool', tool_call_id: tc.id, name: tc.function.name, content: parseError };
+          messages.push(msg); history.push(msg); finishedCallIds.add(tc.id); continue;
         }
+        if (tc.function.name === 'load_tools') { const msg = handleLoadToolsCall(tc, parsedArgs, allowedToolMap, allToolNames, loadedToolNames, callbacks); messages.push(msg); history.push(msg); continue; }
         if (allowedToolMap.has(tc.function.name)) loadedToolNames.add(tc.function.name);
         if (mode === 'readonly' && isMutatingTool(tc.function.name)) {
           const blocked = 'Blocked: Studio Companion is in Ask (Read-Only) mode.';
@@ -120,8 +120,7 @@ export async function runAgentLoop(
         }
         const exec = await executeApprovedToolCall({ tc, parsedArgs, mode, persona, diffProvider, callbacks, turnSnapshots });
         if (exec.approved && isMutatingTool(tc.function.name)) {
-          hadMutationThisStep = true;
-          lastPhase = tc.function.name === 'run_terminal' ? 'Running command' : 'Editing files';
+          hadMutationThisStep = true; lastPhase = tc.function.name === 'run_terminal' ? 'Running command' : 'Editing files';
           explore.fullWorkspaceListed = false; explore.listFilesCalls = 0; explore.seenListFiles.clear(); explore.seenReads.clear();
           if (allowedToolMap.has('list_files')) loadedToolNames.add('list_files');
         } else if (exec.approved) { lastPhase = 'Reading codebase'; }

@@ -1,6 +1,6 @@
-import * as vscode from 'vscode';
 import * as fs from 'fs';
 import * as path from 'path';
+import { getRuntimeHost } from '../core/host/runtimeHost';
 import { logWarn } from '../core/logging/logger';
 import { ActivePersona, PersonaInfo, STARTER_PERSONAS, parsePersonaMetadata } from './personaParser';
 
@@ -8,46 +8,57 @@ export { ActivePersona, PersonaInfo };
 
 const PERSONAS_REL = ['.studio_companion', 'config', 'personas'];
 
-export function getPersonasDirUri(): vscode.Uri | null {
-  const root = vscode.workspace.workspaceFolders?.[0]?.uri;
-  return root ? vscode.Uri.joinPath(root, ...PERSONAS_REL) : null;
+export function getPersonasDirPath(): string | null {
+  const root = getRuntimeHost().getWorkspaceRoot();
+  return root ? path.join(root, ...PERSONAS_REL) : null;
 }
 
-export function isPersonaFileUri(uri: vscode.Uri): boolean {
-  const dir = getPersonasDirUri();
+export function isPersonaFilePath(filePath: string): boolean {
+  const dir = getPersonasDirPath();
   if (!dir) return false;
-  const rel = path.relative(dir.fsPath, uri.fsPath);
+  const rel = path.relative(dir, filePath);
   return Boolean(rel) && !rel.startsWith('..') && !path.isAbsolute(rel) && rel.toLowerCase().endsWith('.md');
 }
 
-export async function ensurePersonasDir(): Promise<vscode.Uri | null> {
-  const dirUri = getPersonasDirUri();
-  if (!dirUri) return null;
+export async function ensurePersonasDir(): Promise<string | null> {
+  const dirPath = getPersonasDirPath();
+  if (!dirPath) return null;
   try {
-    let exists = false;
-    try { await vscode.workspace.fs.stat(dirUri); exists = true; } catch { exists = false; }
-    if (!exists) {
-      await vscode.workspace.fs.createDirectory(dirUri);
-    }
+    await fs.promises.mkdir(dirPath, { recursive: true });
     for (const [filename, content] of Object.entries(STARTER_PERSONAS)) {
-      const fileUri = vscode.Uri.joinPath(dirUri, filename);
-      try {
-        await vscode.workspace.fs.stat(fileUri);
-      } catch {
-        await vscode.workspace.fs.writeFile(fileUri, Buffer.from(content, 'utf8'));
+      const filePath = path.join(dirPath, filename);
+      if (!fs.existsSync(filePath)) {
+        await fs.promises.writeFile(filePath, content, 'utf8');
+      } else {
+        const existing = await fs.promises.readFile(filePath, 'utf8');
+        if (existing.includes('only use one as a last resort') || !existing.includes('NEVER write comments')) {
+          await fs.promises.writeFile(filePath, content, 'utf8');
+        }
       }
     }
-    return dirUri;
+    return dirPath;
   } catch (err) {
     logWarn('Personas', 'Failed ensuring .studio_companion/config/personas directory', err);
     return null;
   }
 }
 
+
+export async function refreshStarterPersonas(): Promise<number> {
+  const dirPath = getPersonasDirPath();
+  if (!dirPath) return 0;
+  await fs.promises.mkdir(dirPath, { recursive: true });
+  let count = 0;
+  for (const [filename, content] of Object.entries(STARTER_PERSONAS)) {
+    await fs.promises.writeFile(path.join(dirPath, filename), content, 'utf8');
+    count++;
+  }
+  return count;
+}
+
 export async function listPersonas(): Promise<PersonaInfo[]> {
-  const dirUri = await ensurePersonasDir();
-  if (!dirUri) return [];
-  const dirPath = dirUri.fsPath;
+  const dirPath = await ensurePersonasDir();
+  if (!dirPath) return [];
   try {
     const entries = await fs.promises.readdir(dirPath, { withFileTypes: true });
     const personas: PersonaInfo[] = [];

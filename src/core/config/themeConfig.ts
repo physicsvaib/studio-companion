@@ -1,16 +1,9 @@
-import * as vscode from 'vscode';
 import * as fs from 'fs';
+import * as path from 'path';
+import { getRuntimeHost } from '../host/runtimeHost';
 import { logWarn } from '../logging/logger';
 
-export const AVAILABLE_THEMES = [
-  'default',
-  'cyberpunk',
-  'aurora',
-  'sunset',
-  'oceanic',
-  'synthwave',
-] as const;
-
+export const AVAILABLE_THEMES = ['default', 'cyberpunk', 'aurora', 'sunset', 'oceanic', 'synthwave'] as const;
 export type ThemeName = (typeof AVAILABLE_THEMES)[number];
 
 export interface ThemeConfig {
@@ -20,8 +13,7 @@ export interface ThemeConfig {
   overrides?: Record<string, string>;
 }
 
-export const DEFAULT_FONT_FAMILY =
-  "'JetBrains Mono', 'Fira Code', var(--vscode-editor-font-family), monospace";
+export const DEFAULT_FONT_FAMILY = "'JetBrains Mono', 'Fira Code', var(--vscode-editor-font-family), monospace";
 
 export const DEFAULT_THEME_CONFIG: ThemeConfig = {
   theme: 'default',
@@ -30,10 +22,9 @@ export const DEFAULT_THEME_CONFIG: ThemeConfig = {
   overrides: {},
 };
 
-export function getThemeConfigUri(): vscode.Uri | null {
-  const root = vscode.workspace.workspaceFolders?.[0]?.uri;
-  if (!root) return null;
-  return vscode.Uri.joinPath(root, '.studio_companion', 'config', 'theme_config.json');
+export function getThemeConfigPath(): string | null {
+  const root = getRuntimeHost().getWorkspaceRoot();
+  return root ? path.join(root, '.studio_companion', 'config', 'theme_config.json') : null;
 }
 
 export function normalizeThemeName(raw: unknown): ThemeName {
@@ -41,42 +32,34 @@ export function normalizeThemeName(raw: unknown): ThemeName {
   return (AVAILABLE_THEMES as readonly string[]).includes(val) ? (val as ThemeName) : 'default';
 }
 
-export async function ensureThemeConfig(): Promise<vscode.Uri | null> {
-  const root = vscode.workspace.workspaceFolders?.[0]?.uri;
-  if (!root) return null;
-  const dirUri = vscode.Uri.joinPath(root, '.studio_companion', 'config');
-  const fileUri = vscode.Uri.joinPath(dirUri, 'theme_config.json');
+export async function ensureThemeConfig(): Promise<string | null> {
+  const filePath = getThemeConfigPath();
+  if (!filePath) return null;
   try {
-    await vscode.workspace.fs.createDirectory(dirUri);
-    try {
-      await vscode.workspace.fs.stat(fileUri);
-    } catch {
-      const payload = JSON.stringify({ available_themes: [...AVAILABLE_THEMES], overrides: {} }, null, 2) + '\n';
-      await vscode.workspace.fs.writeFile(fileUri, Buffer.from(payload, 'utf8'));
+    fs.mkdirSync(path.dirname(filePath), { recursive: true });
+    if (!fs.existsSync(filePath)) {
+      fs.writeFileSync(filePath, JSON.stringify({ available_themes: [...AVAILABLE_THEMES], overrides: {} }, null, 2) + '\n', 'utf8');
     }
-    return fileUri;
+    return filePath;
   } catch (err) {
     logWarn('ThemeConfig', 'Failed ensuring theme_config.json', err);
     return null;
   }
 }
 
-function readVsCodeThemeDefaults(): { theme: ThemeName; fontFamily: string } {
-  const cfg = vscode.workspace.getConfiguration('studioCompanion');
-  const font = cfg.get<string>('fontFamily')?.trim();
-  return {
-    theme: normalizeThemeName(cfg.get<string>('theme')),
-    fontFamily: font || DEFAULT_FONT_FAMILY,
-  };
+function readHostThemeDefaults(): { theme: ThemeName; fontFamily: string } {
+  const host = getRuntimeHost();
+  const font = host.getSetting<string>('fontFamily')?.trim();
+  return { theme: normalizeThemeName(host.getSetting<string>('theme')), fontFamily: font || DEFAULT_FONT_FAMILY };
 }
 
 export async function readThemeConfig(): Promise<ThemeConfig> {
-  const vsDef = readVsCodeThemeDefaults();
-  const uri = getThemeConfigUri();
-  if (!uri) return { ...DEFAULT_THEME_CONFIG, ...vsDef };
+  const vsDef = readHostThemeDefaults();
+  const filePath = getThemeConfigPath();
+  if (!filePath) return { ...DEFAULT_THEME_CONFIG, ...vsDef };
   try {
     await ensureThemeConfig();
-    const raw = await fs.promises.readFile(uri.fsPath, 'utf8');
+    const raw = await fs.promises.readFile(filePath, 'utf8');
     const parsed = JSON.parse(raw) as Partial<ThemeConfig>;
     const overrides: Record<string, string> = {};
     if (parsed.overrides && typeof parsed.overrides === 'object') {
@@ -98,14 +81,8 @@ export async function readThemeConfig(): Promise<ThemeConfig> {
 
 export async function writeThemeSelection(theme: ThemeName): Promise<ThemeConfig> {
   const current = await readThemeConfig();
-  const next: ThemeConfig = {
-    ...current,
-    theme: normalizeThemeName(theme),
-    available_themes: [...AVAILABLE_THEMES],
-  };
-  const uri = await ensureThemeConfig();
-  if (uri) {
-    await vscode.workspace.fs.writeFile(uri, Buffer.from(JSON.stringify(next, null, 2) + '\n', 'utf8'));
-  }
+  const next: ThemeConfig = { ...current, theme: normalizeThemeName(theme), available_themes: [...AVAILABLE_THEMES] };
+  const filePath = await ensureThemeConfig();
+  if (filePath) fs.writeFileSync(filePath, JSON.stringify(next, null, 2) + '\n', 'utf8');
   return next;
 }

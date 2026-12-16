@@ -15,6 +15,7 @@ export function renderSettingsPopoverHtml(): string {
           </div>
         </label>
         <div class="sp-grid">
+          <label><span class="sp-lbl">Max File Lines ${h('Maximum line count for created/edited code files (20-2000, default 100). Split larger files into smaller cohesive modules.')}</span><input id="settingMaxFileLines" type="number" min="20" max="2000" step="10" /></label>
           <label><span class="sp-lbl">Max Loop Steps ${h('Max model tool-call turns per request. Higher = deeper autonomous work; lower = stops earlier to avoid runaway loops.')}</span><input id="settingMaxAgentSteps" type="number" min="1" max="100" /></label>
           <label><span class="sp-lbl">Max Tool Retries ${h('Consecutive identical tool failures before pausing for human help. Higher = more retries; lower = faster escalation.')}</span><input id="settingMaxToolRetries" type="number" min="1" max="10" /></label>
           <label><span class="sp-lbl">Temperature ${h('Sampling randomness (0 = deterministic code, 0.2 = focused, >0.7 = creative but higher hallucination risk).')}</span><input id="settingTemperature" type="number" min="0" max="2" step="0.1" /></label>

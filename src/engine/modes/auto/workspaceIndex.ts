@@ -1,4 +1,4 @@
-import * as vscode from 'vscode';
+import { findWorkspaceFiles } from '../../../infra/storage/workspaceFiles';
 import * as fs from 'fs';
 import * as path from 'path';
 import { detectRunnerInDir } from '../../../tools/testTools';
@@ -16,8 +16,8 @@ export interface WorkspaceIndex {
 export async function buildWorkspaceIndex(root: string, goal: string): Promise<WorkspaceIndex> {
   let workspaceFiles: string[] = [];
   try {
-    const uris = await vscode.workspace.findFiles('**/*', '**/{node_modules,.git,dist,__pycache__,.venv,venv,.studio_companion}/**', 300);
-    workspaceFiles = uris.map((u) => vscode.workspace.asRelativePath(u, false)).filter((p) => !isSensitiveFilePath(p)).sort();
+    const found = await findWorkspaceFiles('**/*', 300);
+    workspaceFiles = found.filter((p) => !isSensitiveFilePath(p)).sort();
   } catch {
     workspaceFiles = [];
   }

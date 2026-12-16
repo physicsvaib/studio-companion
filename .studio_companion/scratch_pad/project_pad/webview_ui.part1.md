@@ -1,0 +1,52 @@
+# Directory: webview-ui (part1)
+
+Intent: Holds 18 module(s) under `webview-ui`. Read individual files only when editing them.
+
+- **autocomplete.ts** (159L) — Defines interfaces and exports a controller for managing autocomplete suggestions in the webview UI.
+  - Exports: `PersonaItem`, `SlashItem`, `AutocompleteController`, `createAutocompleteController`
+  - Calls: `./autocompleteMatch`
+- **autocompleteMatch.ts** (21L) — Implements logic to score and sort workspace files based on user query matches against smart mentions.
+  - Exports: `SMART_MENTIONS`, `matchWorkspaceFiles`
+- **changedFilesTray.ts** (94L) — Renders a tray component that displays summary statistics of added and removed files from the workspace.
+  - Exports: `renderChangedFilesTray`
+  - Calls: `./types`
+- **chipsUi.ts** (86L) — Manages state and rendering logic for file and image chips within the context UI row.
+  - Exports: `ChipsState`, `renderChips`
+  - Calls: `./types`
+- **domEvents.ts** (86L) — Binds various webview DOM events to handlers for autocomplete, prompt history, and model selection.
+  - Exports: `bindWebviewDomEvents`
+  - Calls: `./autocomplete`, `./promptHistory`, `./types`, `./webviewHandlers`, `type`
+- **doubtCard.ts** (100L) — Renders a doubt card UI component by creating DOM elements and escaping HTML for the title, badge, and question content.
+  - Exports: `renderDoubtCard`
+  - Calls: `./markdown`, `./expressCards`, `type`
+- **dragDrop.ts** (140L) — Sets up drag-and-drop functionality by managing overlay visibility and extracting URI lists from data transfer events.
+  - Exports: `setupDragAndDrop`
+- **emptyState.ts** (168L) — Defines language presets with suggestions and provides functions to render an empty state for the chat interface.
+  - Exports: `LanguagePreset`, `getSavedLanguage`, `setSavedLanguage`, `renderEmptyState`
+- **expressCards.ts** (122L) — Exports a card context interface and renders an express push card component displaying commit count and header details.
+  - Exports: `CardContext`, `renderExpressPushCard`, `renderExpressEscalationCard`
+  - Calls: `./markdown`, `./types`
+- **expressPlanCard.ts** (92L) — Renders an express plan card UI by creating DOM elements, handling methodology badges, and removing the empty state.
+  - Exports: `renderExpressPlanCard`
+  - Calls: `./markdown`, `./expressCards`, `type`
+- **main.ts** (177L) — Initializes the webview UI by importing and setting up all core components, event handlers, and state managers.
+  - Calls: `./scrollManager`, `./emptyState`, `./toolCards`, `./dragDrop`, `./autocomplete`, `./chipsUi`
+- **markdown.ts** (171L) — Provides utilities for parsing, formatting, and rendering Markdown content with hooks for code blocks and terminal commands.
+  - Exports: `MarkdownHooks`, `formatInline`, `parseMarkdownBlock`, `renderMarkdown`, `IncrementalMarkdownState`, `renderMarkdownIncremental`
+  - Calls: `./markdownCodeBlock`
+- **markdownCodeBlock.ts** (63L) — Escapes HTML characters and creates styled DOM elements for displaying code blocks within the markdown renderer.
+  - Exports: `escapeHtml`, `createCodeBlockElement`
+  - Calls: `./markdown`, `type`
+- **promptHistory.ts** (77L) — Manages a circular buffer of user input history to support up/down arrow navigation in the chat interface.
+  - Exports: `PromptHistoryController`, `createPromptHistory`
+- **scrollManager.ts** (57L) — Handles automatic scrolling to the bottom of the chat container and manages pinned scroll state logic.
+  - Exports: `ScrollManager`, `createScrollManager`
+- **sessionRestore.ts** (125L) — Attaches hover actions to chat messages and exports functions for rendering markdown, tool cards, and summary cards.
+  - Exports: `AppendHooks`, `attachMsgHoverActions`, `appendChatMessage`, `restoreSessionMessages`
+  - Calls: `./markdown`, `./toolCards`, `./summaryCards`, `./types`
+- **settingsPanel.ts** (155L) — Manages UI settings by populating model selection dropdowns and updating granularity labels based on user configuration.
+  - Exports: `syncSettingsPanelModels`, `applyUiSettings`, `initSettingsPanel`
+  - Calls: `./types`, `type`
+- **streamState.ts** (157L) — Creates a stream controller that manages live status indicators, scroll behavior, and integrates markdown rendering hooks.
+  - Exports: `createStreamController`
+  - Calls: `./markdown`, `./sessionRestore`, `./types`, `./webviewHandlers`, `type`

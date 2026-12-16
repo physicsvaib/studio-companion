@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import { normalizeThemeName, writeThemeSelection } from '../../core/config/themeConfig';
 import { SCHEMA_ALLOWED_KEYS, SCHEMA_PERF_KEYS } from '../../core/config/settingsSchema';
+import { resolveBaseUrlForProviderChange, resolveProviderForUrlChange } from '../../core/config/providerSync';
 
 export type PerformanceProfile = 'low' | 'medium' | 'high' | 'custom';
 
@@ -18,6 +19,7 @@ export interface UiSettingsPayload {
   autocompleteMaxTokens: number;
   autocompleteContextLines: number;
   developmentGranularity: number;
+  maxFileLines: number;
   performanceProfile: PerformanceProfile;
   defaultContextLimit: number;
   lmstudioLoadEvalBatchSize: number;
@@ -79,6 +81,7 @@ export function readUiSettingsPayload(): UiSettingsPayload {
     autocompleteMaxTokens: cfg.get<number>('autocompleteMaxTokens') ?? 64,
     autocompleteContextLines: cfg.get<number>('autocompleteContextLines') ?? 40,
     developmentGranularity: cfg.get<number>('developmentGranularity') ?? 1,
+    maxFileLines: cfg.get<number>('maxFileLines') ?? 100,
     performanceProfile,
     defaultContextLimit: cfg.get<number>('defaultContextLimit') ?? 8192,
     lmstudioLoadEvalBatchSize: cfg.get<number>('lmstudioLoadEvalBatchSize') ?? 512,
@@ -122,8 +125,15 @@ export async function applyUiSettingUpdate(
     const themeCfg = await writeThemeSelection(normalizeThemeName(String(value || '')));
     post({ type: 'themeChanged', theme: themeCfg.theme, fontFamily: themeCfg.fontFamily, overrides: themeCfg.overrides });
   }
-  if (key === 'provider' || key === 'baseUrl') await refreshModels();
+  if (key === 'provider') {
+    const nextUrl = resolveBaseUrlForProviderChange(String(value || ''), cfg.get<string>('baseUrl') || '');
+    if (nextUrl) await cfg.update('baseUrl', nextUrl, vscode.ConfigurationTarget.Global);
+  } else if (key === 'baseUrl') {
+    const nextProvider = resolveProviderForUrlChange(String(value || ''), cfg.get<string>('provider') || 'auto');
+    if (nextProvider) await cfg.update('provider', nextProvider, vscode.ConfigurationTarget.Global);
+  }
   post({ type: 'uiSettings', settings: readUiSettingsPayload() });
+  if (key === 'provider' || key === 'baseUrl') await refreshModels();
 }
 
 export async function pickModelForSetting(

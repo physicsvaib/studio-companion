@@ -51,8 +51,8 @@
       suggestions: [
         { label: "Explain open file", prompt: "Explain what the active file does and highlight any potential issues." },
         { label: "Find bugs", prompt: "Review the active file for bugs, edge cases, and async/null handling gaps." },
-        { label: "Write Vitest/Jest tests", prompt: "Write unit tests for the active TypeScript/JavaScript file." },
-        { label: "Refactor & type-safe", prompt: "Refactor the active file for cleaner modularity and strict TypeScript types." }
+        { label: "Write unit tests", prompt: "Write unit tests for the active TypeScript/JavaScript file." },
+        { label: "Refactor & types", prompt: "Refactor the active file for cleaner modularity and strict TypeScript types." }
       ]
     },
     {
@@ -137,18 +137,18 @@
     wrap.className = "empty-state";
     const badge = document.createElement("div");
     badge.className = "empty-badge";
-    badge.textContent = "AI \xB7 LOCAL";
+    badge.textContent = "LOCAL AI";
     const title = document.createElement("div");
     title.className = "empty-title";
     title.textContent = "Studio Companion";
     const sub = document.createElement("div");
     sub.className = "empty-sub";
-    sub.innerHTML = "Use <code>@file</code>, <code>#persona</code>, <code>/push</code>, paste or drop images, or switch to <strong>Express</strong>.";
+    sub.innerHTML = "Use <code>@file</code>, <code>#persona</code>, <code>/push</code>, or drop images.";
     const langBar = document.createElement("div");
     langBar.className = "lang-picker-row";
     const langLabel = document.createElement("span");
     langLabel.className = "lang-picker-label";
-    langLabel.textContent = "What language are you working in?";
+    langLabel.textContent = "Stack";
     const langSelect = document.createElement("select");
     langSelect.className = "lang-picker-select";
     for (const p of LANGUAGE_PRESETS) {
@@ -594,7 +594,7 @@
     { cmd: "/export", description: "Export chat transcript to Markdown" },
     { cmd: "/push", description: "Commit self-made changes & push branch" }
   ];
-  var DEFAULT_PLACEHOLDER = "Ask anything, @file to attach, #persona to summon, or /compact...";
+  var DEFAULT_PLACEHOLDER = "Ask anything\u2026 (@ files, # persona, / commands)";
   var STEERING_PLACEHOLDER = "Type steering guidance & press Enter to redirect mid-run...";
   function formatK(n) {
     return n >= 1e3 ? `${(n / 1e3).toFixed(1)}k` : String(n);
@@ -1544,7 +1544,6 @@
   }
   function syncSettingsPanelModels(models2) {
     const fastVal = String(lastSettings.smallModel || "");
-    populateModelSelect(el("fastModelSelect"), models2, "(Auto / Same as Main)", fastVal);
     populateModelSelect(el("settingDefaultModel"), models2, "(Auto / First Loaded)", String(lastSettings.defaultModel || ""));
     populateModelSelect(el("settingSmallModel"), models2, "(None / Same as Main)", fastVal);
   }
@@ -1559,7 +1558,6 @@
       const chk = el(id);
       if (chk) chk.checked = Boolean(val);
     };
-    setVal("fastModelSelect", settings.smallModel);
     setVal("settingProvider", settings.provider);
     setVal("settingBaseUrl", settings.baseUrl);
     setVal("settingDefaultModel", settings.defaultModel);
@@ -1581,6 +1579,7 @@
     setVal("settingAutocompleteDebounceMs", settings.autocompleteDebounceMs ?? 350);
     setVal("settingAutocompleteMaxTokens", settings.autocompleteMaxTokens ?? 64);
     setVal("settingAutocompleteContextLines", settings.autocompleteContextLines ?? 40);
+    setVal("settingMaxFileLines", settings.maxFileLines ?? 100);
     setVal("settingMaxAgentSteps", settings.maxAgentSteps);
     setVal("settingMaxToolRetries", settings.maxToolRetries);
     setVal("settingTemperature", settings.temperature);
@@ -1616,7 +1615,6 @@
       const chk = el(id);
       if (chk) chk.onchange = () => vscode2.postMessage({ type: "updateSetting", key, value: chk.checked });
     };
-    bindSelect("fastModelSelect", "smallModel");
     bindSelect("settingProvider", "provider");
     bindSelect("settingDefaultModel", "defaultModel");
     bindSelect("settingSmallModel", "smallModel");
@@ -1633,6 +1631,7 @@
     bindNum("settingAutocompleteDebounceMs", "autocompleteDebounceMs", 50, 2e3, true);
     bindNum("settingAutocompleteMaxTokens", "autocompleteMaxTokens", 16, 256, true);
     bindNum("settingAutocompleteContextLines", "autocompleteContextLines", 10, 150, true);
+    bindNum("settingMaxFileLines", "maxFileLines", 20, 2e3, true);
     bindNum("settingMaxAgentSteps", "maxAgentSteps", 1, 200, true);
     bindNum("settingMaxToolRetries", "maxToolRetries", 1, 10, true);
     bindNum("settingTemperature", "temperature", 0, 2, false);
@@ -1812,6 +1811,26 @@
         cb.onGenerationEnd();
         collapseOlderToolCards(refs2.chatLog);
         break;
+      case "attentionAlert": {
+        const b = document.getElementById("attentionBanner");
+        const t = document.getElementById("attentionText");
+        const j = document.getElementById("attentionJumpBtn");
+        const d = document.getElementById("attentionDismissBtn");
+        if (b && t) {
+          t.textContent = String(msg.message || "Action needed");
+          b.classList.toggle("warn", msg.level === "warn" || Boolean(msg.needsAction));
+          b.classList.remove("hidden");
+          if (j) j.onclick = () => {
+            cb.onForceScroll();
+            b.classList.add("hidden");
+          };
+          if (d) d.onclick = () => b.classList.add("hidden");
+        }
+        break;
+      }
+      case "clearAttention":
+        document.getElementById("attentionBanner")?.classList.add("hidden");
+        break;
       case "info":
         appendChatMessage(refs2.chatLog, "info", msg.message, cb.appendHooks);
         cb.cardCtx.scrollToBottomIfPinned();
@@ -1831,6 +1850,17 @@
     let generating = false;
     let timerInterval = null;
     let generationStartedAt = 0;
+    let firstTokenAt = 0;
+    let lastTokenAt = 0;
+    let streamChunks = 0;
+    let streamChars = 0;
+    const recordToken = (delta) => {
+      const now = Date.now();
+      if (!firstTokenAt) firstTokenAt = now;
+      lastTokenAt = now;
+      streamChunks++;
+      streamChars += delta.length;
+    };
     let currentThinkEl = null;
     let currentThinkBody = null;
     let pendingThinkText = "";
@@ -1865,7 +1895,16 @@
       liveStatus2.classList.remove("hidden");
       if (timerInterval !== null) clearInterval(timerInterval);
       timerInterval = window.setInterval(() => {
-        liveTimer.textContent = `${((Date.now() - generationStartedAt) / 1e3).toFixed(1)}s`;
+        const elapsed = (Date.now() - generationStartedAt) / 1e3;
+        if (!firstTokenAt) {
+          liveTimer.textContent = `${elapsed.toFixed(1)}s \xB7 waiting 1st tok`;
+          return;
+        }
+        const estTok = Math.max(streamChunks, Math.round(streamChars / 4));
+        const genSec = Math.max(0.25, (Date.now() - firstTokenAt) / 1e3);
+        const tps = (estTok / genSec).toFixed(1);
+        const idleSec = (Date.now() - lastTokenAt) / 1e3;
+        liveTimer.textContent = idleSec >= 5 ? `${elapsed.toFixed(1)}s \xB7 ${estTok} tok (${tps} tok/s) \xB7 idle ${Math.round(idleSec)}s` : `${elapsed.toFixed(1)}s \xB7 ${estTok} tok \xB7 ${tps} tok/s`;
       }, 250);
     };
     const stopTimer = () => {
@@ -1885,6 +1924,10 @@
       pendingThinkText = "";
       currentAssistantEl = null;
       currentAssistantRaw = "";
+      firstTokenAt = 0;
+      lastTokenAt = 0;
+      streamChunks = 0;
+      streamChars = 0;
       mdState = { committedLen: 0, committedHost: null, tailHost: null };
     };
     return {
@@ -1893,6 +1936,7 @@
       stopTimer,
       resetStream,
       onReasoningToken: (delta) => {
+        recordToken(delta);
         refs2.livePhase.textContent = "THINKING";
         if (!currentThinkEl) {
           currentThinkEl = document.createElement("details");
@@ -1905,6 +1949,7 @@
         scheduleFlush();
       },
       onStreamToken: (delta) => {
+        recordToken(delta);
         if (currentThinkEl) {
           flushThinkText();
           currentThinkEl.open = false;
@@ -1958,8 +2003,25 @@
     btn("cancelPlanEditBtn").onclick = () => opts.onSetPlanEditMode(false);
     btn("refreshBtn").onclick = () => vscode2.postMessage({ type: "refreshModels" });
     btn("sessionsBtn").onclick = () => vscode2.postMessage({ type: "showSessions" });
-    btn("pickFilesBtn").onclick = () => vscode2.postMessage({ type: "pickFiles" });
-    btn("attachBtn").onclick = () => vscode2.postMessage({ type: "attachSelection" });
+    const attachPopover = document.getElementById("attachPopover");
+    const attachPlusBtn = document.getElementById("attachPlusBtn");
+    if (attachPlusBtn && attachPopover) {
+      attachPlusBtn.onclick = (e) => {
+        e.stopPropagation();
+        attachPopover.classList.toggle("hidden");
+      };
+      document.addEventListener("click", (e) => {
+        if (!attachPopover.classList.contains("hidden") && !attachPopover.contains(e.target) && e.target !== attachPlusBtn) attachPopover.classList.add("hidden");
+      });
+    }
+    btn("pickFilesBtn").onclick = () => {
+      attachPopover?.classList.add("hidden");
+      vscode2.postMessage({ type: "pickFiles" });
+    };
+    btn("attachBtn").onclick = () => {
+      attachPopover?.classList.add("hidden");
+      vscode2.postMessage({ type: "attachSelection" });
+    };
     refs2.contextMeterBtn.onclick = () => contextPopover.classList.toggle("hidden");
     btn("editContextLimitBtn").onclick = () => {
       contextPopover.classList.add("hidden");
@@ -2000,6 +2062,7 @@
           return;
         }
         contextPopover.classList.add("hidden");
+        attachPopover?.classList.add("hidden");
         document.getElementById("settingsPopover")?.classList.add("hidden");
         return;
       }
@@ -2096,8 +2159,66 @@
     return { push, seedFromMessages, handleKeyDown };
   }
 
+  // webview-ui/transport.ts
+  function createVsCodeTransport(vscode2) {
+    return {
+      postMessage: (msg) => vscode2.postMessage(msg),
+      onMessage: (handler) => {
+        const listener = (event) => handler(event.data);
+        window.addEventListener("message", listener);
+        return () => window.removeEventListener("message", listener);
+      }
+    };
+  }
+  function createWebSocketTransport(wsUrl) {
+    let ws = null;
+    const queue = [];
+    const listeners = /* @__PURE__ */ new Set();
+    const connect = () => {
+      ws = new WebSocket(wsUrl);
+      ws.onopen = () => {
+        while (queue.length > 0) ws?.send(queue.shift());
+      };
+      ws.onmessage = (ev) => {
+        try {
+          const data = JSON.parse(String(ev.data));
+          listeners.forEach((fn) => fn(data));
+        } catch {
+        }
+      };
+      ws.onclose = () => {
+        setTimeout(connect, 1500);
+      };
+    };
+    connect();
+    return {
+      postMessage: (msg) => {
+        const payload = JSON.stringify(msg);
+        if (ws && ws.readyState === WebSocket.OPEN) ws.send(payload);
+        else queue.push(payload);
+      },
+      onMessage: (handler) => {
+        listeners.add(handler);
+        return () => {
+          listeners.delete(handler);
+        };
+      }
+    };
+  }
+  function resolveClientTransport() {
+    const acquire = globalThis.acquireVsCodeApi;
+    if (typeof acquire === "function") {
+      const api2 = acquire();
+      return { api: api2, transport: createVsCodeTransport(api2) };
+    }
+    const proto = location.protocol === "https:" ? "wss:" : "ws:";
+    const transport2 = createWebSocketTransport(`${proto}//${location.host}/ws`);
+    const api = { postMessage: (msg) => transport2.postMessage(msg) };
+    return { api, transport: transport2 };
+  }
+
   // webview-ui/main.ts
-  var vscode = acquireVsCodeApi();
+  var { api: vscode, transport } = resolveClientTransport();
   window.addEventListener("error", (ev) => {
     vscode.postMessage({ type: "webviewError", message: ev.message || "Uncaught webview error", stack: ev.error?.stack });
   });
@@ -2180,7 +2301,7 @@
   };
   var autoResize = () => {
     refs.promptInput.style.height = "auto";
-    refs.promptInput.style.height = `${Math.min(160, Math.max(40, refs.promptInput.scrollHeight))}px`;
+    refs.promptInput.style.height = `${Math.min(160, Math.max(38, refs.promptInput.scrollHeight))}px`;
   };
   var prefillAndFocus = (text) => {
     refs.promptInput.value = text;
@@ -2263,7 +2384,7 @@
     }
   });
   renderEmptyState(refs.chatLog, prefillAndFocus);
-  window.addEventListener("message", (event) => handleExtensionMessage(event.data, {
+  transport.onMessage((data) => handleExtensionMessage(data, {
     refs,
     toolCardEls,
     appendHooks,
@@ -2282,7 +2403,7 @@
       refs.modelSelect.replaceChildren(...list.length ? list.map((m) => {
         const o = document.createElement("option");
         o.value = m.id;
-        o.textContent = `${m.state === "loaded" ? "\u25CF " : "\u25CB "}${m.id}`;
+        o.textContent = m.id;
         return o;
       }) : [Object.assign(document.createElement("option"), { value: "", textContent: "No models found" })]);
       if (selectedId && list.some((m) => m.id === selectedId)) refs.modelSelect.value = selectedId;

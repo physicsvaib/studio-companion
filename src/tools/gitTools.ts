@@ -1,11 +1,11 @@
-import * as vscode from 'vscode';
+import { getRuntimeHost } from '../core/host/runtimeHost';
 import { execFile } from 'child_process';
 import { promisify } from 'util';
 
 const execFileAsync = promisify(execFile);
 
 export async function isGitRepo(): Promise<boolean> {
-  const cwd = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
+  const cwd = getRuntimeHost().getWorkspaceRoot();
   if (!cwd) return false;
   try {
     await execFileAsync('git', ['rev-parse', '--is-inside-work-tree'], { cwd });
@@ -16,7 +16,7 @@ export async function isGitRepo(): Promise<boolean> {
 }
 
 export async function getCurrentGitBranch(): Promise<string | null> {
-  const cwd = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
+  const cwd = getRuntimeHost().getWorkspaceRoot();
   if (!cwd) return null;
   try {
     const { stdout } = await execFileAsync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], { cwd });
@@ -27,7 +27,7 @@ export async function getCurrentGitBranch(): Promise<string | null> {
 }
 
 export async function createExpressBranch(goalSlug: string): Promise<string | null> {
-  const cwd = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
+  const cwd = getRuntimeHost().getWorkspaceRoot();
   if (!cwd || !(await isGitRepo())) return null;
   const slug = goalSlug
     .toLowerCase()
@@ -44,7 +44,7 @@ export async function createExpressBranch(goalSlug: string): Promise<string | nu
 }
 
 export async function commitExpressHandoff(message: string): Promise<boolean> {
-  const cwd = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
+  const cwd = getRuntimeHost().getWorkspaceRoot();
   if (!cwd || !(await isGitRepo())) return false;
   try {
     const status = await execFileAsync('git', ['status', '--porcelain'], { cwd });
@@ -58,7 +58,7 @@ export async function commitExpressHandoff(message: string): Promise<boolean> {
 }
 
 export async function pushGitBranch(branch?: string): Promise<string> {
-  const cwd = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
+  const cwd = getRuntimeHost().getWorkspaceRoot();
   if (!cwd) throw new Error('No workspace folder open.');
   const target = branch || (await getCurrentGitBranch());
   if (!target) throw new Error('Could not determine current git branch.');
@@ -73,7 +73,7 @@ export async function executeGitTool(
   name: string,
   args: Record<string, unknown>
 ): Promise<{ output: string } | null> {
-  const cwd = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
+  const cwd = getRuntimeHost().getWorkspaceRoot();
   if (!name.startsWith('git_')) return null;
   if (!cwd) return { output: 'Error: No workspace folder open.' };
 

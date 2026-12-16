@@ -1,4 +1,4 @@
-import * as vscode from 'vscode';
+import { getRuntimeHost } from '../host/runtimeHost';
 import * as fs from 'fs';
 import * as path from 'path';
 
@@ -48,8 +48,8 @@ const SAFE_PROJECT_PREFIXES = [
 ];
 
 const OUTSIDE_OR_DANGEROUS_PATTERNS: Array<{ re: RegExp; reason: string }> = [
-  { re: /(^|\s|[\/])\.\.([\/\s]|$)/, reason: 'References parent directory (..) outside project boundary' },
-  { re: /~\//, reason: 'References home directory (~/) outside project boundary' },
+  { re: /(^|\s|[\/\\])\.\.([\/\\\s]|$)/, reason: 'References parent directory (..) outside project boundary' },
+  { re: /~[\/\\]/, reason: 'References home directory (~/) outside project boundary' },
   { re: /\b(sudo|su|doas|runas)\b/i, reason: 'Requests elevated/admin privileges' },
   { re: /\b(mkfs|dd\s+if=|shutdown|reboot|halt|format\s+[a-zA-Z]:)\b/i, reason: 'System-level disk or power command' },
   { re: /(?:^|[;&|]\s*|\s)(?:rm|rmdir|unlink|del|erase|rd|Remove-Item|git\s+rm)\b/i, reason: 'Removing files or directories requires human approval' },
@@ -93,7 +93,7 @@ export function evaluateTerminalCommand(
   }
 
   // Check absolute Unix/Windows paths that point outside workspaceRoot
-  const absMatches = trimmed.match(/(?:^|\s)((?:\/[a-zA-Z0-9._-]+)+|[a-zA-Z]:\\[^\s]+)/g) || [];
+  const absMatches = trimmed.match(/(?:^|\s)((?:\/[a-zA-Z0-9._-]+)+|[a-zA-Z]:[\/\\][^\s]+)/g) || [];
   for (const rawMatch of absMatches) {
     const candidate = rawMatch.trim();
     if (candidate === '/dev/null') continue;
@@ -121,7 +121,7 @@ export function evaluateTerminalCommand(
 }
 
 export function ensureTerminalConfig(): void {
-  const root = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
+  const root = getRuntimeHost().getWorkspaceRoot();
   if (!root) return;
   const legacyPath = path.join(root, '.studio_companion', 'terminal_config.json');
   const dir = path.join(root, '.studio_companion', 'config');

@@ -3,13 +3,13 @@ import * as path from 'path';
 import { LMStudioClient } from '../../../infra/llm/client';
 import { captureSnapshot, executeTool, FileSnapshot } from '../../../tools/tools';
 import { runStreamingTerminal } from '../../../tools/terminalExec';
+import { runAutoVerifyCommand } from './autoVerify';
 import { buildWorkspaceIndex } from './workspaceIndex';
 import { AutoTaskLedger, clearAutoLedger, formatLedgerAwareness, LedgerStep, reconcileLedgerWithDisk, writeAutoLedger } from './taskLedger';
 import { logInfo, logWarn } from '../../../core/logging/logger';
-export interface AutoMachineHost {
-  client: LMStudioClient; modelId: string; root: string; signal: AbortSignal;
-  post: (msg: unknown) => void; recordSnapshots: (snapshots: FileSnapshot[]) => Promise<void>;
-}
+import { withSpan } from '../../../core/logging/tracer';
+import { getEffectiveMaxFileLines } from '../../../core/permissions/fileLimitGuard';
+export interface AutoMachineHost { client: LMStudioClient; modelId: string; root: string; signal: AbortSignal; post: (msg: unknown) => void; recordSnapshots: (snapshots: FileSnapshot[]) => Promise<void>; }
 interface RawPlanJson {
   files_to_read?: string[];
   test_command?: string | null;
@@ -36,14 +36,13 @@ function readFilesMap(root: string, relPaths: string[], validSet: Set<string>): 
   }
   return out;
 }
-export async function runAutoStateMachine(
-  host: AutoMachineHost, goal: string, resumeLedger?: AutoTaskLedger | null
-): Promise<{ handled: boolean; touchedFiles: string[]; summary: string }> {
+export async function runAutoStateMachine(host: AutoMachineHost, goal: string, resumeLedger?: AutoTaskLedger | null): Promise<{ handled: boolean; touchedFiles: string[]; summary: string }> {
   const { client, modelId, root, signal } = host;
   const setStatus = (status: string, phase: string) => host.post({ type: 'agentStatus', status, phase });
   const postInfo = (message: string) => host.post({ type: 'info', message });
+  const maxLines = getEffectiveMaxFileLines();
   setStatus('Indexing workspace & environment...', 'INDEX');
-  const idx = await buildWorkspaceIndex(root, goal);
+  const idx = await withSpan('auto.index', { root }, () => buildWorkspaceIndex(root, goal));
   logInfo('AutoSM', `INDEX files=${idx.workspaceFiles.length} testCmd=${idx.testCommand || 'none'}`);
   const validFiles = new Set(idx.workspaceFiles);
   let ledger: AutoTaskLedger;
@@ -60,17 +59,14 @@ export async function runAutoStateMachine(
       `Detected Test Command: ${idx.testCommand || 'none'}`,
       `Workspace Files (ONLY reference existing paths from this list when reading/editing):\n${idx.workspaceFiles.slice(0, 140).join('\n')}`,
       Object.keys(readMap).length ? `Preloaded Files:\n${Object.entries(readMap).map(([k, v]) => `--- ${k} ---\n${v}`).join('\n\n')}` : '',
-      'Return ONLY valid JSON: {"files_to_read":["..."],"test_command":"...or null","steps":[{"title":"...","action":"create|edit|command","targetPath":"...","description":"..."}]} (max 6 steps).',
+      'Return ONLY valid JSON: {"files_to_read":["..."],"test_command":"...or null","steps":[{"title":"...","action":"create|edit|command","targetPath":"...","description":"..."}]} (max 4 steps, strictly ONE single feature only).',
     ].filter(Boolean).join('\n\n');
-    const rawPlan = await client.completeOnce(modelId, [
-      { role: 'system', content: 'You are a precise software architect. Output ONLY valid JSON matching the requested schema.' },
-      { role: 'user', content: planPrompt },
-    ], signal, 0.1);
+    const rawPlan = await withSpan('auto.plan', { model: modelId }, () => client.completeOnce(modelId, [{ role: 'system', content: `You are a precise software architect. Plan ONE small feature at a time (ignore unrelated features) with modular files under ${maxLines} lines. Output ONLY valid JSON matching the requested schema.` }, { role: 'user', content: planPrompt }], signal, 0.1));
     const parsed = parseJsonBlock<RawPlanJson>(rawPlan);
     if (!parsed?.steps || parsed.steps.length === 0) { logWarn('AutoSM', 'PLAN returned no valid steps, falling back to agent loop'); return { handled: false, touchedFiles: [], summary: '' }; }
     const filesToRead = (parsed.files_to_read || []).filter((f) => validFiles.has(f));
     readMap = { ...readMap, ...readFilesMap(root, filesToRead, validFiles) };
-    const steps: LedgerStep[] = parsed.steps.slice(0, 6).map((s, i) => ({
+    const steps: LedgerStep[] = parsed.steps.slice(0, 4).map((s, i) => ({
       id: `step_${i + 1}`,
       title: String(s.title || `Step ${i + 1}`),
       action: s.action === 'edit' || s.action === 'command' ? s.action : 'create',
@@ -113,17 +109,15 @@ export async function runAutoStateMachine(
       existingTarget ? `Current Content of ${step.targetPath}:\n${existingTarget}` : '',
       `Output ONLY the complete final file content for "${step.targetPath}" with no prose or explanation.`,
     ].filter(Boolean).join('\n\n');
-    const rawCode = await client.completeOnce(modelId, [
-      { role: 'system', content: 'You are an expert software engineer. Output ONLY the complete file source code.' },
-      { role: 'user', content: codePrompt },
-    ], signal, 0.1);
+    const rawCode = await withSpan('auto.execute', { step: i + 1, action: step.action, target: step.targetPath }, () => client.completeOnce(modelId, [{ role: 'system', content: `You are an expert software engineer. Keep the file under ${maxLines} lines with clear naming and ZERO comments or docstrings (no //, #, /* */, triple-quoted docstrings, or JSDoc). Output ONLY the complete file source code.` }, { role: 'user', content: codePrompt }], signal, 0.1));
     const code = stripThinkAndFences(rawCode);
     if (code && step.targetPath) {
       const snap = await captureSnapshot('create_file', { path: step.targetPath });
       if (snap) snapshots.push(snap);
       const res = await executeTool('create_file', { path: step.targetPath, content: code, overwrite: true });
-      if (!/^Tool error:/i.test(res.output)) {
+      if (!/^(Tool error:|Blocked:)/i.test(res.output)) {
         step.status = 'done';
+        if (snap) await host.recordSnapshots([snap]);
         touched.add(step.targetPath);
         ledger.completedFiles = Array.from(touched);
         readMap[step.targetPath] = code.slice(0, 3500);
@@ -135,7 +129,9 @@ export async function runAutoStateMachine(
     ledger.phase = 'VERIFY';
     logInfo('AutoSM', `VERIFY cmd=${ledger.testCommand}`);
     setStatus(`Verifying: ${ledger.testCommand}`, 'VERIFY');
-    const vOut = await runStreamingTerminal(`auto_verify_${Date.now()}`, ledger.testCommand, root, undefined, 60000);
+    const vr = await withSpan('auto.verify', { cmd: ledger.testCommand }, () => runAutoVerifyCommand(ledger.testCommand!, root));
+    ledger.testCommand = vr.effectiveCmd;
+    const vOut = vr.output;
     ledger.lastVerifyOutput = vOut.slice(0, 2000);
     if (!/^Tool error:/i.test(vOut)) {
       ledger.phase = 'DONE';
@@ -144,6 +140,14 @@ export async function runAutoStateMachine(
       const summary = `Completed ${ledger.steps.length} step(s) and verified with \`${ledger.testCommand}\`.`;
       postInfo(`✓ ${summary}\n${vOut.slice(0, 500)}`);
       return { handled: true, touchedFiles: Array.from(touched), summary };
+    }
+    if (vr.missingRunner) {
+      ledger.phase = 'DONE';
+      await clearAutoLedger();
+      if (snapshots.length > 0) await host.recordSnapshots(snapshots);
+      const msg = `⚠️ Test runner not found (\`${ledger.testCommand}\`). Files were created, but verification was skipped:\n${vOut.slice(0, 500)}`;
+      host.post({ type: 'error', message: msg });
+      return { handled: true, touchedFiles: Array.from(touched), summary: msg };
     }
     if (ledger.fixAttempts >= 2) {
       ledger.phase = 'BLOCKED';
@@ -156,15 +160,13 @@ export async function runAutoStateMachine(
     ledger.phase = 'FIX';
     ledger.fixAttempts++;
     setStatus(`Fixing test failure (${ledger.fixAttempts}/2)...`, 'FIX');
-    const fixRaw = await client.completeOnce(modelId, [
-      { role: 'system', content: 'Fix the failing tests. Return ONLY JSON: {"targetPath":"...","content":"full updated file content"}.' },
-      { role: 'user', content: `${formatLedgerAwareness(ledger)}\n\nFiles:\n${Object.entries(readMap).map(([k, v]) => `--- ${k} ---\n${v}`).join('\n\n')}` },
-    ], signal, 0.1);
+    const fixRaw = await withSpan('auto.fix', { attempt: ledger.fixAttempts }, () => client.completeOnce(modelId, [{ role: 'system', content: `Fix the failing tests while keeping the file under ${maxLines} lines. Return ONLY JSON: {"targetPath":"...","content":"full updated file content"}.` }, { role: 'user', content: `${formatLedgerAwareness(ledger)}\n\nFiles:\n${Object.entries(readMap).map(([k, v]) => `--- ${k} ---\n${v}`).join('\n\n')}` }], signal, 0.1));
     const fix = parseJsonBlock<{ targetPath?: string; content?: string }>(fixRaw);
     if (!fix?.targetPath || !fix?.content) { ledger.phase = 'BLOCKED'; await writeAutoLedger(ledger); break; }
     const snap = await captureSnapshot('create_file', { path: fix.targetPath });
     if (snap) snapshots.push(snap);
     await executeTool('create_file', { path: fix.targetPath, content: stripThinkAndFences(fix.content), overwrite: true });
+    if (snap) await host.recordSnapshots([snap]);
     touched.add(fix.targetPath);
     readMap[fix.targetPath] = stripThinkAndFences(fix.content).slice(0, 3500);
     await writeAutoLedger(ledger);

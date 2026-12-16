@@ -1,0 +1,1244 @@
+{
+  "CHANGELOG.md": {
+    "mtimeMs": 1797056658000,
+    "size": 871,
+    "summary": "Documents version history including new testing tools, LSP features, and session persistence enhancements.",
+    "padFile": "root.md"
+  },
+  "esbuild.config.mjs": {
+    "mtimeMs": 1797035730000,
+    "size": 1316,
+    "summary": "Configures bundling of the VS Code extension source code into a distributable JavaScript file.",
+    "padFile": "root.md"
+  },
+  "package-lock.json": {
+    "mtimeMs": 1797309998384,
+    "size": 101334,
+    "summary": "Locks dependency versions for the studio-companion VS Code extension project.",
+    "padFile": "root.md"
+  },
+  "package.json": {
+    "mtimeMs": 1797290074000,
+    "size": 26970,
+    "summary": "Defines the Studio Companion extension metadata, dependencies, and main entry point.",
+    "padFile": "root.md"
+  },
+  "README.md": {
+    "mtimeMs": 1797056658000,
+    "size": 1498,
+    "summary": "Describes the extension's key features including multiple agent modes, purpose-built tools, and smart mentions.",
+    "padFile": "root.md"
+  },
+  "schemas/context_config.schema.json": {
+    "mtimeMs": 1797072982000,
+    "size": 3003,
+    "summary": "Defines JSON schema for Studio Companion context configuration including default and manual token limits.",
+    "padFile": "schemas.md"
+  },
+  "schemas/permissions.schema.json": {
+    "mtimeMs": 1797056654000,
+    "size": 350,
+    "summary": "Defines JSON schema for terminal permissions specifying auto-approved command prefixes in manual mode.",
+    "padFile": "schemas.md"
+  },
+  "schemas/pipeline.schema.json": {
+    "mtimeMs": 1797056978000,
+    "size": 1771,
+    "summary": "Defines JSON schema for custom pipelines containing stages with prompts, IDs, and names.",
+    "padFile": "schemas.md"
+  },
+  "schemas/theme_config.schema.json": {
+    "mtimeMs": 1797056652000,
+    "size": 443,
+    "summary": "Defines JSON schema for theme configuration including selectable themes, font family, and CSS overrides.",
+    "padFile": "schemas.md"
+  },
+  "src/core/auth/authProvider.ts": {
+    "mtimeMs": 1797126392000,
+    "size": 1156,
+    "summary": "Exports authentication interfaces and a local no-op provider for managing user sessions and tokens.",
+    "padFile": "src_core_auth.md"
+  },
+  "src/core/config/contextConfig.ts": {
+    "mtimeMs": 1797204306000,
+    "size": 11977,
+    "summary": "Manages context configuration paths, reads settings, syncs models, and resolves fast model parameters.",
+    "padFile": "src_core_config.md"
+  },
+  "src/core/config/contextConfigTypes.ts": {
+    "mtimeMs": 1797234152000,
+    "size": 5825,
+    "summary": "Defines TypeScript types for routing strategies, reasoning efforts, development granularity, and configuration interfaces.",
+    "padFile": "src_core_config.md"
+  },
+  "src/core/config/providerSync.ts": {
+    "mtimeMs": 1797202870000,
+    "size": 1161,
+    "summary": "Provides default URLs for LLM providers and resolves base URLs or provider names based on URL changes.",
+    "padFile": "src_core_config.md"
+  },
+  "src/core/config/ruleset.ts": {
+    "mtimeMs": 1797204520000,
+    "size": 6063,
+    "summary": "Handles ruleset file management, reading guidance text, generating guidance from rulesets, and checking existence.",
+    "padFile": "src_core_config.md"
+  },
+  "src/core/config/settingsSchema.ts": {
+    "mtimeMs": 1797234152000,
+    "size": 5706,
+    "summary": "Defines the schema for application settings including field kinds, entries, allowed keys, and performance presets.",
+    "padFile": "src_core_config.md"
+  },
+  "src/core/config/sttConfig.ts": {
+    "mtimeMs": 1797204520000,
+    "size": 4068,
+    "summary": "Manages Speech-to-Text configuration including binary paths, HTTP endpoints, and model settings.",
+    "padFile": "src_core_config.md"
+  },
+  "src/core/config/themeConfig.ts": {
+    "mtimeMs": 1797204518000,
+    "size": 3496,
+    "summary": "Handles theme definitions, font families, and visual customization options for the editor interface.",
+    "padFile": "src_core_config.md"
+  },
+  "src/core/events/eventBus.ts": {
+    "mtimeMs": 1797149658000,
+    "size": 1575,
+    "summary": "Implements an event bus system to publish and subscribe to agent lifecycle and tool execution events.",
+    "padFile": "src_core_events.md"
+  },
+  "src/core/host/runtimeHost.ts": {
+    "mtimeMs": 1797204656000,
+    "size": 2244,
+    "summary": "Defines interfaces for the runtime host to access editor capabilities like diagnostics, symbols, and file operations.",
+    "padFile": "src_core_host.md"
+  },
+  "src/core/logging/logger.ts": {
+    "mtimeMs": 1797204306000,
+    "size": 2546,
+    "summary": "Provides logging utilities for displaying logs, formatting error details, and handling various log levels.",
+    "padFile": "src_core_logging.md"
+  },
+  "src/core/logging/otlpProtobuf.ts": {
+    "mtimeMs": 1797237252000,
+    "size": 3904,
+    "summary": "Defines OTLP trace request interfaces and provides a function to encode trace data into binary format.",
+    "padFile": "src_core_logging.md"
+  },
+  "src/core/logging/tracer.ts": {
+    "mtimeMs": 1797237290000,
+    "size": 7411,
+    "summary": "Manages active spans, builds various trace payloads (OTLP, Jaeger), and handles flushing or converting traces to JSON.",
+    "padFile": "src_core_logging.md"
+  },
+  "src/core/permissions/decisionEngine.ts": {
+    "mtimeMs": 1797204490000,
+    "size": 4058,
+    "summary": "Evaluates tool execution requests against security rules to determine whether to allow, deny, ask, or escalate decisions.",
+    "padFile": "src_core_permissions.md"
+  },
+  "src/core/permissions/fileLimitGuard.ts": {
+    "mtimeMs": 1797237266000,
+    "size": 3687,
+    "summary": "Parses configuration to extract file line limits and checks if specific file operations exceed these safety thresholds.",
+    "padFile": "src_core_permissions.md"
+  },
+  "src/core/permissions/permissions.ts": {
+    "mtimeMs": 1797204490000,
+    "size": 2528,
+    "summary": "Reads a permissions configuration file to identify allowed command prefixes and determine if commands are always permitted.",
+    "padFile": "src_core_permissions.md"
+  },
+  "src/core/permissions/secretGuard.ts": {
+    "mtimeMs": 1797126392000,
+    "size": 1462,
+    "summary": "Identifies sensitive file paths using regex patterns and optional user-defined ignore configurations.",
+    "padFile": "src_core_permissions.md"
+  },
+  "src/core/permissions/terminalGuardrails.ts": {
+    "mtimeMs": 1797204490000,
+    "size": 4957,
+    "summary": "Categorizes terminal commands into safe, approval-required, or escalation tiers based on command prefixes.",
+    "padFile": "src_core_permissions.md"
+  },
+  "src/core/rateLimit/rateLimiter.ts": {
+    "mtimeMs": 1797126392000,
+    "size": 1733,
+    "summary": "Implements a token-bucket style rate limiter to track request counts within a sliding time window.",
+    "padFile": "src_core_rateLimit.md"
+  },
+  "src/engine/context/compactor.ts": {
+    "mtimeMs": 1797126392000,
+    "size": 5126,
+    "summary": "Estimates conversation history tokens and compacts messages using an LLM to fit context limits.",
+    "padFile": "src_engine_context.md"
+  },
+  "src/engine/context/compactorParser.ts": {
+    "mtimeMs": 1797126392000,
+    "size": 2526,
+    "summary": "Defines data structures for compacted conversation entities and parses JSON responses from the compaction model.",
+    "padFile": "src_engine_context.md"
+  },
+  "src/engine/context/context.ts": {
+    "mtimeMs": 1797204802000,
+    "size": 974,
+    "summary": "Defines interfaces for active selections and attached file info, plus exports a function to estimate text tokens.",
+    "padFile": "src_engine_context.md"
+  },
+  "src/engine/context/groundingPack.ts": {
+    "mtimeMs": 1797287288000,
+    "size": 4422,
+    "summary": "Builds a grounding pack by reading and summarizing relevant project files like package.json.",
+    "padFile": "src_engine_context.md"
+  },
+  "src/engine/context/smartMentions.ts": {
+    "mtimeMs": 1797204802000,
+    "size": 1680,
+    "summary": "Resolves smart mentions in text by fetching workspace diagnostics or terminal output when specific keywords are detected.",
+    "padFile": "src_engine_context.md"
+  },
+  "src/engine/context/systemPrompt.ts": {
+    "mtimeMs": 1797287288000,
+    "size": 7998,
+    "summary": "Constructs the system prompt by integrating workspace context, rules, and tool catalogs.",
+    "padFile": "src_engine_context.md"
+  },
+  "src/engine/loop/exploreGuard.ts": {
+    "mtimeMs": 1797161110000,
+    "size": 3615,
+    "summary": "Implements an explore guard class to track read/mutation steps and restrict access to specific tools during exploration phases.",
+    "padFile": "src_engine_loop.md"
+  },
+  "src/engine/loop/loop.ts": {
+    "mtimeMs": 1797287478000,
+    "size": 14755,
+    "summary": "Orchestrates the agent execution loop, managing steps, tool calls, and conversation compaction.",
+    "padFile": "src_engine_loop.md"
+  },
+  "src/engine/loop/loopHelpers.ts": {
+    "mtimeMs": 1797287228000,
+    "size": 7541,
+    "summary": "Defines escalation interfaces and exports utilities for safe argument parsing, stream handling, and redundant call detection.",
+    "padFile": "src_engine_loop.md"
+  },
+  "src/engine/loop/streamBatcher.ts": {
+    "mtimeMs": 1797126392000,
+    "size": 1904,
+    "summary": "Batches streaming tokens and reasoning deltas into configurable intervals to optimize output posting performance.",
+    "padFile": "src_engine_loop.md"
+  },
+  "src/engine/modes/auto/autoStateMachine.ts": {
+    "mtimeMs": 1797250864000,
+    "size": 11817,
+    "summary": "Manages the automated agent execution lifecycle by coordinating tools, terminal commands, workspace indexing, and verification.",
+    "padFile": "src_engine_modes_auto.md"
+  },
+  "src/engine/modes/auto/autoVerify.ts": {
+    "mtimeMs": 1797250852000,
+    "size": 1428,
+    "summary": "Handles command execution for automated verification by detecting missing runners and constructing appropriate test commands.",
+    "padFile": "src_engine_modes_auto.md"
+  },
+  "src/engine/modes/auto/taskLedger.ts": {
+    "mtimeMs": 1797204774000,
+    "size": 3211,
+    "summary": "Defines types and functions for managing task execution phases, steps, and ledger state persistence.",
+    "padFile": "src_engine_modes_auto.md"
+  },
+  "src/engine/modes/auto/workspaceIndex.ts": {
+    "mtimeMs": 1797250322000,
+    "size": 2730,
+    "summary": "Builds a workspace index by scanning files, filtering sensitive paths, and detecting test commands.",
+    "padFile": "src_engine_modes_auto.md"
+  },
+  "src/engine/modes/express/express.ts": {
+    "mtimeMs": 1797126392000,
+    "size": 6143,
+    "summary": "Orchestrates the Express mode worker loop using LLM clients, personas, and scratchpad storage for task execution.",
+    "padFile": "src_engine_modes_express.md"
+  },
+  "src/engine/modes/express/expressPlanner.ts": {
+    "mtimeMs": 1797234166000,
+    "size": 8494,
+    "summary": "Executes the Express planner to generate tasks, refine plans, and summarize completion via LLM interactions.",
+    "padFile": "src_engine_modes_express.md"
+  },
+  "src/engine/modes/express/expressTypes.ts": {
+    "mtimeMs": 1797149008000,
+    "size": 3427,
+    "summary": "Declares TypeScript interfaces for Express mode outcomes, callbacks, and JSON parsing utilities.",
+    "padFile": "src_engine_modes_express.md"
+  },
+  "src/engine/modes/harness/harnessPad.ts": {
+    "mtimeMs": 1797234794000,
+    "size": 6451,
+    "summary": "Defines types and utilities for managing harness workflow files, stages, checkpoints, and directory operations.",
+    "padFile": "src_engine_modes_harness.md"
+  },
+  "src/engine/modes/harness/harnessPrompts.ts": {
+    "mtimeMs": 1797287168000,
+    "size": 4210,
+    "summary": "Constructs specific system prompts for various Harness Mode personas including product manager, architect, and tester roles.",
+    "padFile": "src_engine_modes_harness.md"
+  },
+  "src/engine/modes/harness/harnessRunner.ts": {
+    "mtimeMs": 1797287320000,
+    "size": 11890,
+    "summary": "Orchestrates the full Harness workflow by initializing agents, managing state, and coordinating tool execution steps.",
+    "padFile": "src_engine_modes_harness.md"
+  },
+  "src/engine/modes/inline/codeActions.ts": {
+    "mtimeMs": 1797126392000,
+    "size": 1850,
+    "summary": "Implements a VS Code code action provider that offers quick fixes and refactoring suggestions based on diagnostic contexts.",
+    "padFile": "src_engine_modes_inline.md"
+  },
+  "src/engine/modes/inline/inlineCompletion.ts": {
+    "mtimeMs": 1797148510000,
+    "size": 4900,
+    "summary": "Provides inline code completion functionality by cleaning LLM responses and integrating with the VS Code extension API.",
+    "padFile": "src_engine_modes_inline.md"
+  },
+  "src/engine/modes/inline/inlineEdit.ts": {
+    "mtimeMs": 1797126392000,
+    "size": 3470,
+    "summary": "Runs inline quick edit by validating model selection and invoking the LLM client with a diff provider.",
+    "padFile": "src_engine_modes_inline.md"
+  },
+  "src/engine/modes/modeRegistry.ts": {
+    "mtimeMs": 1797231376000,
+    "size": 1889,
+    "summary": "Defines interfaces for mode dispatch inputs and runners, plus a registry class to manage available agent modes.",
+    "padFile": "src_engine_modes.md"
+  },
+  "src/engine/modes/probe/probeLedger.ts": {
+    "mtimeMs": 1797231354000,
+    "size": 1868,
+    "summary": "Manages probe ledger data structures including types for phases, entries, and functions to read/write/clear history.",
+    "padFile": "src_engine_modes_probe.md"
+  },
+  "src/engine/modes/probe/probeStateMachine.ts": {
+    "mtimeMs": 1797250322000,
+    "size": 9239,
+    "summary": "Implements the probe state machine host with LLM client integration, tool execution, snapshot management, and logging.",
+    "padFile": "src_engine_modes_probe.md"
+  },
+  "src/engine/routing/intentRouter.ts": {
+    "mtimeMs": 1797287138000,
+    "size": 6112,
+    "summary": "Classifies incoming user messages into routing tiers (chat, QA, or agent) using an LLM-based decision model.",
+    "padFile": "src_engine_routing.md"
+  },
+  "src/engine/routing/methodology.ts": {
+    "mtimeMs": 1797126392000,
+    "size": 3831,
+    "summary": "Runs methodology discovery using an LLM client to generate interactive doubts based on user prompts and context.",
+    "padFile": "src_engine_routing.md"
+  },
+  "src/engine/routing/methodologyDefaults.ts": {
+    "mtimeMs": 1797126392000,
+    "size": 5545,
+    "summary": "Provides utility functions to map methodology modes to labels, prompt notes, and default doubt configurations.",
+    "padFile": "src_engine_routing.md"
+  },
+  "src/engine/routing/preprocess.ts": {
+    "mtimeMs": 1797287138000,
+    "size": 5303,
+    "summary": "Preprocesses user input to determine intent categories like conversational chat, QA inspection, or task execution.",
+    "padFile": "src_engine_routing.md"
+  },
+  "src/extension.ts": {
+    "mtimeMs": 1797249438000,
+    "size": 11501,
+    "summary": "Activates the VS Code extension by initializing providers, setting up runtime hosts, and ensuring necessary configuration files exist.",
+    "padFile": "src.md"
+  },
+  "src/extensions/extensionRegistry.ts": {
+    "mtimeMs": 1797126392000,
+    "size": 1400,
+    "summary": "Manages registration of studio extensions and slash commands using maps to store extension details and command handlers.",
+    "padFile": "src_extensions.md"
+  },
+  "src/extensions/promptsLoader.ts": {
+    "mtimeMs": 1797232110000,
+    "size": 3149,
+    "summary": "Loads prompt templates from storage, defines their structure, and provides utilities to list or expand them.",
+    "padFile": "src_extensions.md"
+  },
+  "src/extensions/skillsLoader.ts": {
+    "mtimeMs": 1797289058000,
+    "size": 4372,
+    "summary": "Defines SkillDefinition interface and exports functions to load, resolve, and list AI skills from the workspace.",
+    "padFile": "src_extensions.md"
+  },
+  "src/infra/llm/client.ts": {
+    "mtimeMs": 1797204694000,
+    "size": 6126,
+    "summary": "Implements the LMStudioClient class to manage LLM connections, handle request queues, and interact with model providers.",
+    "padFile": "src_infra_llm.md"
+  },
+  "src/infra/llm/fimClient.ts": {
+    "mtimeMs": 1797148488000,
+    "size": 2940,
+    "summary": "Handles Function Calling (FIM) requests by constructing prompts and fetching completions from configured local providers.",
+    "padFile": "src_infra_llm.md"
+  },
+  "src/infra/llm/modelApi.ts": {
+    "mtimeMs": 1797164046000,
+    "size": 7168,
+    "summary": "Provides API functions to fetch available models, load new models into memory, and unload them when no longer needed.",
+    "padFile": "src_infra_llm.md"
+  },
+  "src/infra/llm/ollamaChat.ts": {
+    "mtimeMs": 1797160508000,
+    "size": 6492,
+    "summary": "Converts internal chat messages to Ollama format and handles streaming or single-shot completions.",
+    "padFile": "src_infra_llm.md"
+  },
+  "src/infra/llm/providerAdapter.ts": {
+    "mtimeMs": 1797164040000,
+    "size": 9274,
+    "summary": "Defines adapter interfaces for LLM providers and resolves the correct provider implementation based on configuration.",
+    "padFile": "src_infra_llm.md"
+  },
+  "src/infra/llm/providerDetect.ts": {
+    "mtimeMs": 1797148300000,
+    "size": 5472,
+    "summary": "Automatically detects the local LLM provider type by analyzing the server URL path patterns.",
+    "padFile": "src_infra_llm.md"
+  },
+  "src/infra/llm/sseStreamParser.ts": {
+    "mtimeMs": 1797163790000,
+    "size": 6967,
+    "summary": "Parses Server-Sent Event streams from LLM providers to extract content, tool calls, and usage data.",
+    "padFile": "src_infra_llm.md"
+  },
+  "src/infra/llm/types.ts": {
+    "mtimeMs": 1797231386000,
+    "size": 1836,
+    "summary": "Declares shared TypeScript interfaces and types for chat messages, tools, models, and agent modes.",
+    "padFile": "src_infra_llm.md"
+  },
+  "src/infra/mcp/mcpManager.ts": {
+    "mtimeMs": 1797290138000,
+    "size": 7387,
+    "summary": "Manages Model Context Protocol (MCP) server connections, configurations, and provides default tool registries for external tools.",
+    "padFile": "src_infra_mcp.md"
+  },
+  "src/infra/mcp/mcpStdioClient.ts": {
+    "mtimeMs": 1797232096000,
+    "size": 7178,
+    "summary": "Handles standard input/output and HTTP client connections for interacting with Model Context Protocol servers.",
+    "padFile": "src_infra_mcp.md"
+  },
+  "src/infra/mcp/mcpTypes.ts": {
+    "mtimeMs": 1797232096000,
+    "size": 1344,
+    "summary": "Defines TypeScript interfaces for MCP server configurations, remote tools, prompts, resources, and client handles.",
+    "padFile": "src_infra_mcp.md"
+  },
+  "src/infra/platform/debugManual.ts": {
+    "mtimeMs": 1797203148000,
+    "size": 3442,
+    "summary": "Provides a debug manual guide for tracing application steps using Arize Phoenix or Jaeger visualization tools.",
+    "padFile": "src_infra_platform.md"
+  },
+  "src/infra/platform/debugReport.ts": {
+    "mtimeMs": 1797203148000,
+    "size": 4326,
+    "summary": "Generates redacted debug reports containing model configuration, tracing data, and system environment details.",
+    "padFile": "src_infra_platform.md"
+  },
+  "src/infra/platform/osNotify.ts": {
+    "mtimeMs": 1797126392000,
+    "size": 2085,
+    "summary": "Spawns detached OS notification processes to display system alerts without blocking the main thread.",
+    "padFile": "src_infra_platform.md"
+  },
+  "src/infra/platform/stt.ts": {
+    "mtimeMs": 1797126392000,
+    "size": 4036,
+    "summary": "Resolves and executes native speech-to-text recording commands based on the current operating system platform.",
+    "padFile": "src_infra_platform.md"
+  },
+  "src/infra/platform/troubleshootingGuide.ts": {
+    "mtimeMs": 1797126442000,
+    "size": 2820,
+    "summary": "Provides a markdown guide for resolving VS Code freezes caused by GPU acceleration conflicts with local LLMs.",
+    "padFile": "src_infra_platform.md"
+  },
+  "src/infra/platform/vscodeEditorHost.ts": {
+    "mtimeMs": 1797204656000,
+    "size": 6301,
+    "summary": "Creates an editor host instance that resolves relative file paths and locates symbols within text documents.",
+    "padFile": "src_infra_platform.md"
+  },
+  "src/infra/platform/vscodeHost.ts": {
+    "mtimeMs": 1797204668000,
+    "size": 1678,
+    "summary": "Constructs a runtime host object that retrieves the active workspace root directory and configuration settings.",
+    "padFile": "src_infra_platform.md"
+  },
+  "src/infra/platform/whisperClient.ts": {
+    "mtimeMs": 1797250050000,
+    "size": 7631,
+    "summary": "Formats Whisper execution errors and transcribes WAV files using the configured speech-to-text binary.",
+    "padFile": "src_infra_platform.md"
+  },
+  "src/infra/platform/workerBridge.ts": {
+    "mtimeMs": 1797126392000,
+    "size": 1283,
+    "summary": "Manages repository worker threads to execute asynchronous tasks like project scanning or text searching.",
+    "padFile": "src_infra_platform.md"
+  },
+  "src/infra/storage/companionPaths.ts": {
+    "mtimeMs": 1797232090000,
+    "size": 2453,
+    "summary": "Provides utility functions to resolve standard directory paths for workspace configuration and scratch data.",
+    "padFile": "src_infra_storage.md"
+  },
+  "src/infra/storage/projectPad.ts": {
+    "mtimeMs": 1797286654000,
+    "size": 8900,
+    "summary": "Generates and refreshes project summary pads using LLMs to provide contextual overviews of the current workspace.",
+    "padFile": "src_infra_storage.md"
+  },
+  "src/infra/storage/projectPadScanner.ts": {
+    "mtimeMs": 1797126392000,
+    "size": 4992,
+    "summary": "Scans project directories to extract file metadata, imports, exports, and generates preview summaries for indexing.",
+    "padFile": "src_infra_storage.md"
+  },
+  "src/infra/storage/scratchpad.ts": {
+    "mtimeMs": 1797249028000,
+    "size": 3819,
+    "summary": "Defines types and functions for reading, writing, and managing scratchpad files within the active workspace directory.",
+    "padFile": "src_infra_storage.md"
+  },
+  "src/infra/storage/scratchpadLogs.ts": {
+    "mtimeMs": 1797249028000,
+    "size": 5331,
+    "summary": "Manages session-specific logs by appending edits, clearing records, and snapshotting/restoring scratchpad file states.",
+    "padFile": "src_infra_storage.md"
+  },
+  "src/infra/storage/sessions.ts": {
+    "mtimeMs": 1797204694000,
+    "size": 6907,
+    "summary": "Handles creation, loading, saving, listing, and deleting chat sessions with support for UI messages and pending changes.",
+    "padFile": "src_infra_storage.md"
+  },
+  "src/infra/storage/stateStore.ts": {
+    "mtimeMs": 1797231374000,
+    "size": 1751,
+    "summary": "Provides an in-memory state store implementation for reading, writing, and clearing checkpoint data across different engine modes.",
+    "padFile": "src_infra_storage.md"
+  },
+  "src/infra/storage/workspaceFiles.ts": {
+    "mtimeMs": 1797204716000,
+    "size": 1846,
+    "summary": "Finds files within the workspace directory using glob patterns while ignoring standard directories like node_modules and .git.",
+    "padFile": "src_infra_storage.md"
+  },
+  "src/infra/storage/workspaceRoot.ts": {
+    "mtimeMs": 1797204682000,
+    "size": 178,
+    "summary": "Retrieves the active workspace root path from the runtime host.",
+    "padFile": "src_infra_storage.md"
+  },
+  "src/personas/personaParser.ts": {
+    "mtimeMs": 1797126392000,
+    "size": 2422,
+    "summary": "Defines persona information interfaces and provides metadata parsing logic.",
+    "padFile": "src_personas.md"
+  },
+  "src/personas/personaPolicy.ts": {
+    "mtimeMs": 1797234794000,
+    "size": 3126,
+    "summary": "Defines tool access policies and implements glob pattern matching for path validation.",
+    "padFile": "src_personas.md"
+  },
+  "src/personas/personas.ts": {
+    "mtimeMs": 1797249208000,
+    "size": 5147,
+    "summary": "Manages persona directory paths, validates file locations, and lists available personas.",
+    "padFile": "src_personas.md"
+  },
+  "src/personas/starterPersonas.ts": {
+    "mtimeMs": 1797237266000,
+    "size": 8141,
+    "summary": "Exports a collection of default persona definitions with their associated prompts.",
+    "padFile": "src_personas.md"
+  },
+  "src/pipelines/pipelinePolicy.ts": {
+    "mtimeMs": 1797126392000,
+    "size": 2253,
+    "summary": "Merges and validates sandbox policies for pipeline stages by defining allowed and mutating tool sets.",
+    "padFile": "src_pipelines.md"
+  },
+  "src/pipelines/pipelineRunner.ts": {
+    "mtimeMs": 1797287328000,
+    "size": 9661,
+    "summary": "Manages pipeline execution, checkpointing, and runtime host integration for custom agent workflows.",
+    "padFile": "src_pipelines.md"
+  },
+  "src/pipelines/pipelines.ts": {
+    "mtimeMs": 1797249438000,
+    "size": 4507,
+    "summary": "Manages pipeline directory paths, validates file locations, ensures directory existence, and lists available pipelines.",
+    "padFile": "src_pipelines.md"
+  },
+  "src/pipelines/pipelineTypes.ts": {
+    "mtimeMs": 1797249438000,
+    "size": 4701,
+    "summary": "Defines TypeScript interfaces for pipeline stages, sandbox policies, state machines, and starter pipeline configurations.",
+    "padFile": "src_pipelines.md"
+  },
+  "src/shared/ipcContract.ts": {
+    "mtimeMs": 1797149660000,
+    "size": 1495,
+    "summary": "Declares TypeScript union types for bidirectional IPC messages between the host application and webview UI.",
+    "padFile": "src_shared.md"
+  },
+  "src/test/autoStateMachine.test.mjs": {
+    "mtimeMs": 1797229450000,
+    "size": 1448,
+    "summary": "Verifies that AutoStateMachine, TaskLedger, and WorkspaceIndex are implemented and wired into the pipeline.",
+    "padFile": "src_test.part1.md"
+  },
+  "src/test/autoVerify.test.mjs": {
+    "mtimeMs": 1797250864000,
+    "size": 963,
+    "summary": "Tests that autoStateMachine uses autoVerify to skip FIX loops when the test runner is missing.",
+    "padFile": "src_test.part1.md"
+  },
+  "src/test/configAndTools.test.mjs": {
+    "mtimeMs": 1797153152000,
+    "size": 10837,
+    "summary": "Validates that package.json configuration is categorized into structured sections with tooltips.",
+    "padFile": "src_test.part1.md"
+  },
+  "src/test/core.test.mjs": {
+    "mtimeMs": 1796986804000,
+    "size": 4870,
+    "summary": "Implements utility functions for normalizing theme names and extracting maximum file lines from text.",
+    "padFile": "src_test.part1.md"
+  },
+  "src/test/extensionsOpenness.test.mjs": {
+    "mtimeMs": 1797289058000,
+    "size": 2298,
+    "summary": "Verifies that the extensions directory houses MCP configurations, skills, and prompts with proper support.",
+    "padFile": "src_test.part1.md"
+  },
+  "src/test/groundingAndMemory.test.mjs": {
+    "mtimeMs": 1797159820000,
+    "size": 2116,
+    "summary": "Verifies that the grounding pack is correctly implemented and integrated into the user message pipeline.",
+    "padFile": "src_test.part1.md"
+  },
+  "src/test/harnessAndProjectPad.test.mjs": {
+    "mtimeMs": 1797126442000,
+    "size": 3659,
+    "summary": "Tests glob pattern matching logic and persona tool policy enforcement within the harness system.",
+    "padFile": "src_test.part1.md"
+  },
+  "src/test/harnessFixes.test.mjs": {
+    "mtimeMs": 1797249438000,
+    "size": 4579,
+    "summary": "Validates unit tester policies, harness pad normalization, and routing of fix tickets for test errors.",
+    "padFile": "src_test.part1.md"
+  },
+  "src/test/harnessResume.test.mjs": {
+    "mtimeMs": 1797059228000,
+    "size": 1099,
+    "summary": "Ensures continue/resume command detection works correctly and validates monotonic ordering of harness stages.",
+    "padFile": "src_test.part1.md"
+  },
+  "src/test/intentRouter.test.mjs": {
+    "mtimeMs": 1797071096000,
+    "size": 5894,
+    "summary": "Tests the logic for building route decisions and selecting appropriate models based on intent and routing strategy.",
+    "padFile": "src_test.part1.md"
+  },
+  "src/test/markdownSafety.test.mjs": {
+    "mtimeMs": 1797118928000,
+    "size": 3124,
+    "summary": "Tests markdown rendering and inline formatting functions for safety compliance.",
+    "padFile": "src_test.part1.md"
+  },
+  "src/test/maxFileLines.test.mjs": {
+    "mtimeMs": 1797234180000,
+    "size": 2547,
+    "summary": "Validates maxFileLines configuration defaults, bounds, and schema consistency across the project.",
+    "padFile": "src_test.part1.md"
+  },
+  "src/test/maxSteps.test.mjs": {
+    "mtimeMs": 1797159068000,
+    "size": 2267,
+    "summary": "Tests logic for resolving and capping maximum agent execution steps within defined limits.",
+    "padFile": "src_test.part1.md"
+  },
+  "src/test/modeRegistry.test.mjs": {
+    "mtimeMs": 1797231386000,
+    "size": 1577,
+    "summary": "Verifies ModeRegistry extensibility, state machine support, and registration of all operational modes.",
+    "padFile": "src_test.part1.md"
+  },
+  "src/test/pipelines.test.mjs": {
+    "mtimeMs": 1797057094000,
+    "size": 2542,
+    "summary": "Defines tool categories and utility functions for intersecting lists and merging sandbox policies.",
+    "padFile": "src_test.part1.md"
+  },
+  "src/test/preprocess.test.mjs": {
+    "mtimeMs": 1797285308000,
+    "size": 4638,
+    "summary": "Tests user intent classification logic for greetings, tasks, and questions using regex patterns.",
+    "padFile": "src_test.part1.md"
+  },
+  "src/test/probeFix.test.mjs": {
+    "mtimeMs": 1797287452000,
+    "size": 1243,
+    "summary": "Ensures the probe state machine uses preloaded workspace files without missing VSCode imports.",
+    "padFile": "src_test.part1.md"
+  },
+  "src/test/providerSync.test.mjs": {
+    "mtimeMs": 1797202878000,
+    "size": 1201,
+    "summary": "Validates provider default ports and two-way sync helpers in extension settings and VS Code config.",
+    "padFile": "src_test.part2.md"
+  },
+  "src/test/runtimeHost.test.mjs": {
+    "mtimeMs": 1797204852000,
+    "size": 1755,
+    "summary": "Ensures core, storage, LLM, MCP, personas, pipelines, and engine modules have zero VS Code imports.",
+    "padFile": "src_test.part2.md"
+  },
+  "src/test/secretGuard.test.mjs": {
+    "mtimeMs": 1797056728000,
+    "size": 3109,
+    "summary": "Defines regex patterns to identify secret files like .env, keys, and credentials for security checks.",
+    "padFile": "src_test.part2.md"
+  },
+  "src/test/sseStreamDone.test.mjs": {
+    "mtimeMs": 1797162018000,
+    "size": 980,
+    "summary": "Verifies SSE stream and Ollama chat exit immediately on DONE signals instead of waiting for idle timeouts.",
+    "padFile": "src_test.part2.md"
+  },
+  "src/test/sttWhisper.test.mjs": {
+    "mtimeMs": 1797250050000,
+    "size": 1006,
+    "summary": "Validates Whisper client error formatting, Python environment probing, and WAV decoding via wave+numpy to bypass metadata errors.",
+    "padFile": "src_test.part2.md"
+  },
+  "src/test/terminalCwd.test.mjs": {
+    "mtimeMs": 1797039042000,
+    "size": 3004,
+    "summary": "Tests terminal command resolution logic ensuring the current working directory remains strictly inside the open VS Code workspace.",
+    "padFile": "src_test.part2.md"
+  },
+  "src/test/tracer.test.mjs": {
+    "mtimeMs": 1797203162000,
+    "size": 3386,
+    "summary": "Confirms tracer implementation uses AsyncLocalStorage for spans and exports traces via OTLP or HTTP to a local Jaeger UI.",
+    "padFile": "src_test.part2.md"
+  },
+  "src/test/webviewQol.test.mjs": {
+    "mtimeMs": 1797126470000,
+    "size": 2589,
+    "summary": "Validates PromptHistoryController factory creation by stripping TypeScript types from the source code for runtime testing.",
+    "padFile": "src_test.part2.md"
+  },
+  "src/tools/builtinPacks.ts": {
+    "mtimeMs": 1797149718000,
+    "size": 1606,
+    "summary": "Exports types and initializes default tool packs for file system, git, terminal, and analysis operations.",
+    "padFile": "src_tools.part1.md"
+  },
+  "src/tools/coreToolSchemas.ts": {
+    "mtimeMs": 1797126392000,
+    "size": 4539,
+    "summary": "Defines the schema definitions for core built-in tools like list_files available to the LLM agent.",
+    "padFile": "src_tools.part1.md"
+  },
+  "src/tools/diffProvider.ts": {
+    "mtimeMs": 1797126392000,
+    "size": 1167,
+    "summary": "Implements a VS Code content provider to display diff views for modified files in the workspace.",
+    "padFile": "src_tools.part1.md"
+  },
+  "src/tools/fileSnapshots.ts": {
+    "mtimeMs": 1797204746000,
+    "size": 2063,
+    "summary": "Captures file snapshots before edits and computes diffs between current state and previous versions.",
+    "padFile": "src_tools.part1.md"
+  },
+  "src/tools/gitSelfChanges.ts": {
+    "mtimeMs": 1797204760000,
+    "size": 1637,
+    "summary": "Automatically commits and pushes all modified files within the current git repository branch.",
+    "padFile": "src_tools.part1.md"
+  },
+  "src/tools/gitTools.ts": {
+    "mtimeMs": 1797204760000,
+    "size": 5325,
+    "summary": "Executes git commands to check repository status, get branches, and manage commits or pushes.",
+    "padFile": "src_tools.part1.md"
+  },
+  "src/tools/gitToolSchemas.ts": {
+    "mtimeMs": 1797126392000,
+    "size": 2355,
+    "summary": "Defines function tool schemas for LLMs to execute various git operations like status and diff.",
+    "padFile": "src_tools.part1.md"
+  },
+  "src/tools/lspTools.ts": {
+    "mtimeMs": 1797204746000,
+    "size": 2071,
+    "summary": "Runs Language Server Protocol tools with path resolution and sensitive file access blocking.",
+    "padFile": "src_tools.part1.md"
+  },
+  "src/tools/proToolSchemas.ts": {
+    "mtimeMs": 1797126392000,
+    "size": 3061,
+    "summary": "Provides tool definitions for detecting project stacks, test runners, and build commands.",
+    "padFile": "src_tools.part1.md"
+  },
+  "src/tools/readTools.ts": {
+    "mtimeMs": 1797287288000,
+    "size": 5643,
+    "summary": "Executes read tools like list_files by resolving globs, limiting results, and handling sensitive file path checks securely.",
+    "padFile": "src_tools.part1.md"
+  },
+  "src/tools/registry.ts": {
+    "mtimeMs": 1797153126000,
+    "size": 2151,
+    "summary": "Defines capability scopes and interfaces for registering and managing tool execution contexts and results.",
+    "padFile": "src_tools.part1.md"
+  },
+  "src/tools/snapshotDiff.ts": {
+    "mtimeMs": 1797204742000,
+    "size": 3851,
+    "summary": "Resolves workspace paths and builds diff summaries with preview lines for file changes.",
+    "padFile": "src_tools.part1.md"
+  },
+  "src/tools/terminalCwd.ts": {
+    "mtimeMs": 1797126392000,
+    "size": 2007,
+    "summary": "Validates terminal command targets against the workspace root to resolve safe current working directories.",
+    "padFile": "src_tools.part1.md"
+  },
+  "src/tools/terminalExec.ts": {
+    "mtimeMs": 1797250864000,
+    "size": 3895,
+    "summary": "Manages child processes for terminal execution, tracking output and enabling process termination by call ID.",
+    "padFile": "src_tools.part1.md"
+  },
+  "src/tools/terminalRunner.ts": {
+    "mtimeMs": 1797126392000,
+    "size": 736,
+    "summary": "Creates and manages a secondary VS Code terminal for running commands within the active workspace root.",
+    "padFile": "src_tools.part1.md"
+  },
+  "src/tools/testTools.ts": {
+    "mtimeMs": 1797159814000,
+    "size": 5786,
+    "summary": "Detects programming language runners and executes test commands within a specified directory.",
+    "padFile": "src_tools.part1.md"
+  },
+  "src/tools/toolMiddleware.ts": {
+    "mtimeMs": 1797149676000,
+    "size": 1222,
+    "summary": "Defines the context and composition logic for middleware handling tool calls in an agent loop.",
+    "padFile": "src_tools.part2.md"
+  },
+  "src/tools/tools.ts": {
+    "mtimeMs": 1797287228000,
+    "size": 7018,
+    "summary": "Orchestrates tool execution by routing requests to git, LSP, read, registry, or builtin packs while enforcing safety limits.",
+    "padFile": "src_tools.part2.md"
+  },
+  "src/tools/toolSchemas.ts": {
+    "mtimeMs": 1797153126000,
+    "size": 2762,
+    "summary": "Categorizes tools into read-only and mutating sets and provides definitions for the entire tool catalog.",
+    "padFile": "src_tools.part2.md"
+  },
+  "src/tools/toolStepExecutor.ts": {
+    "mtimeMs": 1797204182000,
+    "size": 8311,
+    "summary": "Executes approved tool calls, manages output trimming, and handles policy checks within a tool step.",
+    "padFile": "src_tools.part2.md"
+  },
+  "src/ui/controllers/modelController.ts": {
+    "mtimeMs": 1797204318000,
+    "size": 5759,
+    "summary": "Manages LLM model loading, configuration synchronization, and token estimation for the application.",
+    "padFile": "src_ui_controllers.md"
+  },
+  "src/ui/controllers/providerContext.ts": {
+    "mtimeMs": 1797287282000,
+    "size": 7283,
+    "summary": "Defines the provider context interface integrating LLM clients, diff providers, personas, and various UI host controllers.",
+    "padFile": "src_ui_controllers.md"
+  },
+  "src/ui/controllers/providerHosts.ts": {
+    "mtimeMs": 1797286888000,
+    "size": 7156,
+    "summary": "Defines createRouterHost.",
+    "padFile": "src_ui_controllers.md"
+  },
+  "src/ui/controllers/sessionController.ts": {
+    "mtimeMs": 1797231386000,
+    "size": 6536,
+    "summary": "Handles chat session lifecycle including history management, snapshotting, restoration, and title generation for user interactions.",
+    "padFile": "src_ui_controllers.md"
+  },
+  "src/ui/controllers/slashCommands.ts": {
+    "mtimeMs": 1797287276000,
+    "size": 8355,
+    "summary": "Defines slash command handlers to list personas, pipelines, skills, and manage theme configurations.",
+    "padFile": "src_ui_controllers.md"
+  },
+  "src/ui/controllers/turnSetup.ts": {
+    "mtimeMs": 1797287168000,
+    "size": 5293,
+    "summary": "Builds recent chat digests, resolves target folders, and runs methodology discovery steps for AI turns.",
+    "padFile": "src_ui_controllers.md"
+  },
+  "src/ui/controllers/userMessagePipeline.ts": {
+    "mtimeMs": 1797287330000,
+    "size": 11808,
+    "summary": "Executes the user message pipeline by resolving intents, personas, smart mentions, and building grounding packs.",
+    "padFile": "src_ui_controllers.md"
+  },
+  "src/ui/runners/agentTurnRunner.ts": {
+    "mtimeMs": 1797126392000,
+    "size": 8805,
+    "summary": "Executes normal agent turns by managing loops, streaming responses, and handling tool calls or terminal execution.",
+    "padFile": "src_ui_runners.md"
+  },
+  "src/ui/runners/agentTurnTypes.ts": {
+    "mtimeMs": 1797149008000,
+    "size": 1270,
+    "summary": "Defines the AgentTurnHost interface to manage LLM clients, diff providers, chat history, and user approval requests.",
+    "padFile": "src_ui_runners.md"
+  },
+  "src/ui/runners/autoHost.ts": {
+    "mtimeMs": 1797287308000,
+    "size": 2813,
+    "summary": "Runs automatic AI turns by refreshing project data, managing task ledgers, and executing auto state machines.",
+    "padFile": "src_ui_runners.md"
+  },
+  "src/ui/runners/expressPlanRunner.ts": {
+    "mtimeMs": 1797149008000,
+    "size": 3967,
+    "summary": "Defines the ExpressHost interface and exports functions to start or refine an express plan.",
+    "padFile": "src_ui_runners.md"
+  },
+  "src/ui/runners/expressRunner.ts": {
+    "mtimeMs": 1797287330000,
+    "size": 6111,
+    "summary": "Executes Express plans by managing LLM loops, streaming batches, and committing self-generated code changes.",
+    "padFile": "src_ui_runners.md"
+  },
+  "src/ui/runners/harnessHost.ts": {
+    "mtimeMs": 1797287182000,
+    "size": 3949,
+    "summary": "Runs harness turns by processing user input, tracking generation streams, and managing turn-specific abort controllers.",
+    "padFile": "src_ui_runners.md"
+  },
+  "src/ui/runners/pipelineHost.ts": {
+    "mtimeMs": 1797287184000,
+    "size": 3494,
+    "summary": "Executes custom pipelines by retrieving pipeline definitions and handling errors when specified pipelines are missing.",
+    "padFile": "src_ui_runners.md"
+  },
+  "src/ui/runners/probeHost.ts": {
+    "mtimeMs": 1797287316000,
+    "size": 2833,
+    "summary": "Manages probe turns by refreshing project state, checking workspace roots, and running probe state machines.",
+    "padFile": "src_ui_runners.md"
+  },
+  "src/ui/runners/registerModes.ts": {
+    "mtimeMs": 1797287198000,
+    "size": 4521,
+    "summary": "Registers built-in AI modes like Express, Harness, Pipeline, and Probe with the system mode registry.",
+    "padFile": "src_ui_runners.md"
+  },
+  "src/ui/sidebar/messageRouter.ts": {
+    "mtimeMs": 1797286888000,
+    "size": 7272,
+    "summary": "Manages sidebar webview communication, model loading/unloading, and UI settings synchronization.",
+    "padFile": "src_ui_sidebar.md"
+  },
+  "src/ui/sidebar/settingsHtml.ts": {
+    "mtimeMs": 1797234152000,
+    "size": 11060,
+    "summary": "Generates HTML content for the settings popover including controls for development granularity options.",
+    "padFile": "src_ui_sidebar.md"
+  },
+  "src/ui/sidebar/settingsSync.ts": {
+    "mtimeMs": 1797234152000,
+    "size": 8262,
+    "summary": "Handles reading UI settings payloads and applying updates to provider configurations and theme selections.",
+    "padFile": "src_ui_sidebar.md"
+  },
+  "src/ui/sidebar/SidebarProvider.ts": {
+    "mtimeMs": 1797204820000,
+    "size": 13225,
+    "summary": "Implements the main sidebar panel provider integrating LLM clients, debug reports, and inline editing capabilities.",
+    "padFile": "src_ui_sidebar.md"
+  },
+  "src/ui/sidebar/webviewHtml.ts": {
+    "mtimeMs": 1797286888000,
+    "size": 8271,
+    "summary": "Generates the HTML template for the sidebar webview with embedded scripts and styles.",
+    "padFile": "src_ui_sidebar.md"
+  },
+  "src/ui/workspace/attachmentIO.ts": {
+    "mtimeMs": 1797204820000,
+    "size": 3923,
+    "summary": "Handles reading image files from URIs, parsing raw data into file paths, and reporting attachment failures.",
+    "padFile": "src_ui_workspace.md"
+  },
+  "src/ui/workspace/attachments.ts": {
+    "mtimeMs": 1797286888000,
+    "size": 7537,
+    "summary": "Handles file attachment management, token estimation, and sensitive file path validation.",
+    "padFile": "src_ui_workspace.md"
+  },
+  "src/ui/workspace/changedFiles.ts": {
+    "mtimeMs": 1797126392000,
+    "size": 3385,
+    "summary": "Tracks modified files in the workspace by recording their status, content changes, and managing snapshot diffs.",
+    "padFile": "src_ui_workspace.md"
+  },
+  "src/ui/workspace/editorContext.ts": {
+    "mtimeMs": 1797204804000,
+    "size": 2085,
+    "summary": "Provides context about the active editor by retrieving selections, file snapshots, and converting URIs to attachments.",
+    "padFile": "src_ui_workspace.md"
+  },
+  "src/ui/workspace/projectSetup.ts": {
+    "mtimeMs": 1797204534000,
+    "size": 3105,
+    "summary": "Ensures project guidance is generated or loaded from rulesets when the agent mode is not readonly.",
+    "padFile": "src_ui_workspace.md"
+  },
+  "src/ui/workspace/sessionPicker.ts": {
+    "mtimeMs": 1797126442000,
+    "size": 4764,
+    "summary": "Manages chat session selection, persistence, and deletion through a quick pick interface for users.",
+    "padFile": "src_ui_workspace.md"
+  },
+  "src/ui/workspace/workspaceEvents.ts": {
+    "mtimeMs": 1797235144000,
+    "size": 7229,
+    "summary": "Registers workspace watchers to handle file changes, persona lists, pipelines, and various UI interactions.",
+    "padFile": "src_ui_workspace.md"
+  },
+  "src/workers/repoWorker.ts": {
+    "mtimeMs": 1797126392000,
+    "size": 2763,
+    "summary": "Executes background tasks like scanning project code files and searching text within the repository.",
+    "padFile": "src_workers.md"
+  },
+  "tsconfig.json": {
+    "mtimeMs": 1796959694000,
+    "size": 355,
+    "summary": "Defines TypeScript compiler options including target version, module resolution, and strict type checking settings.",
+    "padFile": "root.md"
+  },
+  "webview-ui/autocomplete.ts": {
+    "mtimeMs": 1797039540000,
+    "size": 6165,
+    "summary": "Defines interfaces and exports a controller for managing autocomplete suggestions in the webview UI.",
+    "padFile": "webview_ui.part1.md"
+  },
+  "webview-ui/autocompleteMatch.ts": {
+    "mtimeMs": 1797039540000,
+    "size": 983,
+    "summary": "Implements logic to score and sort workspace files based on user query matches against smart mentions.",
+    "padFile": "webview_ui.part1.md"
+  },
+  "webview-ui/changedFilesTray.ts": {
+    "mtimeMs": 1797031792000,
+    "size": 3449,
+    "summary": "Renders a tray component that displays summary statistics of added and removed files from the workspace.",
+    "padFile": "webview_ui.part1.md"
+  },
+  "webview-ui/chipsUi.ts": {
+    "mtimeMs": 1797031812000,
+    "size": 2970,
+    "summary": "Manages state and rendering logic for file and image chips within the context UI row.",
+    "padFile": "webview_ui.part1.md"
+  },
+  "webview-ui/domEvents.ts": {
+    "mtimeMs": 1797119142000,
+    "size": 4370,
+    "summary": "Binds various webview DOM events to handlers for autocomplete, prompt history, and model selection.",
+    "padFile": "webview_ui.part1.md"
+  },
+  "webview-ui/doubtCard.ts": {
+    "mtimeMs": 1797031792000,
+    "size": 3532,
+    "summary": "Renders a doubt card UI component by creating DOM elements and escaping HTML for the title, badge, and question content.",
+    "padFile": "webview_ui.part1.md"
+  },
+  "webview-ui/dragDrop.ts": {
+    "mtimeMs": 1797031310000,
+    "size": 3872,
+    "summary": "Sets up drag-and-drop functionality by managing overlay visibility and extracting URI lists from data transfer events.",
+    "padFile": "webview_ui.part1.md"
+  },
+  "webview-ui/emptyState.ts": {
+    "mtimeMs": 1797030920000,
+    "size": 6590,
+    "summary": "Defines language presets with suggestions and provides functions to render an empty state for the chat interface.",
+    "padFile": "webview_ui.part1.md"
+  },
+  "webview-ui/expressCards.ts": {
+    "mtimeMs": 1797149012000,
+    "size": 4636,
+    "summary": "Exports a card context interface and renders an express push card component displaying commit count and header details.",
+    "padFile": "webview_ui.part1.md"
+  },
+  "webview-ui/expressPlanCard.ts": {
+    "mtimeMs": 1797031770000,
+    "size": 3124,
+    "summary": "Renders an express plan card UI by creating DOM elements, handling methodology badges, and removing the empty state.",
+    "padFile": "webview_ui.part1.md"
+  },
+  "webview-ui/main.ts": {
+    "mtimeMs": 1797204582000,
+    "size": 10296,
+    "summary": "Initializes the webview UI by importing and setting up all core components, event handlers, and state managers.",
+    "padFile": "webview_ui.part1.md"
+  },
+  "webview-ui/markdown.ts": {
+    "mtimeMs": 1797119756000,
+    "size": 5748,
+    "summary": "Provides utilities for parsing, formatting, and rendering Markdown content with hooks for code blocks and terminal commands.",
+    "padFile": "webview_ui.part1.md"
+  },
+  "webview-ui/markdownCodeBlock.ts": {
+    "mtimeMs": 1797035448000,
+    "size": 1791,
+    "summary": "Escapes HTML characters and creates styled DOM elements for displaying code blocks within the markdown renderer.",
+    "padFile": "webview_ui.part1.md"
+  },
+  "webview-ui/promptHistory.ts": {
+    "mtimeMs": 1797119142000,
+    "size": 2296,
+    "summary": "Manages a circular buffer of user input history to support up/down arrow navigation in the chat interface.",
+    "padFile": "webview_ui.part1.md"
+  },
+  "webview-ui/scrollManager.ts": {
+    "mtimeMs": 1797117654000,
+    "size": 1257,
+    "summary": "Handles automatic scrolling to the bottom of the chat container and manages pinned scroll state logic.",
+    "padFile": "webview_ui.part1.md"
+  },
+  "webview-ui/sessionRestore.ts": {
+    "mtimeMs": 1797119156000,
+    "size": 4692,
+    "summary": "Attaches hover actions to chat messages and exports functions for rendering markdown, tool cards, and summary cards.",
+    "padFile": "webview_ui.part1.md"
+  },
+  "webview-ui/settingsPanel.ts": {
+    "mtimeMs": 1797234152000,
+    "size": 8498,
+    "summary": "Manages UI settings by populating model selection dropdowns and updating granularity labels based on user configuration.",
+    "padFile": "webview_ui.part1.md"
+  },
+  "webview-ui/streamState.ts": {
+    "mtimeMs": 1797162018000,
+    "size": 6230,
+    "summary": "Creates a stream controller that manages live status indicators, scroll behavior, and integrates markdown rendering hooks.",
+    "padFile": "webview_ui.part1.md"
+  },
+  "webview-ui/styles.css": {
+    "mtimeMs": 1797149010000,
+    "size": 36890,
+    "summary": "Defines global CSS styles for the webview interface including layout, typography, colors, and responsive overflow handling.",
+    "padFile": "webview_ui.part2.md"
+  },
+  "webview-ui/summaryCards.ts": {
+    "mtimeMs": 1797039540000,
+    "size": 3162,
+    "summary": "Renders compacted conversation cards displaying token usage statistics and a list of summarized message lines.",
+    "padFile": "webview_ui.part2.md"
+  },
+  "webview-ui/toolCards.ts": {
+    "mtimeMs": 1797030922000,
+    "size": 4421,
+    "summary": "Defines diff summary types and renders collapsible tool cards with file preview boxes.",
+    "padFile": "webview_ui.part2.md"
+  },
+  "webview-ui/toolMessageHandlers.ts": {
+    "mtimeMs": 1797118918000,
+    "size": 5196,
+    "summary": "Handles tool lifecycle messages by creating UI cards and parsing terminal command arguments.",
+    "padFile": "webview_ui.part2.md"
+  },
+  "webview-ui/transport.ts": {
+    "mtimeMs": 1797204522000,
+    "size": 2005,
+    "summary": "Creates client transport interfaces for VS Code postMessage communication and WebSocket connections.",
+    "padFile": "webview_ui.part2.md"
+  },
+  "webview-ui/types.ts": {
+    "mtimeMs": 1797286888000,
+    "size": 2056,
+    "summary": "Defines TypeScript interfaces and types for the webview UI including models, attachments, and agent modes.",
+    "padFile": "webview_ui.part2.md"
+  },
+  "webview-ui/uiStatusHandlers.ts": {
+    "mtimeMs": 1797039618000,
+    "size": 2282,
+    "summary": "Applies theme messages, microphone states, and context usage updates to the webview UI elements.",
+    "padFile": "webview_ui.part2.md"
+  },
+  "webview-ui/webviewHandlers.ts": {
+    "mtimeMs": 1797119156000,
+    "size": 7824,
+    "summary": "Manages webview UI rendering, message handling, and integrates various card components for chat interactions.",
+    "padFile": "webview_ui.part2.md"
+  },
+  "workflows/ci.yml": {
+    "mtimeMs": 1797056658000,
+    "size": 432,
+    "summary": "Defines GitHub Actions CI pipeline to checkout code, setup Node.js, run tests, typecheck, and build.",
+    "padFile": "workflows.md"
+  },
+  "src/infra/storage/projectIndex.ts": {
+    "mtimeMs": 1797287256000,
+    "size": 6519,
+    "summary": "Maintains a project index by scanning files to track exports, imports, and metadata for fast code navigation.",
+    "padFile": "src_infra_storage.md"
+  },
+  "src/infra/storage/projectRunInfo.ts": {
+    "mtimeMs": 1797286486000,
+    "size": 1935,
+    "summary": "Extracts executable commands from package.json or pyproject.toml files to suggest relevant run scripts for the project.",
+    "padFile": "src_infra_storage.md"
+  },
+  "src/test/deepAuditAndIndex.test.mjs": {
+    "mtimeMs": 1797287338000,
+    "size": 3552,
+    "summary": "Validates that guidance questions route to QA inspection and harness refreshes project storage correctly.",
+    "padFile": "src_test.part1.md"
+  },
+  "src/test/projectPadAuto.test.mjs": {
+    "mtimeMs": 1797287452000,
+    "size": 1475,
+    "summary": "Tests project pad auto-refresh logic, routing questions to QA inspection, and extracting run instructions across modes.",
+    "padFile": "src_test.part2.md"
+  },
+  "src/test/uiContract.test.mjs": {
+    "mtimeMs": 1797286888000,
+    "size": 2172,
+    "summary": "Validates zero drift between UI/extension message contracts, DOM IDs, and package.json commands via recursive file walking.",
+    "padFile": "src_test.part2.md"
+  }
+}

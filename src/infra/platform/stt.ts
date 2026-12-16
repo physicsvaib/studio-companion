@@ -3,7 +3,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { ChildProcess, spawn } from 'child_process';
 import { logError, logInfo } from '../../core/logging/logger';
-import { commandExists } from '../../core/config/sttConfig';
+import { commandExists, execFileAsync } from '../../core/config/sttConfig';
 import { transcribeWavFile } from './whisperClient';
 
 export { DEFAULT_STT_CONFIG, SttConfig, ensureSttConfig, readSttConfig } from '../../core/config/sttConfig';
@@ -22,13 +22,28 @@ async function resolveRecorderCommand(outWav: string): Promise<{ cmd: string; ar
     if (await commandExists('ffmpeg')) return { cmd: 'ffmpeg', args: ['-y', '-f', 'avfoundation', '-i', ':0', '-ar', '16000', '-ac', '1', outWav] };
     throw new Error('No macOS audio recorder found. Install sox (`brew install sox`) or ffmpeg.');
   }
-  if (await commandExists('ffmpeg')) return { cmd: 'ffmpeg', args: ['-y', '-f', 'dshow', '-i', 'audio=Microphone', '-ar', '16000', '-ac', '1', outWav] };
+  if (await commandExists('ffmpeg')) {
+    const dev = await resolveWinDshowAudioDevice();
+    return { cmd: 'ffmpeg', args: ['-y', '-f', 'dshow', '-i', `audio=${dev}`, '-ar', '16000', '-ac', '1', outWav] };
+  }
   throw new Error('No audio recorder found. Install ffmpeg or configure VS Code Speech.');
+}
+
+async function resolveWinDshowAudioDevice(): Promise<string> {
+  try {
+    await execFileAsync('ffmpeg', ['-hide_banner', '-list_devices', 'true', '-f', 'dshow', '-i', 'dummy'], { timeout: 3000 });
+  } catch (err) {
+    const stderr = String((err as { stderr?: string })?.stderr || '');
+    const m = stderr.match(/"([^"]+)"\s*\(audio\)/i);
+    if (m?.[1]) return m[1];
+  }
+  return 'Microphone';
 }
 
 export class NativeMicRecorder {
   private proc: ChildProcess | null = null;
   private wavPath: string | null = null;
+  private cmdName = '';
   private stderrChunks: string[] = [];
 
   public isRecording(): boolean { return this.proc !== null; }
@@ -39,8 +54,9 @@ export class NativeMicRecorder {
     const { cmd, args } = await resolveRecorderCommand(outWav);
     logInfo('STT', `Starting mic capture: ${cmd} ${args.join(' ')}`);
     this.wavPath = outWav;
+    this.cmdName = cmd;
     this.stderrChunks = [];
-    this.proc = spawn(cmd, args, { stdio: ['ignore', 'ignore', 'pipe'] });
+    this.proc = spawn(cmd, args, { stdio: ['pipe', 'ignore', 'pipe'], windowsHide: true });
     this.proc.stderr?.on('data', (chunk: Buffer) => this.stderrChunks.push(chunk.toString('utf8')));
     this.proc.on('error', (err) => logError('STT', `Recorder process error (${cmd})`, err));
   }
@@ -48,15 +64,21 @@ export class NativeMicRecorder {
   public async stopAndTranscribe(): Promise<string> {
     const proc = this.proc;
     const wavPath = this.wavPath;
+    const cmdName = this.cmdName;
     this.proc = null;
     this.wavPath = null;
+    this.cmdName = '';
     if (!proc || !wavPath) return '';
 
     await new Promise<void>((resolve) => {
       let settled = false;
       const done = () => { if (!settled) { settled = true; resolve(); } };
       proc.once('close', done);
-      proc.kill('SIGINT');
+      if (cmdName === 'ffmpeg' && proc.stdin?.writable) {
+        try { proc.stdin.write('q\n'); proc.stdin.end(); } catch { proc.kill('SIGINT'); }
+      } else {
+        proc.kill('SIGINT');
+      }
       setTimeout(() => { try { proc.kill('SIGKILL'); } catch { /* exited */ } done(); }, 1500);
     });
 
