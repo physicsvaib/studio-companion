@@ -31,9 +31,7 @@ const SCRATCH_REL = ['.studio_companion', 'scratch_pad'];
 
 function getScratchDirPath(): string {
   const root = getActiveWorkspaceRootPath();
-  if (!root) {
-    throw new Error('Open a workspace folder to use Express Mode.');
-  }
+  if (!root) throw new Error('Open a workspace folder to use Express Mode.');
   return path.join(root, ...SCRATCH_REL);
 }
 
@@ -60,18 +58,11 @@ export async function readScratchFile(file: ScratchPadFile): Promise<string> {
 
 export function parseHandoffTasks(handoffContent: string): HandoffTask[] {
   const tasks: HandoffTask[] = [];
-  const lines = handoffContent.split('\n');
   let idx = 0;
-  for (const line of lines) {
+  for (const line of handoffContent.split('\n')) {
     const m = line.match(/^\s*-\s*\[( |x|X)\]\s+(.+)$/);
-    if (m) {
-      tasks.push({
-        index: idx++,
-        title: m[2].trim(),
-        done: m[1].toLowerCase() === 'x',
-        rawLine: line,
-      });
-    }
+    if (!m) continue;
+    tasks.push({ index: idx++, title: m[2].trim(), done: m[1].toLowerCase() === 'x', rawLine: line });
   }
   return tasks;
 }
@@ -79,58 +70,22 @@ export function parseHandoffTasks(handoffContent: string): HandoffTask[] {
 export async function markHandoffTaskDone(taskIndex: number, note?: string): Promise<void> {
   const content = await readScratchFile('handoff.md');
   if (!content) return;
-
   let current = 0;
   const updated = content
     .split('\n')
     .map((line) => {
       const m = line.match(/^(\s*-\s*\[)( |x|X)(\]\s+.+)$/);
-      if (m) {
-        if (current === taskIndex) {
-          current++;
-          const suffix = note ? ` — _${note}_` : '';
-          return `${m[1]}x${m[3]}${suffix}`;
-        }
+      if (!m) return line;
+      if (current !== taskIndex) {
         current++;
+        return line;
       }
-      return line;
+      current++;
+      return `${m[1]}x${m[3]}${note ? ` — _${note}_` : ''}`;
     })
     .join('\n');
-
   await writeScratchFile('handoff.md', updated);
 }
 
-export async function appendProblemFaced(entry: {
-  taskTitle: string;
-  attempt: number;
-  problem: string;
-  solution?: string;
-}): Promise<void> {
-  const existing = await readScratchFile('problem_faced.md');
-  const header = existing.trim() ? existing.trim() + '\n\n' : '# Problems Faced & Solutions\n\n';
-  const block = [
-    `## Task: ${entry.taskTitle} (Attempt ${entry.attempt})`,
-    `- **Problem:** ${entry.problem}`,
-    `- **Solution:** ${entry.solution || '_Pending resolution_'}`,
-  ].join('\n');
-
-  await writeScratchFile('problem_faced.md', header + block);
-}
-
-export async function updateLastProblemSolution(solution: string): Promise<void> {
-  const existing = await readScratchFile('problem_faced.md');
-  if (!existing) return;
-  const updated = existing.replace(
-    /(- \*\*Solution:\*\* )_Pending resolution_(?![\s\S]*_Pending resolution_)/,
-    `$1${solution}`
-  );
-  await writeScratchFile('problem_faced.md', updated);
-}
-
-export async function getRecentProblemsSlice(maxChars = 1600): Promise<string> {
-  const content = await readScratchFile('problem_faced.md');
-  if (!content.trim()) return '';
-  return content.length > maxChars ? '...' + content.slice(-maxChars) : content;
-}
-
+export * from './scratchpadProblems';
 export * from './scratchpadLogs';

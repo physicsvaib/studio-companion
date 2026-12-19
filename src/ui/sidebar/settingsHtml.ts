@@ -6,21 +6,18 @@ export function renderSettingsPopoverHtml(): string {
       <div class="sp-head"><span>Studio Companion Settings</span><button id="closeSettingsBtn" class="btn ghost mini">Close</button></div>
 
       <div class="sp-section">
-        <div class="sp-cat">Development &amp; Granularity</div>
-        <label class="sp-wide" title="Controls how much code the model writes per turn. Lower = smaller, faster, less hallucination.">
-          <span class="sp-lbl">Step Granularity ${h('1 = Small & Fast Feedback (1 file/edit per step; fewer hallucinations & timeouts). 2 = Balanced (1-2 related edits). 3 = Batch (multi-file; needs larger context).')}</span>
-          <div class="sp-slider-row">
-            <input id="settingDevelopmentGranularity" type="range" min="1" max="3" step="1" value="1" />
-            <span id="settingGranularityLabel" class="sp-slider-val">Small &amp; Fast</span>
-          </div>
-        </label>
+        <div class="sp-cat">LLM Models, Routing &amp; Connection</div>
         <div class="sp-grid">
-          <label><span class="sp-lbl">Max File Lines ${h('Maximum line count for created/edited code files (20-2000, default 100). Split larger files into smaller cohesive modules.')}</span><input id="settingMaxFileLines" type="number" min="20" max="2000" step="10" /></label>
-          <label><span class="sp-lbl">Max Loop Steps ${h('Max model tool-call turns per request. Higher = deeper autonomous work; lower = stops earlier to avoid runaway loops.')}</span><input id="settingMaxAgentSteps" type="number" min="1" max="100" /></label>
-          <label><span class="sp-lbl">Max Tool Retries ${h('Consecutive identical tool failures before pausing for human help. Higher = more retries; lower = faster escalation.')}</span><input id="settingMaxToolRetries" type="number" min="1" max="10" /></label>
+          <label><span class="sp-lbl">Provider ${h('Local LLM server backend. Auto-Detect probes LM Studio, Ollama, vLLM, and llama.cpp.')}</span><select id="settingProvider"><option value="auto">Auto-Detect</option><option value="lmstudio">LM Studio</option><option value="ollama">Ollama</option><option value="vllm">vLLM</option><option value="llamacpp">llama.cpp</option><option value="openai-compatible">OpenAI-Compatible</option></select></label>
+          <label><span class="sp-lbl">Server URL ${h('HTTP base URL of your local LLM server (default http://localhost:1234).')}</span><input id="settingBaseUrl" type="text" placeholder="http://localhost:1234" /></label>
+          <label><span class="sp-lbl">Default Model ${h('Model ID auto-selected on startup.')}</span><select id="settingDefaultModel"><option value="">(Auto / First Loaded)</option></select></label>
+          <label><span class="sp-lbl">Small / Fast Model ${h('Lightweight model used for quick chat, intent routing & inline autocomplete so main model stays free for coding.')}</span><select id="settingSmallModel"><option value="">(None / Same as Main)</option></select></label>
+          <label><span class="sp-lbl">Routing Strategy ${h('Hybrid: small model for chat, main for coding. Separate Models: also routes light Q&A to small model. Single Model Effort: switches reasoning_effort only.')}</span><select id="settingRoutingStrategy"><option value="hybrid">Hybrid (Small Chat + Main Agent)</option><option value="separate_models">Separate Models</option><option value="single_model_effort">Single Model Effort</option></select></label>
+          <label><span class="sp-lbl">Default Effort ${h('Thinking budget for normal turns. None = fastest; High = deepest reasoning (slower).')}</span><select id="settingDefaultEffort"><option value="none">None (No Think)</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label>
+          <label><span class="sp-lbl">Reasoning Control ${h('How thinking is toggled: Auto sends API reasoning_effort + /no_think tag for local models.')}</span><select id="settingReasoningControl"><option value="auto">Auto (API + /no_think)</option><option value="api_effort">API reasoning_effort</option><option value="qwen_no_think">/no_think Tag</option><option value="off">Off</option></select></label>
           <label><span class="sp-lbl">Temperature ${h('Sampling randomness (0 = deterministic code, 0.2 = focused, >0.7 = creative but higher hallucination risk).')}</span><input id="settingTemperature" type="number" min="0" max="2" step="0.1" /></label>
-          <label><span class="sp-lbl">Verify Command ${h('Optional shell command run automatically after file edits (e.g. npm test). Slows turns slightly when set.')}</span><input id="settingVerifyCommand" type="text" placeholder="e.g. npm test" /></label>
         </div>
+        <label class="sp-check"><input id="settingUseLlmRouter" type="checkbox" /> Use Small Model for fast LLM intent routing ${h('Uses the Small Model to classify ambiguous prompts (CHAT/QA/AGENT). Disable if you want zero pre-turn routing calls.')}</label>
       </div>
 
       <div class="sp-section">
@@ -49,6 +46,23 @@ export function renderSettingsPopoverHtml(): string {
       </div>
 
       <div class="sp-section">
+        <div class="sp-cat">Development &amp; Granularity</div>
+        <label class="sp-wide" title="Controls how much code the model writes per turn. Lower = smaller, faster, less hallucination.">
+          <span class="sp-lbl">Step Granularity ${h('1 = Small & Fast Feedback (1 file/edit per step; fewer hallucinations & timeouts). 2 = Balanced (1-2 related edits). 3 = Batch (multi-file; needs larger context).')}</span>
+          <div class="sp-slider-row">
+            <input id="settingDevelopmentGranularity" type="range" min="1" max="3" step="1" value="1" />
+            <span id="settingGranularityLabel" class="sp-slider-val">Small &amp; Fast</span>
+          </div>
+        </label>
+        <div class="sp-grid">
+          <label><span class="sp-lbl">Max File Lines ${h('Maximum line count for created/edited code files (20-2000, default 100). Split larger files into smaller cohesive modules.')}</span><input id="settingMaxFileLines" type="number" min="20" max="2000" step="10" /></label>
+          <label><span class="sp-lbl">Max Loop Steps ${h('Max model tool-call turns per request. Higher = deeper autonomous work; lower = stops earlier to avoid runaway loops.')}</span><input id="settingMaxAgentSteps" type="number" min="1" max="100" /></label>
+          <label><span class="sp-lbl">Max Tool Retries ${h('Consecutive identical tool failures before pausing for human help. Higher = more retries; lower = faster escalation.')}</span><input id="settingMaxToolRetries" type="number" min="1" max="10" /></label>
+          <label><span class="sp-lbl">Verify Command ${h('Optional shell command run automatically after file edits (e.g. npm test). Slows turns slightly when set.')}</span><input id="settingVerifyCommand" type="text" placeholder="e.g. npm test" /></label>
+        </div>
+      </div>
+
+      <div class="sp-section">
         <div class="sp-cat">Inline Autocomplete (Fast Model)</div>
         <label class="sp-check"><input id="settingEnableInlineAutocomplete" type="checkbox" /> Enable Inline Autocomplete (Ghost Text) ${h('Shows ghost-text line completions while typing using your Fast/Small model (pauses automatically when chat/agent is busy).')}</label>
         <div class="sp-grid">
@@ -59,26 +73,16 @@ export function renderSettingsPopoverHtml(): string {
       </div>
 
       <div class="sp-section">
-        <div class="sp-cat">Timeouts &amp; Limits</div>
+        <div class="sp-cat">Timeouts, Limits &amp; Theme</div>
+        <label class="sp-check"><input id="settingEnableLoadingGame" type="checkbox" /> Project Pulse while waiting ${h('Prepares project facts & awareness quiz on start and displays a compact window while the model is working. Disable for zero startup/background processing.')}</label>
         <div class="sp-grid">
+          <label><span class="sp-lbl">Pulse Mode ${h('Facts Mode rotates project insights; Interactive Quiz tests your awareness of the codebase & execution.')}</span><select id="settingLoadingGameMode"><option value="facts">Facts Mode</option><option value="interactive">Interactive Quiz</option><option value="insights">File Insights</option></select></label>
           <label><span class="sp-lbl">Terminal (s) ${h('Max seconds a terminal/test command may run before timing out. Increase for slow builds/tests.')}</span><input id="settingTerminalTimeout" type="number" min="5" max="600" step="5" /></label>
           <label><span class="sp-lbl">Router Timeout (ms) ${h('Max ms for fast LLM intent classification before falling back to deterministic rules. Lower = snappier fallback.')}</span><input id="settingRouterTimeoutMs" type="number" min="500" max="30000" step="250" /></label>
-        </div>
-      </div>
-
-      <div class="sp-section">
-        <div class="sp-cat">Models, Routing &amp; Connection</div>
-        <div class="sp-grid">
-          <label><span class="sp-lbl">Provider ${h('Local LLM server backend. Auto-Detect probes LM Studio, Ollama, vLLM, and llama.cpp.')}</span><select id="settingProvider"><option value="auto">Auto-Detect</option><option value="lmstudio">LM Studio</option><option value="ollama">Ollama</option><option value="vllm">vLLM</option><option value="llamacpp">llama.cpp</option><option value="openai-compatible">OpenAI-Compatible</option></select></label>
-          <label><span class="sp-lbl">Server URL ${h('HTTP base URL of your local LLM server (default http://localhost:1234).')}</span><input id="settingBaseUrl" type="text" placeholder="http://localhost:1234" /></label>
-          <label><span class="sp-lbl">Default Model ${h('Model ID auto-selected on startup.')}</span><select id="settingDefaultModel"><option value="">(Auto / First Loaded)</option></select></label>
-          <label><span class="sp-lbl">Small / Fast Model ${h('Lightweight model used for quick chat, intent routing & inline autocomplete so main model stays free for coding.')}</span><select id="settingSmallModel"><option value="">(None / Same as Main)</option></select></label>
-          <label><span class="sp-lbl">Routing Strategy ${h('Hybrid: small model for chat, main for coding. Separate Models: also routes light Q&A to small model. Single Model Effort: switches reasoning_effort only.')}</span><select id="settingRoutingStrategy"><option value="hybrid">Hybrid (Small Chat + Main Agent)</option><option value="separate_models">Separate Models</option><option value="single_model_effort">Single Model Effort</option></select></label>
-          <label><span class="sp-lbl">Default Effort ${h('Thinking budget for normal turns. None = fastest; High = deepest reasoning (slower).')}</span><select id="settingDefaultEffort"><option value="none">None (No Think)</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label>
-          <label><span class="sp-lbl">Reasoning Control ${h('How thinking is toggled: Auto sends API reasoning_effort + /no_think tag for local models.')}</span><select id="settingReasoningControl"><option value="auto">Auto (API + /no_think)</option><option value="api_effort">API reasoning_effort</option><option value="qwen_no_think">/no_think Tag</option><option value="off">Off</option></select></label>
+          <label><span class="sp-lbl">Web Search ${h('Unlimited web search provider. DuckDuckGo works with zero setup; SearXNG uses your self-hosted Docker instance.')}</span><select id="settingWebSearchProvider"><option value="ddg">DuckDuckGo (Default)</option><option value="searxng">SearXNG (Docker)</option></select></label>
+          <label><span class="sp-lbl">SearXNG URL ${h('Base URL of your self-hosted SearXNG instance (default http://localhost:8080). Run "Setup / Start SearXNG (Docker)" from the menu.')}</span><input id="settingSearxngUrl" type="text" placeholder="http://localhost:8080" /></label>
           <label><span class="sp-lbl">Theme ${h('Visual color palette for the Studio Companion sidebar.')}</span><select id="settingTheme"><option value="default">Default</option><option value="cyberpunk">Cyberpunk</option><option value="aurora">Aurora</option><option value="sunset">Sunset</option><option value="oceanic">Oceanic</option><option value="synthwave">Synthwave</option></select></label>
         </div>
-        <label class="sp-check"><input id="settingUseLlmRouter" type="checkbox" /> Use Small Model for fast LLM intent routing ${h('Uses the Small Model to classify ambiguous prompts (CHAT/QA/AGENT). Disable if you want zero pre-turn routing calls.')}</label>
       </div>
     </div>`;
 }

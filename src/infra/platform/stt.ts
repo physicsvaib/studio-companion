@@ -2,43 +2,12 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { ChildProcess, spawn } from 'child_process';
-import { logError, logInfo } from '../../core/logging/logger';
-import { commandExists, execFileAsync } from '../../core/config/sttConfig';
+import { logError, logInfo, logWarn } from '../../core/logging/logger';
 import { transcribeWavFile } from './whisperClient';
+import { resolveRecorderCommand } from './sttRecorderCmd';
 
 export { DEFAULT_STT_CONFIG, SttConfig, ensureSttConfig, readSttConfig } from '../../core/config/sttConfig';
 export { transcribeWavFile } from './whisperClient';
-
-async function resolveRecorderCommand(outWav: string): Promise<{ cmd: string; args: string[] }> {
-  if (process.platform === 'linux') {
-    if (await commandExists('parecord')) return { cmd: 'parecord', args: ['--format=s16le', '--rate=16000', '--channels=1', '--file-format=wav', outWav] };
-    if (await commandExists('pw-record')) return { cmd: 'pw-record', args: ['--format=s16', '--rate=16000', '--channels=1', outWav] };
-    if (await commandExists('arecord')) return { cmd: 'arecord', args: ['-f', 'S16_LE', '-r', '16000', '-c', '1', '-t', 'wav', outWav] };
-    if (await commandExists('ffmpeg')) return { cmd: 'ffmpeg', args: ['-y', '-f', 'pulse', '-i', 'default', '-ar', '16000', '-ac', '1', outWav] };
-    throw new Error('No Linux audio recorder found. Install parecord, pw-record, arecord, or ffmpeg.');
-  }
-  if (process.platform === 'darwin') {
-    if (await commandExists('rec')) return { cmd: 'rec', args: ['-r', '16000', '-c', '1', '-b', '16', outWav] };
-    if (await commandExists('ffmpeg')) return { cmd: 'ffmpeg', args: ['-y', '-f', 'avfoundation', '-i', ':0', '-ar', '16000', '-ac', '1', outWav] };
-    throw new Error('No macOS audio recorder found. Install sox (`brew install sox`) or ffmpeg.');
-  }
-  if (await commandExists('ffmpeg')) {
-    const dev = await resolveWinDshowAudioDevice();
-    return { cmd: 'ffmpeg', args: ['-y', '-f', 'dshow', '-i', `audio=${dev}`, '-ar', '16000', '-ac', '1', outWav] };
-  }
-  throw new Error('No audio recorder found. Install ffmpeg or configure VS Code Speech.');
-}
-
-async function resolveWinDshowAudioDevice(): Promise<string> {
-  try {
-    await execFileAsync('ffmpeg', ['-hide_banner', '-list_devices', 'true', '-f', 'dshow', '-i', 'dummy'], { timeout: 3000 });
-  } catch (err) {
-    const stderr = String((err as { stderr?: string })?.stderr || '');
-    const m = stderr.match(/"([^"]+)"\s*\(audio\)/i);
-    if (m?.[1]) return m[1];
-  }
-  return 'Microphone';
-}
 
 export class NativeMicRecorder {
   private proc: ChildProcess | null = null;
@@ -79,7 +48,7 @@ export class NativeMicRecorder {
       } else {
         proc.kill('SIGINT');
       }
-      setTimeout(() => { try { proc.kill('SIGKILL'); } catch { /* exited */ } done(); }, 1500);
+      setTimeout(() => { try { proc.kill('SIGKILL'); } catch (err) { logWarn('STT', 'Recorder kill skipped', err); } done(); }, 1500);
     });
 
     try {
@@ -89,7 +58,7 @@ export class NativeMicRecorder {
       }
       return await transcribeWavFile(wavPath);
     } finally {
-      try { if (fs.existsSync(wavPath)) fs.unlinkSync(wavPath); } catch { /* ignore */ }
+      try { if (fs.existsSync(wavPath)) fs.unlinkSync(wavPath); } catch (err) { logWarn('STT', 'Temp wav cleanup skipped', err); }
     }
   }
 
@@ -98,7 +67,7 @@ export class NativeMicRecorder {
     const wavPath = this.wavPath;
     this.proc = null;
     this.wavPath = null;
-    if (proc) try { proc.kill('SIGKILL'); } catch { /* ignore */ }
-    if (wavPath && fs.existsSync(wavPath)) try { fs.unlinkSync(wavPath); } catch { /* ignore */ }
+    if (proc) try { proc.kill('SIGKILL'); } catch (err) { logWarn('STT', 'Recorder cancel kill skipped', err); }
+    if (wavPath && fs.existsSync(wavPath)) try { fs.unlinkSync(wavPath); } catch (err) { logWarn('STT', 'Temp wav cleanup skipped', err); }
   }
 }

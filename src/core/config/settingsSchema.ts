@@ -50,6 +50,10 @@ export const SETTINGS_SCHEMA: SettingSchemaEntry[] = [
   { key: 'reasoningControl', kind: 'select', defaultValue: 'auto', label: 'Reasoning Control', category: 'Models, Routing & Connection' },
   { key: 'theme', kind: 'select', defaultValue: 'default', label: 'Theme', category: 'Models, Routing & Connection' },
   { key: 'useLlmRouter', kind: 'boolean', defaultValue: true, label: 'Use Small Model for LLM Router', category: 'Models, Routing & Connection' },
+  { key: 'enableLoadingGame', kind: 'boolean', defaultValue: true, label: 'Project Pulse (Loading Companion)', category: 'Timeouts & Limits' },
+  { key: 'loadingGameMode', kind: 'select', defaultValue: 'facts', label: 'Project Pulse Mode', category: 'Timeouts & Limits' },
+  { key: 'webSearchProvider', kind: 'select', defaultValue: 'ddg', label: 'Web Search Provider', category: 'Timeouts & Limits' },
+  { key: 'searxngUrl', kind: 'string', defaultValue: 'http://localhost:8080', label: 'SearXNG URL', category: 'Timeouts & Limits' },
 ];
 
 export const SCHEMA_ALLOWED_KEYS = new Set(

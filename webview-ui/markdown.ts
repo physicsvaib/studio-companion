@@ -1,6 +1,9 @@
 import { createCodeBlockElement, escapeHtml } from './markdownCodeBlock';
+import { renderMarkdownIncremental } from './markdownIncremental';
+import type { IncrementalMarkdownState } from './markdownIncremental';
 
-export { escapeHtml };
+export { escapeHtml, renderMarkdownIncremental };
+export type { IncrementalMarkdownState };
 
 export interface MarkdownHooks {
   onInsertCode: (code: string) => void;
@@ -15,11 +18,7 @@ export function formatInline(text: string): string {
 }
 
 function isTableStart(lines: string[], idx: number): boolean {
-  return (
-    lines[idx].trim().startsWith('|') &&
-    idx + 1 < lines.length &&
-    /^\|?[\s:|-]+\|/.test(lines[idx + 1].trim())
-  );
+  return lines[idx].trim().startsWith('|') && idx + 1 < lines.length && /^\|?[\s:|-]+\|/.test(lines[idx + 1].trim());
 }
 
 export function parseMarkdownBlock(md: string): DocumentFragment {
@@ -30,12 +29,7 @@ export function parseMarkdownBlock(md: string): DocumentFragment {
   while (i < lines.length) {
     const trimmed = lines[i].trim();
     if (!trimmed) { i++; continue; }
-
-    if (/^([-*_]){3,}$/.test(trimmed)) {
-      frag.appendChild(document.createElement('hr'));
-      i++;
-      continue;
-    }
+    if (/^([-*_]){3,}$/.test(trimmed)) { frag.appendChild(document.createElement('hr')); i++; continue; }
 
     const headingMatch = trimmed.match(/^(#{1,4})\s+(.+)$/);
     if (headingMatch) {
@@ -54,27 +48,17 @@ export function parseMarkdownBlock(md: string): DocumentFragment {
       wrap.className = 'md-table-wrap';
       const table = document.createElement('table');
       const trHead = document.createElement('tr');
-      for (const h of headers) {
-        const th = document.createElement('th');
-        th.innerHTML = formatInline(h);
-        trHead.appendChild(th);
-      }
+      for (const h of headers) { const th = document.createElement('th'); th.innerHTML = formatInline(h); trHead.appendChild(th); }
       const thead = document.createElement('thead');
       thead.appendChild(trHead);
       const tbody = document.createElement('tbody');
       while (i < lines.length && lines[i].trim().startsWith('|')) {
         const cells = parseRow(lines[i++]);
         const tr = document.createElement('tr');
-        for (let c = 0; c < headers.length; c++) {
-          const td = document.createElement('td');
-          td.innerHTML = formatInline(cells[c] || '');
-          tr.appendChild(td);
-        }
+        for (let c = 0; c < headers.length; c++) { const td = document.createElement('td'); td.innerHTML = formatInline(cells[c] || ''); tr.appendChild(td); }
         tbody.appendChild(tr);
       }
-      table.append(thead, tbody);
-      wrap.appendChild(table);
-      frag.appendChild(wrap);
+      table.append(thead, tbody); wrap.appendChild(table); frag.appendChild(wrap);
       continue;
     }
 
@@ -82,46 +66,24 @@ export function parseMarkdownBlock(md: string): DocumentFragment {
       const bq = document.createElement('blockquote');
       const quoteLines: string[] = [];
       while (i < lines.length && lines[i].trim().startsWith('>')) quoteLines.push(lines[i++].trim().replace(/^>\s?/, ''));
-      bq.innerHTML = quoteLines.map(formatInline).join('<br>');
-      frag.appendChild(bq);
+      bq.innerHTML = quoteLines.map(formatInline).join('<br>'); frag.appendChild(bq);
       continue;
     }
 
-    if (/^[-*+]\s+/.test(trimmed)) {
-      const ul = document.createElement('ul');
-      while (i < lines.length && /^[-*+]\s+/.test(lines[i].trim())) {
-        const li = document.createElement('li');
-        li.innerHTML = formatInline(lines[i++].trim().replace(/^[-*+]\s+/, ''));
-        ul.appendChild(li);
-      }
-      frag.appendChild(ul);
-      continue;
-    }
-
-    if (/^\d+\.\s+/.test(trimmed)) {
-      const ol = document.createElement('ol');
-      while (i < lines.length && /^\d+\.\s+/.test(lines[i].trim())) {
-        const li = document.createElement('li');
-        li.innerHTML = formatInline(lines[i++].trim().replace(/^\d+\.\s+/, ''));
-        ol.appendChild(li);
-      }
-      frag.appendChild(ol);
+    if (/^[-*+]\s+/.test(trimmed) || /^\d+\.\s+/.test(trimmed)) {
+      const isOrdered = /^\d+\.\s+/.test(trimmed);
+      const list = document.createElement(isOrdered ? 'ol' : 'ul');
+      const re = isOrdered ? /^\d+\.\s+/ : /^[-*+]\s+/;
+      while (i < lines.length && re.test(lines[i].trim())) { const li = document.createElement('li'); li.innerHTML = formatInline(lines[i++].trim().replace(re, '')); list.appendChild(li); }
+      frag.appendChild(list);
       continue;
     }
 
     const paraLines: string[] = [];
-    while (
-      i < lines.length &&
-      lines[i].trim() &&
-      !isTableStart(lines, i) &&
-      !/^(#{1,4}\s+|[-*+]\s+|\d+\.\s+|>|([-*_]){3,}$)/.test(lines[i].trim())
-    ) {
-      paraLines.push(lines[i++]);
-    }
+    while (i < lines.length && lines[i].trim() && !isTableStart(lines, i) && !/^(#{1,4}\s+|[-*+]\s+|\d+\.\s+|>|([-*_]){3,}$)/.test(lines[i].trim())) paraLines.push(lines[i++]);
     if (paraLines.length === 0) paraLines.push(lines[i++]);
     const p = document.createElement('p');
-    p.innerHTML = paraLines.map(formatInline).join('<br>');
-    frag.appendChild(p);
+    p.innerHTML = paraLines.map(formatInline).join('<br>'); frag.appendChild(p);
   }
   return frag;
 }
@@ -133,38 +95,4 @@ export function renderMarkdown(el: HTMLElement, raw: string, hooks: MarkdownHook
     if (parts[i]?.trim()) el.appendChild(parseMarkdownBlock(parts[i]));
     if (i + 2 < parts.length) el.appendChild(createCodeBlockElement(parts[i + 1] || 'code', parts[i + 2], hooks));
   }
-}
-
-export interface IncrementalMarkdownState {
-  committedLen: number;
-  committedHost: HTMLDivElement | null;
-  tailHost: HTMLDivElement | null;
-}
-
-export function renderMarkdownIncremental(
-  el: HTMLElement,
-  raw: string,
-  hooks: MarkdownHooks,
-  state: IncrementalMarkdownState
-): void {
-  if (!state.committedHost || !state.tailHost) {
-    el.innerHTML = '';
-    state.committedHost = document.createElement('div');
-    state.tailHost = document.createElement('div');
-    el.append(state.committedHost, state.tailHost);
-  }
-  const rest = raw.slice(state.committedLen);
-  const splitIdx = rest.lastIndexOf('\n\n');
-  if (splitIdx > 0) {
-    const candidate = raw.slice(0, state.committedLen + splitIdx + 2);
-    const fenceCount = (candidate.match(/```/g) || []).length;
-    if (fenceCount % 2 === 0) {
-      const chunk = raw.slice(state.committedLen, state.committedLen + splitIdx + 2);
-      const fragWrap = document.createElement('div');
-      renderMarkdown(fragWrap, chunk, hooks);
-      while (fragWrap.firstChild) state.committedHost.appendChild(fragWrap.firstChild);
-      state.committedLen += splitIdx + 2;
-    }
-  }
-  renderMarkdown(state.tailHost, raw.slice(state.committedLen), hooks);
 }

@@ -33,12 +33,12 @@ test('.studio_companion/extensions houses mcps/mcp.json, skills, and prompts wit
   const promptsSrc = read('src/extensions/promptsLoader.ts');
   assert.match(promptsSrc, /tryExpandPromptTemplate/);
 
-  const slashSrc = read('src/ui/controllers/slashCommands.ts');
+  const slashSrc = read('src/ui/controllers/slashCommands.ts') + read('src/ui/controllers/slashExtensionCommands.ts');
   assert.match(slashSrc, /\['skills'/);
   assert.match(slashSrc, /\['prompts'/);
   assert.match(slashSrc, /\.studio_companion\/extensions\/mcps\/mcp\.json/);
 
-  const pipeSrc = read('src/ui/controllers/userMessagePipeline.ts');
+  const pipeSrc = read('src/ui/controllers/userMessagePipeline.ts') + read('src/ui/controllers/turnContextBuilder.ts');
   assert.match(pipeSrc, /tryExpandPromptTemplate/);
   assert.match(pipeSrc, /resolveSkillsForPrompt/);
 

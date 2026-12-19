@@ -1,6 +1,16 @@
+import { applyCollapsedState, createCollapseButton, createCollapseState } from './collapsibleCard';
 import { ChangedFileEntry, VsCodeApi } from './types';
 
-let cftExpanded = true;
+const cftCollapse = createCollapseState(false);
+
+function mkBtn(cls: string, text: string, onclick: () => void): HTMLButtonElement {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = cls;
+  b.textContent = text;
+  b.onclick = onclick;
+  return b;
+}
 
 export function renderChangedFilesTray(
   tray: HTMLElement,
@@ -9,15 +19,19 @@ export function renderChangedFilesTray(
 ) {
   if (!files || files.length === 0) {
     tray.classList.add('hidden');
+    applyCollapsedState(tray, false);
     tray.innerHTML = '';
     return;
   }
 
+  const collapsed = cftCollapse.isCollapsed();
   tray.classList.remove('hidden');
+  applyCollapsedState(tray, collapsed);
   tray.innerHTML = '';
 
   const totalAdded = files.reduce((s, f) => s + (f.added || 0), 0);
   const totalRemoved = files.reduce((s, f) => s + (f.removed || 0), 0);
+  const toggleCollapse = () => { cftCollapse.toggle(); renderChangedFilesTray(tray, files, vscode); };
 
   const header = document.createElement('div');
   header.className = 'cft-header';
@@ -25,34 +39,22 @@ export function renderChangedFilesTray(
   const toggleBtn = document.createElement('button');
   toggleBtn.type = 'button';
   toggleBtn.className = 'cft-toggle';
-  toggleBtn.title = cftExpanded ? 'Collapse changed files' : 'Expand changed files';
-  toggleBtn.innerHTML = `<span class="cft-chevron">${cftExpanded ? '▾' : '▸'}</span><span>${files.length} file${files.length > 1 ? 's' : ''} changed</span><span class="diff-plus">+${totalAdded}</span><span class="diff-minus">-${totalRemoved}</span>`;
-  toggleBtn.onclick = () => {
-    cftExpanded = !cftExpanded;
-    renderChangedFilesTray(tray, files, vscode);
-  };
-  header.appendChild(toggleBtn);
+  toggleBtn.setAttribute('aria-expanded', String(!collapsed));
+  toggleBtn.title = collapsed ? 'Expand changed files' : 'Collapse changed files';
+  toggleBtn.innerHTML = `<span class="cft-chevron">${collapsed ? '▸' : '▾'}</span><span>${files.length} file${files.length > 1 ? 's' : ''} changed</span><span class="diff-plus">+${totalAdded}</span><span class="diff-minus">-${totalRemoved}</span>`;
+  toggleBtn.onclick = toggleCollapse;
 
   const bulkActions = document.createElement('div');
   bulkActions.className = 'cft-actions';
-
-  const acceptAllBtn = document.createElement('button');
-  acceptAllBtn.type = 'button';
-  acceptAllBtn.className = 'btn primary mini';
-  acceptAllBtn.textContent = 'Accept All';
-  acceptAllBtn.onclick = () => vscode.postMessage({ type: 'keepAllChangedFiles' });
-
-  const declineAllBtn = document.createElement('button');
-  declineAllBtn.type = 'button';
-  declineAllBtn.className = 'btn secondary mini';
-  declineAllBtn.textContent = 'Revert All';
-  declineAllBtn.onclick = () => vscode.postMessage({ type: 'undoAllChangedFiles' });
-
-  bulkActions.append(acceptAllBtn, declineAllBtn);
-  header.appendChild(bulkActions);
+  bulkActions.append(
+    mkBtn('btn primary mini', 'Accept All', () => vscode.postMessage({ type: 'keepAllChangedFiles' })),
+    mkBtn('btn secondary mini', 'Revert All', () => vscode.postMessage({ type: 'undoAllChangedFiles' })),
+    createCollapseButton(collapsed, toggleCollapse, 'cft-collapse-btn')
+  );
+  header.append(toggleBtn, bulkActions);
   tray.appendChild(header);
 
-  if (!cftExpanded) return;
+  if (collapsed) return;
 
   const list = document.createElement('div');
   list.className = 'cft-list';
@@ -64,29 +66,17 @@ export function renderChangedFilesTray(
     badge.className = `cft-badge ${f.existed ? 'mod' : 'new'}`;
     badge.textContent = f.existed ? 'M' : 'A';
 
-    const nameBtn = document.createElement('button');
-    nameBtn.type = 'button';
-    nameBtn.className = 'cft-file-btn';
-    nameBtn.textContent = f.filePath;
-    nameBtn.onclick = () => vscode.postMessage({ type: 'diffChangedFile', filePath: f.filePath });
-
     const stats = document.createElement('span');
     stats.className = 'cft-stats';
     stats.innerHTML = `<span class="diff-plus">+${f.added}</span><span class="diff-minus">-${f.removed}</span>`;
 
-    const acceptBtn = document.createElement('button');
-    acceptBtn.type = 'button';
-    acceptBtn.className = 'btn icon-sm keep';
-    acceptBtn.textContent = '✓';
-    acceptBtn.onclick = () => vscode.postMessage({ type: 'keepChangedFile', filePath: f.filePath });
-
-    const declineBtn = document.createElement('button');
-    declineBtn.type = 'button';
-    declineBtn.className = 'btn icon-sm undo';
-    declineBtn.textContent = '↺';
-    declineBtn.onclick = () => vscode.postMessage({ type: 'undoChangedFile', filePath: f.filePath });
-
-    row.append(badge, nameBtn, stats, acceptBtn, declineBtn);
+    row.append(
+      badge,
+      mkBtn('cft-file-btn', f.filePath, () => vscode.postMessage({ type: 'diffChangedFile', filePath: f.filePath })),
+      stats,
+      mkBtn('btn icon-sm keep', '✓', () => vscode.postMessage({ type: 'keepChangedFile', filePath: f.filePath })),
+      mkBtn('btn icon-sm undo', '↺', () => vscode.postMessage({ type: 'undoChangedFile', filePath: f.filePath }))
+    );
     list.appendChild(row);
   }
   tray.appendChild(list);

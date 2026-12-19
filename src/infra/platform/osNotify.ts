@@ -7,12 +7,12 @@ function spawnDetached(cmd: string, args: string[]): void {
       stdio: 'ignore',
       windowsHide: true,
     });
-    child.on('error', () => {
-      // Ignore if OS notification binary is unavailable
+    child.on('error', (err) => {
+      console.warn('[osNotify] notification binary unavailable:', err.message);
     });
     child.unref();
-  } catch {
-    // Non-fatal
+  } catch (err) {
+    console.warn('[osNotify] spawn failed:', err);
   }
 }
 

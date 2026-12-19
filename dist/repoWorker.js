@@ -24,12 +24,72 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 
 // src/workers/repoWorker.ts
 var import_worker_threads = require("worker_threads");
+var fs3 = __toESM(require("fs"));
+var path3 = __toESM(require("path"));
+
+// src/infra/storage/projectPadScanner.ts
 var fs2 = __toESM(require("fs"));
 var path2 = __toESM(require("path"));
 
-// src/infra/storage/projectPadScanner.ts
+// src/infra/storage/projectPadExtractors.ts
 var fs = __toESM(require("fs"));
 var path = __toESM(require("path"));
+function extractImports(raw) {
+  const found = /* @__PURE__ */ new Set();
+  const patterns = [
+    /from\s+['"](\.[^'"]+)['"]/g,
+    /require\(\s*['"](\.[^'"]+)['"]\s*\)/g,
+    /^(?:from|import)\s+([a-zA-Z0-9_.]+)/gm,
+    /^(?:use|mod)\s+([a-zA-Z0-9_:]+)/gm
+  ];
+  for (const re of patterns) {
+    let m;
+    while ((m = re.exec(raw)) !== null && found.size < 8) {
+      const val = m[1].trim();
+      if (val) found.add(val);
+    }
+  }
+  return Array.from(found);
+}
+function extractExports(raw) {
+  const found = /* @__PURE__ */ new Set();
+  const patterns = [
+    /export\s+(?:async\s+)?(?:function|class|const|let|type|interface|enum)\s+([A-Za-z0-9_]+)/g,
+    /^(?:def|class)\s+([A-Za-z0-9_]+)/gm,
+    /^pub\s+(?:async\s+)?(?:fn|struct|enum|trait|type)\s+([A-Za-z0-9_]+)/gm
+  ];
+  for (const re of patterns) {
+    let m;
+    while ((m = re.exec(raw)) !== null && found.size < 10) {
+      if (m[1]) found.add(m[1]);
+    }
+  }
+  return Array.from(found);
+}
+async function readScannedFileInfo(rootDir, fullPath, fileName) {
+  try {
+    const stat = await fs.promises.stat(fullPath);
+    if (stat.size > 256 * 1024) return null;
+    const raw = await fs.promises.readFile(fullPath, "utf8");
+    const relPath = path.relative(rootDir, fullPath).replace(/\\/g, "/");
+    const relDir = path.dirname(relPath).replace(/\\/g, "/");
+    return {
+      relPath,
+      relDir: relDir === "." ? "(root)" : relDir,
+      fileName,
+      lineCount: raw ? raw.split("\n").length : 0,
+      mtimeMs: Math.round(stat.mtimeMs),
+      size: stat.size,
+      imports: extractImports(raw),
+      exports: extractExports(raw),
+      preview: raw.split("\n").filter((l) => l.trim()).slice(0, 18).join("\n").slice(0, 900)
+    };
+  } catch {
+    return null;
+  }
+}
+
+// src/infra/storage/projectPadScanner.ts
 var IGNORED_DIRS = /* @__PURE__ */ new Set([
   "node_modules",
   ".git",
@@ -80,7 +140,7 @@ async function scanProjectCodeFiles(rootDir, maxFiles = 400, signal) {
     if (results.length >= maxFiles || signal?.aborted) return;
     let entries;
     try {
-      entries = await fs.promises.readdir(dir, { withFileTypes: true });
+      entries = await fs2.promises.readdir(dir, { withFileTypes: true });
     } catch {
       return;
     }
@@ -88,69 +148,19 @@ async function scanProjectCodeFiles(rootDir, maxFiles = 400, signal) {
     for (const entry of entries) {
       if (results.length >= maxFiles || signal?.aborted) break;
       if (entry.isDirectory()) {
-        if (!IGNORED_DIRS.has(entry.name) && !entry.name.startsWith(".")) await walk(path.join(dir, entry.name));
+        if (!IGNORED_DIRS.has(entry.name) && !entry.name.startsWith(".")) await walk(path2.join(dir, entry.name));
         continue;
       }
       if (!entry.isFile()) continue;
-      const ext = path.extname(entry.name).toLowerCase();
-      if (!CODE_EXTS.has(ext)) continue;
-      const fullPath = path.join(dir, entry.name);
-      try {
-        const stat = await fs.promises.stat(fullPath);
-        if (stat.size > 256 * 1024) continue;
-        const raw = await fs.promises.readFile(fullPath, "utf8");
-        const relPath = path.relative(rootDir, fullPath).replace(/\\/g, "/");
-        const relDir = path.dirname(relPath).replace(/\\/g, "/");
-        results.push({
-          relPath,
-          relDir: relDir === "." ? "(root)" : relDir,
-          fileName: entry.name,
-          lineCount: raw ? raw.split("\n").length : 0,
-          mtimeMs: Math.round(stat.mtimeMs),
-          size: stat.size,
-          imports: extractImports(raw),
-          exports: extractExports(raw),
-          preview: raw.split("\n").filter((l) => l.trim()).slice(0, 18).join("\n").slice(0, 900)
-        });
-        if (results.length % 12 === 0) await yieldEventLoop();
-      } catch {
-      }
+      if (!CODE_EXTS.has(path2.extname(entry.name).toLowerCase())) continue;
+      const info = await readScannedFileInfo(rootDir, path2.join(dir, entry.name), entry.name);
+      if (!info) continue;
+      results.push(info);
+      if (results.length % 12 === 0) await yieldEventLoop();
     }
   };
   await walk(rootDir);
   return results;
-}
-function extractImports(raw) {
-  const found = /* @__PURE__ */ new Set();
-  const patterns = [
-    /from\s+['"](\.[^'"]+)['"]/g,
-    /require\(\s*['"](\.[^'"]+)['"]\s*\)/g,
-    /^(?:from|import)\s+([a-zA-Z0-9_.]+)/gm,
-    /^(?:use|mod)\s+([a-zA-Z0-9_:]+)/gm
-  ];
-  for (const re of patterns) {
-    let m;
-    while ((m = re.exec(raw)) !== null && found.size < 8) {
-      const val = m[1].trim();
-      if (val) found.add(val);
-    }
-  }
-  return Array.from(found);
-}
-function extractExports(raw) {
-  const found = /* @__PURE__ */ new Set();
-  const patterns = [
-    /export\s+(?:async\s+)?(?:function|class|const|let|type|interface|enum)\s+([A-Za-z0-9_]+)/g,
-    /^(?:def|class)\s+([A-Za-z0-9_]+)/gm,
-    /^pub\s+(?:async\s+)?(?:fn|struct|enum|trait|type)\s+([A-Za-z0-9_]+)/gm
-  ];
-  for (const re of patterns) {
-    let m;
-    while ((m = re.exec(raw)) !== null && found.size < 10) {
-      if (m[1]) found.add(m[1]);
-    }
-  }
-  return Array.from(found);
 }
 
 // src/workers/repoWorker.ts
@@ -174,25 +184,25 @@ async function searchTextInWorker(rootDir, query, extFilter) {
     if (hits.length >= 50) return;
     let entries;
     try {
-      entries = await fs2.promises.readdir(dir, { withFileTypes: true });
+      entries = await fs3.promises.readdir(dir, { withFileTypes: true });
     } catch {
       return;
     }
     for (const entry of entries) {
       if (hits.length >= 50) break;
       if (entry.isDirectory()) {
-        if (!IGNORED_DIRS2.has(entry.name) && !entry.name.startsWith(".")) await walk(path2.join(dir, entry.name));
+        if (!IGNORED_DIRS2.has(entry.name) && !entry.name.startsWith(".")) await walk(path3.join(dir, entry.name));
         continue;
       }
       if (!entry.isFile()) continue;
       if (extFilter && !entry.name.endsWith(extFilter)) continue;
-      const fullPath = path2.join(dir, entry.name);
+      const fullPath = path3.join(dir, entry.name);
       try {
-        const stat = await fs2.promises.stat(fullPath);
+        const stat = await fs3.promises.stat(fullPath);
         if (stat.size > 512 * 1024) continue;
-        const text = await fs2.promises.readFile(fullPath, "utf8");
+        const text = await fs3.promises.readFile(fullPath, "utf8");
         if (!text.includes(query)) continue;
-        const rel = path2.relative(rootDir, fullPath).replace(/\\/g, "/");
+        const rel = path3.relative(rootDir, fullPath).replace(/\\/g, "/");
         const lines = text.split("\n");
         for (let i = 0; i < lines.length && hits.length < 50; i++) {
           if (lines[i].includes(query)) hits.push(`${rel}:${i + 1}: ${lines[i].trim()}`);

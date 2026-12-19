@@ -2,9 +2,28 @@
   "id": "tdd-strict",
   "name": "TDD Strict",
   "description": "Write failing tests in a test-only sandbox first, then implement in src/ until tests pass.",
+  "stateMachine": {
+    "initialState": "RED_TESTS",
+    "states": [
+      "RED_TESTS",
+      "GREEN_IMPLEMENT",
+      "DONE"
+    ],
+    "transitions": {
+      "RED_TESTS": {
+        "onSuccess": "GREEN_IMPLEMENT"
+      },
+      "GREEN_IMPLEMENT": {
+        "onSuccess": "DONE",
+        "onFailure": "RED_TESTS",
+        "maxVisits": 3
+      }
+    }
+  },
   "stages": [
     {
       "id": "write-tests",
+      "state": "RED_TESTS",
       "name": "Write Failing Tests",
       "persona": "unit_tester",
       "modelTier": "primary",
@@ -32,6 +51,7 @@
     },
     {
       "id": "implement",
+      "state": "GREEN_IMPLEMENT",
       "name": "Implement & Pass Tests",
       "modelTier": "primary",
       "prompt": "Implement the code to satisfy the failing tests and run tests to verify.\n\nRequest:\n{{request}}\n\nTest Stage Notes:\n{{prev_output}}",

@@ -1,10 +1,9 @@
-import { getRuntimeHost } from '../../core/host/runtimeHost';
 import { ChatMessage, LMStudioModel, TokenUsage, ToolCall, ToolDefinition } from './types';
-import { DEFAULT_STREAM_IDLE_TIMEOUT_SECONDS, LMStudioLoadDefaults, ReasoningControlMode, ReasoningEffort, resolveClampedInt } from '../../core/config/contextConfigTypes';
-import { formatErrorDetails, logError } from '../../core/logging/logger';
+import { LMStudioLoadDefaults, ReasoningControlMode, ReasoningEffort } from '../../core/config/contextConfigTypes';
 import { fetchModelsList, postLoadModel, postUnloadModel } from './modelApi';
-import { LocalProvider, getCachedProvider } from './providerDetect';
+import { getCachedProvider } from './providerDetect';
 import { ProviderCallContext, resolveProviderAdapter } from './providerAdapter';
+import { buildAuthHeaders, readClientConfig, safeFetchWithHint } from './clientNetwork';
 
 export { applyProviderReasoning as applyReasoningControl } from './providerDetect';
 
@@ -33,68 +32,32 @@ export class LMStudioClient {
     });
   }
 
-  private getConfig() {
-    const host = getRuntimeHost();
-    const baseUrl = (host.getSetting<string>('baseUrl') || 'http://localhost:1234').replace(/\/+$/, '');
-    const apiToken = (host.getSetting<string>('apiToken') || '').trim();
-    const temperature = host.getSetting<number>('temperature') ?? 0.2;
-    const provider = (host.getSetting<string>('provider') || 'auto') as LocalProvider;
-    const ollamaUseNativeChat = host.getSetting<boolean>('ollamaUseNativeChat') ?? true;
-    const numCtx = host.getSetting<number | null>('manualContextLimit') ?? host.getSetting<number>('defaultContextLimit') ?? null;
-    const streamIdleTimeoutMs = resolveClampedInt(null, host.getSetting<number>('streamIdleTimeoutSeconds'), DEFAULT_STREAM_IDLE_TIMEOUT_SECONDS, 15, 1800) * 1000;
-    return { baseUrl, apiToken, temperature, provider, ollamaUseNativeChat, numCtx, streamIdleTimeoutMs };
-  }
-
-  private async safeFetch(url: string, init: RequestInit, action: string): Promise<Response> {
-    try {
-      return await fetch(url, init);
-    } catch (err) {
-      if (err instanceof Error && err.name === 'AbortError') throw err;
-      const { message } = formatErrorDetails(err);
-      const isDropped = /ECONNRESET|ECONNREFUSED|terminated|socket hang up|other side closed/i.test(message);
-      const hint = isDropped
-        ? ' — Local LLM server may have been closed or killed by the OS due to low memory (OOM). Lower context_length / defaultContextLimit or close unused apps.'
-        : '';
-      const wrapped = new Error(`${action} failed reaching ${url}: ${message}${hint}`);
-      (wrapped as Error & { cause?: unknown }).cause = err;
-      logError('LMStudioClient', `${action} network error`, wrapped);
-      throw wrapped;
-    }
-  }
-
-  private headers(): Record<string, string> {
-    const { apiToken } = this.getConfig();
-    const h: Record<string, string> = { 'Content-Type': 'application/json' };
-    if (apiToken) h['Authorization'] = `Bearer ${apiToken}`;
-    return h;
-  }
-
   private buildCallContext(): ProviderCallContext {
-    const { baseUrl, provider, ollamaUseNativeChat, numCtx, streamIdleTimeoutMs } = this.getConfig();
+    const cfg = readClientConfig();
     return {
-      baseUrl,
-      headers: this.headers(),
-      safeFetch: (u, i, a) => this.safeFetch(u, i, a),
-      provider: getCachedProvider(baseUrl, provider),
-      ollamaUseNativeChat,
-      numCtx,
-      streamIdleTimeoutMs,
+      baseUrl: cfg.baseUrl,
+      headers: buildAuthHeaders(cfg.apiToken),
+      safeFetch: safeFetchWithHint,
+      provider: getCachedProvider(cfg.baseUrl, cfg.provider),
+      ollamaUseNativeChat: cfg.ollamaUseNativeChat,
+      numCtx: cfg.numCtx,
+      streamIdleTimeoutMs: cfg.streamIdleTimeoutMs,
     };
   }
 
   listModels(): Promise<LMStudioModel[]> {
-    const { baseUrl, provider } = this.getConfig();
-    return fetchModelsList(baseUrl, this.headers(), (u, i, a) => this.safeFetch(u, i, a), provider);
+    const { baseUrl, apiToken, provider } = readClientConfig();
+    return fetchModelsList(baseUrl, buildAuthHeaders(apiToken), safeFetchWithHint, provider);
   }
 
   loadModel(modelId: string, contextLength?: number | null, loadDefaults?: Partial<LMStudioLoadDefaults>): Promise<void> {
-    const { baseUrl, provider } = this.getConfig();
-    return postLoadModel(baseUrl, this.headers(), (u, i, a) => this.safeFetch(u, i, a), modelId, contextLength, loadDefaults, provider);
+    const { baseUrl, apiToken, provider } = readClientConfig();
+    return postLoadModel(baseUrl, buildAuthHeaders(apiToken), safeFetchWithHint, modelId, contextLength, loadDefaults, provider);
   }
 
   unloadModel(instanceId: string): Promise<void> {
-    const { baseUrl, provider } = this.getConfig();
-    return postUnloadModel(baseUrl, this.headers(), (u, i, a) => this.safeFetch(u, i, a), instanceId, provider);
+    const { baseUrl, apiToken, provider } = readClientConfig();
+    return postUnloadModel(baseUrl, buildAuthHeaders(apiToken), safeFetchWithHint, instanceId, provider);
   }
 
   completeInline(model: string, prefix: string, suffix: string, maxTokens: number, languageId: string, signal?: AbortSignal): Promise<string> {
@@ -118,7 +81,7 @@ export class LMStudioClient {
     reasoningEffort?: ReasoningEffort, reasoningControl?: ReasoningControlMode
   ): Promise<{ content: string; toolCalls: ToolCall[]; usage?: TokenUsage }> {
     return this.enqueue(async () => {
-      const { temperature } = this.getConfig();
+      const { temperature } = readClientConfig();
       const ctx = this.buildCallContext();
       return resolveProviderAdapter(ctx).streamChat(ctx, {
         model, messages, tools, signal, onToken, onReasoning,

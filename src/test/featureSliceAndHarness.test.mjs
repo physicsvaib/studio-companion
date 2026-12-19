@@ -61,3 +61,11 @@ test('architect prompts require Mermaid diagrams and AttentionNotifier provides 
   const sp = read('src/ui/sidebar/SidebarProvider.ts');
   assert.match(sp, /AttentionNotifier/);
 });
+
+test('needsIntentClarification treats cohesive init/setup tasks as clear without splitting', () => {
+  const rules = read('src/engine/routing/intentClarifyRules.ts');
+  assert.match(rules, /COHESIVE_TASK_RE/);
+  assert.match(rules, /if \(COHESIVE_TASK_RE\.test\(trimmed\)\) return false;/);
+  const clarifier = read('src/engine/routing/intentClarifier.ts');
+  assert.match(clarifier, /ONE cohesive task/);
+});

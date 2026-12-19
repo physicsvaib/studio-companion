@@ -5,52 +5,9 @@ import { runInSecondaryTerminal } from '../../tools/terminalRunner';
 import { killTerminalProcess } from '../../tools/terminalExec';
 import { logInfo, showLogs } from '../../core/logging/logger';
 import { applyUiSettingUpdate } from './settingsSync';
+import { MessageRouterHost } from './messageRouterTypes';
 
-export interface MessageRouterHost {
-  onReady(): Promise<void>;
-  setMode(mode: AgentMode): void;
-  setMethodology(methodology: MethodologyMode): void;
-  selectModel(modelId: string): void;
-  refreshModels(): Promise<void>;
-  loadModel(modelId: string): Promise<void>;
-  unloadModel(instanceId: string): Promise<void>;
-  toggleActiveFile(enabled: boolean): void;
-  attachUris(uris: string[]): Promise<void>;
-  attachDroppedContent(name: string, content: string): void;
-  pickFiles(): Promise<void>;
-  attachSelection(): void;
-  emitWorkspaceFiles(): Promise<void>;
-  emitPersonas(): Promise<void>;
-  attachRelativePaths(paths: string[]): Promise<void>;
-  removeFile(id: string): void;
-  attachImage(name: string, mimeType: string, dataUrl: string): void;
-  removeImage(id: string): void;
-  insertCode(code: string): Promise<void>;
-  openFile(path: string): Promise<void>;
-  openHandoff(): Promise<void>;
-  diffChangedFile(path: string): Promise<void>;
-  keepChangedFile(path: string): void;
-  undoChangedFile(path: string): Promise<void>;
-  keepAllChangedFiles(): void;
-  undoAllChangedFiles(): Promise<void>;
-  approveExpressPlan(): Promise<void>;
-  cancelExpressPlan(): void;
-  pushExpressBranch(branchName: string): Promise<void>;
-  resolveDoubt(answer: { skipped: boolean; selected: string[]; otherText: string }): void;
-  resolveEscalation(d: { action: 'retry' | 'skip' | 'stop'; guidance?: string }): void;
-  resolveApproval(callId: string, approved: boolean, alwaysAllow?: boolean, command?: string): Promise<void> | void;
-  compactNow(focus: string): Promise<void>;
-  openContextConfig(): Promise<void>;
-  showSessions(): Promise<void>;
-  revertTurn(turnId: string): Promise<void>;
-  sendMessage(msg: Record<string, unknown>): Promise<void>;
-  steerMessage(text: string): void;
-  stopGeneration(): void;
-  clearChat(): Promise<void>;
-  toggleMic(): Promise<void>;
-  post(msg: unknown): void;
-  logWebviewError(message: string, stack?: string): void;
-}
+export { MessageRouterHost } from './messageRouterTypes';
 
 export async function routeWebviewMessage(
   host: MessageRouterHost,
@@ -69,7 +26,9 @@ export async function routeWebviewMessage(
     }
     case 'updateSetting':
       await applyUiSettingUpdate(String(msg.key || ''), msg.value, (m) => host.post(m), () => host.refreshModels());
+      if (msg.key === 'enableLoadingGame' && msg.value === true) void host.refreshLoadingGame();
       break;
+    case 'refreshLoadingGame': await host.refreshLoadingGame(typeof msg.mode === 'string' ? msg.mode : undefined, typeof msg.requestId === 'number' ? msg.requestId : undefined); break;
     case 'doubtResponse':
       host.resolveDoubt({
         skipped: Boolean(msg.skipped),
@@ -106,10 +65,7 @@ export async function routeWebviewMessage(
     case 'approveExpressPlan': await host.approveExpressPlan(); break;
     case 'cancelExpressPlan': host.cancelExpressPlan(); break;
     case 'escalationResponse':
-      host.resolveEscalation({
-        action: msg.action as 'retry' | 'skip' | 'stop',
-        guidance: msg.guidance ? String(msg.guidance) : undefined,
-      });
+      host.resolveEscalation({ action: msg.action as 'retry' | 'skip' | 'stop', guidance: msg.guidance ? String(msg.guidance) : undefined });
       break;
     case 'compactNow': await host.compactNow(String(msg.focus || '')); break;
     case 'openContextConfig': await host.openContextConfig(); break;

@@ -1,15 +1,7 @@
-import { SMART_MENTIONS, matchWorkspaceFiles } from './autocompleteMatch';
+import { resolveAutocompleteMatch, resolveInsertedToken } from './autocompleteMatch';
+import { AutocompleteMode, PersonaItem, SlashItem, renderAutocompleteMenu } from './autocompleteMenuDom';
 
-export interface PersonaItem {
-  id: string;
-  name: string;
-  description: string;
-}
-
-export interface SlashItem {
-  cmd: string;
-  description: string;
-}
+export type { PersonaItem, SlashItem };
 
 export interface AutocompleteController {
   isOpen(): boolean;
@@ -30,7 +22,7 @@ export function createAutocompleteController(opts: {
   const { atMenu, promptInput, slashCommands, onResize, onAttachPath } = opts;
   let workspaceFiles: string[] = [];
   let personas: PersonaItem[] = [];
-  let atMenuMode: 'at' | 'hash' | 'slash' | null = null;
+  let atMenuMode: AutocompleteMode = null;
   let atMatches: string[] = [];
   let hashMatches: PersonaItem[] = [];
   let slashMatches: SlashItem[] = [];
@@ -53,24 +45,11 @@ export function createAutocompleteController(opts: {
 
   const selectAtMatch = (idx: number) => {
     if (!atTokenRange) return;
+    const inserted = resolveInsertedToken(atMenuMode, idx, slashMatches, hashMatches, atMatches, onAttachPath);
+    if (!inserted) return;
     const val = promptInput.value;
     const before = val.slice(0, atTokenRange.start);
     const after = val.slice(atTokenRange.end);
-    let inserted = '';
-    if (atMenuMode === 'slash') {
-      const chosen = slashMatches[idx];
-      if (!chosen) return;
-      inserted = chosen.cmd;
-    } else if (atMenuMode === 'hash') {
-      const chosen = hashMatches[idx];
-      if (!chosen) return;
-      inserted = `#${chosen.id} `;
-    } else {
-      const chosen = atMatches[idx];
-      if (!chosen) return;
-      inserted = `@${chosen} `;
-      if (!SMART_MENTIONS.includes(chosen)) onAttachPath(chosen);
-    }
     promptInput.value = `${before}${inserted}${after}`;
     const nextCaret = before.length + inserted.length;
     promptInput.setSelectionRange(nextCaret, nextCaret);
@@ -79,63 +58,19 @@ export function createAutocompleteController(opts: {
     hide();
   };
 
-  const render = () => {
-    atMenu.innerHTML = '';
-    if (getActiveMenuLength() === 0) {
-      atMenu.classList.add('hidden');
-      return;
-    }
-    const addItem = (idx: number, leftText: string, rightText?: string) => {
-      const item = document.createElement('button');
-      item.type = 'button';
-      item.className = `at-item${idx === atSelectedIndex ? ' active' : ''}`;
-      const left = document.createElement('span');
-      left.className = 'at-item-name';
-      left.textContent = leftText;
-      item.appendChild(left);
-      if (rightText) {
-        const right = document.createElement('span');
-        right.className = 'at-item-dir';
-        right.textContent = rightText;
-        item.appendChild(right);
-      }
-      item.addEventListener('mousedown', (ev) => { ev.preventDefault(); selectAtMatch(idx); });
-      atMenu.appendChild(item);
-    };
-    if (atMenuMode === 'slash') slashMatches.forEach((sc, idx) => addItem(idx, sc.cmd.trim(), sc.description));
-    else if (atMenuMode === 'hash') hashMatches.forEach((p, idx) => addItem(idx, `#${p.id}`, p.description || p.name));
-    else atMatches.forEach((fp, idx) => {
-      const slash = fp.lastIndexOf('/');
-      addItem(idx, slash >= 0 ? fp.slice(slash + 1) : fp, slash >= 0 ? fp.slice(0, slash) : undefined);
-    });
-    atMenu.classList.remove('hidden');
-    (atMenu.querySelector('.at-item.active') as HTMLElement | null)?.scrollIntoView({ block: 'nearest' });
-  };
+  const render = () =>
+    renderAutocompleteMenu({ atMenu, mode: atMenuMode, selectedIndex: atSelectedIndex, slashMatches, hashMatches, atMatches, onSelect: selectAtMatch });
 
   const update = () => {
     const caret = promptInput.selectionStart ?? promptInput.value.length;
-    const before = promptInput.value.slice(0, caret);
-
-    if (before.startsWith('/') && !/\s/.test(before)) {
-      const query = before.slice(1).toLowerCase();
-      slashMatches = slashCommands.filter((s) => s.cmd.trim().slice(1).toLowerCase().startsWith(query));
-      if (!slashMatches.length) return hide();
-      atMenuMode = 'slash'; atTokenRange = { start: 0, end: caret }; atSelectedIndex = 0;
-      return render();
-    }
-    const hashMatch = before.match(/(?:^|\s)#([^\s#]*)$/);
-    if (hashMatch) {
-      const q = hashMatch[1].toLowerCase();
-      hashMatches = personas.filter((p) => !q || p.id.toLowerCase().includes(q) || p.name.toLowerCase().includes(q)).slice(0, 12);
-      if (!hashMatches.length) return hide();
-      atMenuMode = 'hash'; atTokenRange = { start: before.lastIndexOf('#'), end: caret }; atSelectedIndex = 0;
-      return render();
-    }
-    const atMatch = before.match(/(?:^|\s)@([^\s@]*)$/);
-    if (!atMatch) return hide();
-    atMatches = matchWorkspaceFiles(workspaceFiles, atMatch[1], 12);
-    if (!atMatches.length) return hide();
-    atMenuMode = 'at'; atTokenRange = { start: before.lastIndexOf('@'), end: caret }; atSelectedIndex = 0;
+    const match = resolveAutocompleteMatch(promptInput.value.slice(0, caret), caret, slashCommands, personas, workspaceFiles);
+    if (!match) return hide();
+    atMenuMode = match.mode;
+    atTokenRange = match.range;
+    slashMatches = match.slashMatches;
+    hashMatches = match.hashMatches;
+    atMatches = match.atMatches;
+    atSelectedIndex = 0;
     render();
   };
 

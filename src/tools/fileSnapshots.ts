@@ -35,8 +35,8 @@ export async function revertSnapshots(snapshots: FileSnapshot[]): Promise<number
         await fs.promises.unlink(targetPath);
       }
       count++;
-    } catch {
-      // Ignore
+    } catch (err) {
+      console.warn('[fileSnapshots] revert failed:', err);
     }
   }
   return count;

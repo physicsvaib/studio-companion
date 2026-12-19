@@ -1,17 +1,8 @@
 import * as fs from 'fs';
 import * as path from 'path';
+import { ScannedFileInfo, readScannedFileInfo } from './projectPadExtractors';
 
-export interface ScannedFileInfo {
-  relPath: string;
-  relDir: string;
-  fileName: string;
-  lineCount: number;
-  mtimeMs: number;
-  size: number;
-  imports: string[];
-  exports: string[];
-  preview: string;
-}
+export type { ScannedFileInfo };
 
 const IGNORED_DIRS = new Set([
   'node_modules', '.git', 'dist', 'out', 'build', 'target',
@@ -40,66 +31,15 @@ export async function scanProjectCodeFiles(rootDir: string, maxFiles = 400, sign
         continue;
       }
       if (!entry.isFile()) continue;
-      const ext = path.extname(entry.name).toLowerCase();
-      if (!CODE_EXTS.has(ext)) continue;
-      const fullPath = path.join(dir, entry.name);
-      try {
-        const stat = await fs.promises.stat(fullPath);
-        if (stat.size > 256 * 1024) continue;
-        const raw = await fs.promises.readFile(fullPath, 'utf8');
-        const relPath = path.relative(rootDir, fullPath).replace(/\\/g, '/');
-        const relDir = path.dirname(relPath).replace(/\\/g, '/');
-        results.push({
-          relPath,
-          relDir: relDir === '.' ? '(root)' : relDir,
-          fileName: entry.name,
-          lineCount: raw ? raw.split('\n').length : 0,
-          mtimeMs: Math.round(stat.mtimeMs),
-          size: stat.size,
-          imports: extractImports(raw),
-          exports: extractExports(raw),
-          preview: raw.split('\n').filter((l) => l.trim()).slice(0, 18).join('\n').slice(0, 900),
-        });
-        if (results.length % 12 === 0) await yieldEventLoop();
-      } catch { /* Skip unreadable file */ }
+      if (!CODE_EXTS.has(path.extname(entry.name).toLowerCase())) continue;
+      const info = await readScannedFileInfo(rootDir, path.join(dir, entry.name), entry.name);
+      if (!info) continue;
+      results.push(info);
+      if (results.length % 12 === 0) await yieldEventLoop();
     }
   };
   await walk(rootDir);
   return results;
-}
-
-function extractImports(raw: string): string[] {
-  const found = new Set<string>();
-  const patterns = [
-    /from\s+['"](\.[^'"]+)['"]/g,
-    /require\(\s*['"](\.[^'"]+)['"]\s*\)/g,
-    /^(?:from|import)\s+([a-zA-Z0-9_.]+)/gm,
-    /^(?:use|mod)\s+([a-zA-Z0-9_:]+)/gm,
-  ];
-  for (const re of patterns) {
-    let m: RegExpExecArray | null;
-    while ((m = re.exec(raw)) !== null && found.size < 8) {
-      const val = m[1].trim();
-      if (val) found.add(val);
-    }
-  }
-  return Array.from(found);
-}
-
-function extractExports(raw: string): string[] {
-  const found = new Set<string>();
-  const patterns = [
-    /export\s+(?:async\s+)?(?:function|class|const|let|type|interface|enum)\s+([A-Za-z0-9_]+)/g,
-    /^(?:def|class)\s+([A-Za-z0-9_]+)/gm,
-    /^pub\s+(?:async\s+)?(?:fn|struct|enum|trait|type)\s+([A-Za-z0-9_]+)/gm,
-  ];
-  for (const re of patterns) {
-    let m: RegExpExecArray | null;
-    while ((m = re.exec(raw)) !== null && found.size < 10) {
-      if (m[1]) found.add(m[1]);
-    }
-  }
-  return Array.from(found);
 }
 
 export function splitDirectoryClusters(files: ScannedFileInfo[], maxPerPad = 18): Array<{ suffix: string; files: ScannedFileInfo[] }> {

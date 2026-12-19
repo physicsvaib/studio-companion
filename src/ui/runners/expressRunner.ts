@@ -1,16 +1,15 @@
-import { DEFAULT_STREAM_BATCH_INTERVAL_MS, resolveClampedInt } from '../../core/config/contextConfigTypes';
 import * as vscode from 'vscode';
+import { DEFAULT_STREAM_BATCH_INTERVAL_MS, resolveClampedInt } from '../../core/config/contextConfigTypes';
 import { ToolCall } from '../../infra/llm/types';
-import { runExpressWorkerLoop, summarizeExpressCompletion } from '../../engine/modes/express/express';
-import { appendWorkLog, markLastEditedCompleted } from '../../infra/storage/scratchpad';
-import { refreshProjectPadFast } from '../../infra/storage/projectPad';
-import { refreshProjectIndexFast } from '../../infra/storage/projectIndex';
-import { commitSelfChangesAndPush } from '../../tools/gitSelfChanges';
+import { runExpressWorkerLoop } from '../../engine/modes/express/express';
+import { appendWorkLog } from '../../infra/storage/scratchpad';
 import { createStreamBatcher } from '../../engine/loop/streamBatcher';
 import { failLoudly } from '../../core/logging/logger';
+import { finalizeExpressExecution, handlePushSelfChanges } from './expressCompletion';
 import { ExpressHost } from './expressPlanRunner';
 
 export { ExpressHost, startOrRefineExpressPlan } from './expressPlanRunner';
+export { handlePushSelfChanges } from './expressCompletion';
 
 export async function executeExpressPlan(host: ExpressHost): Promise<void> {
   if (!host.selectedModelId) return;
@@ -66,31 +65,7 @@ export async function executeExpressPlan(host: ExpressHost): Promise<void> {
       host.currentMethodology,
       host.activeExpressPersona
     );
-
-    const doneMsg = summary.stoppedEarly
-      ? `Express paused (${summary.completed}/${summary.total} tasks completed).`
-      : `Express complete (${summary.completed}/${summary.total} tasks finished).`;
-
-    host.post({ type: 'agentStatus', status: 'Summarizing completed work...', phase: 'SUMMARY' });
-    const touchedFiles = host.getTouchedFiles();
-    const finalSummary = await summarizeExpressCompletion(host.client, host.selectedModelId, touchedFiles, ac.signal);
-    host.post({ type: 'streamToken', delta: finalSummary });
-    host.post({ type: 'assistantTurnEnd' });
-    await Promise.all([refreshProjectPadFast(), refreshProjectIndexFast()]);
-
-    void appendWorkLog({
-      phase: 'EXPRESS',
-      action: doneMsg,
-      detail: `Files: ${touchedFiles.join(', ') || 'none'} · Branch: ${summary.branchName || 'none'}`,
-    });
-
-    if (!summary.stoppedEarly) void markLastEditedCompleted();
-    host.post({ type: 'turnComplete', summary: doneMsg, touchedFiles, hasGitBranch: Boolean(summary.branchName) });
-
-    if (summary.branchName && summary.commitCount > 0) {
-      host.post({ type: 'expressPushReady', branchName: summary.branchName, commitCount: summary.commitCount });
-    }
-    void host.notifyUser('info', `Studio Companion: ${doneMsg}`, 'Open Chat', () => host.focusChatView());
+    await finalizeExpressExecution(host, summary, ac.signal);
   } catch (err) {
     if (!(err instanceof Error && err.name === 'AbortError')) {
       const msg = err instanceof Error ? err.message : String(err);
@@ -102,20 +77,5 @@ export async function executeExpressPlan(host: ExpressHost): Promise<void> {
     host.setAbortController(undefined);
     host.post({ type: 'generationEnd', turnId });
     host.emitContextUsage();
-  }
-}
-
-export async function handlePushSelfChanges(host: ExpressHost, branchName?: string): Promise<void> {
-  try {
-    host.post({ type: 'agentStatus', status: `Pushing ${branchName || 'self-made changes'} to origin...`, phase: 'GIT' });
-    const res = await commitSelfChangesAndPush(host.getTouchedFiles(), undefined, branchName || undefined);
-    const msg = res.committedFiles.length > 0
-      ? `Committed ${res.committedFiles.length} self-made file(s) and pushed ${res.pushedBranch}.`
-      : `Pushed ${res.pushedBranch} to origin.`;
-    host.post({ type: 'info', message: msg });
-    void host.notifyUser('info', `Studio Companion: ${msg}`);
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
-    host.post({ type: 'error', message: `Git push failed: ${msg}` });
   }
 }

@@ -1,15 +1,15 @@
 import * as fs from 'fs';
 import { getRuntimeHost } from '../core/host/runtimeHost';
-import { findWorkspaceFiles } from '../infra/storage/workspaceFiles';
-import { queryProjectIndex, readProjectIndexEntriesSync } from '../infra/storage/projectIndex';
-import { resolveWorkspacePath } from './snapshotDiff';
 import { isSensitiveFilePath } from '../core/permissions/secretGuard';
-import { runRepoWorkerTask } from '../infra/platform/workerBridge';
+import { queryProjectIndex, readProjectIndexEntriesSync } from '../infra/storage/projectIndex';
+import { findWorkspaceFiles } from '../infra/storage/workspaceFiles';
+import { searchWorkspaceText } from './searchTextHelper';
+import { resolveWorkspacePath } from './snapshotDiff';
 import type { ToolExecutionResult } from './tools';
 
 export async function executeReadTool(
   name: string,
-  args: Record<string, unknown>
+  args: Record<string, unknown>,
 ): Promise<ToolExecutionResult | null> {
   switch (name) {
     case 'list_files': {
@@ -57,40 +57,18 @@ export async function executeReadTool(
       if (!query) return { output: 'Query cannot be empty.' };
       const rawGlob = String(args.glob || '**/*').trim();
       const glob = rawGlob.includes(',') && !rawGlob.startsWith('{') ? `{${rawGlob}}` : rawGlob;
-      const rootDir = getRuntimeHost().getWorkspaceRoot();
       const isAlternation = query.includes('|');
       let queryRe: RegExp | null = null;
-      if (isAlternation) { try { queryRe = new RegExp(query, 'i'); } catch { queryRe = null; } }
-      const indexedHits = glob === '**/*' ? queryProjectIndex(query, 35).filter((h) => h.score > 0).map((h) => h.entry.relPath) : [];
-      const simpleExt = glob === '**/*' ? undefined : glob.match(/^\*\*\/\*(\.[a-zA-Z0-9]+)$/)?.[1];
-      if (indexedHits.length === 0 && !queryRe && rootDir && (glob === '**/*' || simpleExt)) {
-        const workerHits = await runRepoWorkerTask<string[]>('searchText', { rootDir, query, extFilter: simpleExt });
-        if (workerHits) return { output: workerHits.length ? workerHits.join('\n') : 'No matches found.' };
-      }
-      const relPaths = indexedHits.length > 0 ? indexedHits : await findWorkspaceFiles(glob, 200);
-      const hits: string[] = [];
-      for (const rel of relPaths) {
-        if (hits.length >= 50) break;
-        if (isSensitiveFilePath(rel)) continue;
+      if (isAlternation) {
         try {
-          const fullPath = resolveWorkspacePath(rel);
-          const stat = await fs.promises.stat(fullPath);
-          if (stat.size > 512 * 1024) continue;
-          const text = await fs.promises.readFile(fullPath, 'utf8');
-          const matched = queryRe ? queryRe.test(text) : text.includes(query);
-          if (!matched) continue;
-          text.split('\n').forEach((line, i) => {
-            if (hits.length < 50 && (queryRe ? queryRe.test(line) : line.includes(query))) {
-              hits.push(`${rel}:${i + 1}: ${line.trim()}`);
-            }
-          });
-        } catch { /* ignore unreadable */ }
+          queryRe = new RegExp(query, 'i');
+        } catch (err) {
+          void err;
+          queryRe = null;
+        }
       }
-      if (hits.length === 0 && indexedHits.length > 0 && rootDir && !queryRe) {
-        const workerHits = await runRepoWorkerTask<string[]>('searchText', { rootDir, query, extFilter: simpleExt });
-        if (workerHits) return { output: workerHits.length ? workerHits.join('\n') : 'No matches found.' };
-      }
-      return { output: hits.length ? hits.join('\n') : 'No matches found.' };
+      const indexedHits = glob === '**/*' ? queryProjectIndex(query, 35).filter((h) => h.score > 0).map((h) => h.entry.relPath) : [];
+      return { output: await searchWorkspaceText(query, glob, queryRe, indexedHits) };
     }
 
     case 'get_diagnostics': {

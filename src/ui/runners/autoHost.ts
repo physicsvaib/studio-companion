@@ -1,11 +1,8 @@
-import { refreshProjectPadFast } from '../../infra/storage/projectPad';
-import { refreshProjectIndexFast } from '../../infra/storage/projectIndex';
-import * as vscode from 'vscode';
-import { ProviderContext } from '../controllers/providerContext';
-import { AutoTaskLedger } from '../../engine/modes/auto/taskLedger';
+import { getRuntimeHost } from '../../core/host/runtimeHost';
 import { runAutoStateMachine } from '../../engine/modes/auto/autoStateMachine';
-import { appendWorkLog } from '../../infra/storage/scratchpad';
-import { isGitRepo } from '../../tools/tools';
+import { AutoTaskLedger } from '../../engine/modes/auto/taskLedger';
+import { ProviderContext } from '../controllers/providerContext';
+import { createRunnerPostWithHistory, finalizeStateMachineTurn } from './runnerHelpers';
 
 export async function runAutoTurn(
   ctx: ProviderContext,
@@ -14,7 +11,7 @@ export async function runAutoTurn(
   resumeLedger?: AutoTaskLedger | null,
   extraContext = ''
 ): Promise<boolean> {
-  const root = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
+  const root = getRuntimeHost().getWorkspaceRoot();
   if (!root) return false;
 
   const turnId = `auto_${Date.now()}`;
@@ -24,15 +21,7 @@ export async function runAutoTurn(
   ctx.setAbortController(ac);
   ctx.post({ type: 'generationStart', turnId, phase: resumeLedger ? 'RESUME' : 'AUTO' });
 
-  const postWithHistory = (raw: unknown) => {
-    const msg = raw as Record<string, unknown>;
-    if (msg?.type === 'info' && typeof msg.message === 'string') {
-      ctx.sessionCtrl.uiMessages.push({ type: 'info', text: msg.message });
-    } else if (msg?.type === 'error' && typeof msg.message === 'string') {
-      ctx.sessionCtrl.uiMessages.push({ type: 'error', text: msg.message });
-    }
-    ctx.post(raw);
-  };
+  const { post } = createRunnerPostWithHistory(ctx);
 
   try {
     const fullGoal = extraContext ? `${text}\n\n${extraContext}` : text;
@@ -42,34 +31,17 @@ export async function runAutoTurn(
         modelId,
         root,
         signal: ac.signal,
-        post: postWithHistory,
+        post,
         recordSnapshots: (snaps) => ctx.sessionCtrl.recordSnapshots(turnId, snaps, 'auto'),
       },
       fullGoal,
       resumeLedger
     );
-    if (!res.handled) {
-      ctx.sessionCtrl.uiMessages.pop();
-      return false;
-    }
-    await Promise.all([refreshProjectPadFast(), refreshProjectIndexFast()]);
-    void appendWorkLog({
-      phase: 'AUTO',
-      action: res.summary.slice(0, 130),
-      detail: `Files: ${res.touchedFiles.join(', ') || 'none'} · Mode: auto`,
-    });
-    ctx.post({
-      type: 'turnComplete',
-      turnId,
-      summary: res.summary,
-      touchedFiles: res.touchedFiles,
-      hasGitBranch: await isGitRepo(),
-    });
-    return true;
+    return await finalizeStateMachineTurn(ctx, turnId, 'auto', res);
   } catch (err) {
     if (!(err instanceof Error && err.name === 'AbortError')) {
       const m = err instanceof Error ? err.message : String(err);
-      postWithHistory({ type: 'error', message: `Auto state machine error: ${m}` });
+      post({ type: 'error', message: `Auto state machine error: ${m}` });
     }
     return true;
   } finally {

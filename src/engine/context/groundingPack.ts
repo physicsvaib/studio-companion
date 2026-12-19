@@ -36,7 +36,7 @@ function detectManifestSummary(root: string): string[] {
   }
   if (fs.existsSync(path.join(root, 'pytest.ini'))) lines.push('- pytest.ini present (runner: pytest)');
   if (fs.existsSync(path.join(root, 'conftest.py'))) lines.push('- root conftest.py present');
-  if (fs.existsSync(path.join(root, 'Cargo.toml'))) lines.push('- Cargo.toml present (runner: cargo test)');
+  if (fs.existsSync(path.join(root, 'Cargo.toml'))) lines.push('- Cargo.toml present (run: cargo run · test: cargo test)');
   if (fs.existsSync(path.join(root, 'go.mod'))) lines.push('- go.mod present (runner: go test ./...)');
   return lines;
 }

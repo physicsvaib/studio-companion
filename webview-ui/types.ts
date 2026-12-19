@@ -48,6 +48,7 @@ export const SLASH_COMMANDS: SlashItem[] = [
   { cmd: '/clear', description: 'Reset chat, attachments & scratchpad' },
   { cmd: '/compact', description: 'Summarize & compact conversation' },
   { cmd: '/project_read', description: 'Index codebase into .studio_companion/project_pad/' },
+  { cmd: '/project_index', description: 'Build file tree index into .studio_companion/scratch_pad/project_index/' },
   { cmd: '/persona ', description: 'Pin sticky #persona (or /persona off)' },
   { cmd: '/theme ', description: 'Switch theme (cyberpunk, aurora, sunset, oceanic, synthwave, default)' },
   { cmd: '/mcp', description: 'MCP servers (/mcp, /mcp reload, /mcp init)' },

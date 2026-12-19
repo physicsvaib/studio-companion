@@ -32,7 +32,7 @@ export class LocalNoOpAuthProvider implements AuthProvider {
   }
 
   async signOut(): Promise<void> {
-    // Placeholder for future remote/SSO auth integration.
+    return;
   }
 
   async isAuthenticated(): Promise<boolean> {

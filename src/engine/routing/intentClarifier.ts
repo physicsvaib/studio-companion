@@ -1,46 +1,15 @@
 import { LMStudioClient } from '../../infra/llm/client';
 import { InteractiveDoubt } from '../../infra/llm/types';
+import { needsIntentClarification, parseClarifyJson } from './intentClarifyRules';
 
-const VAGUE_BROAD_RE =
-  /\b(and\s+also|plus\s+also|as\s+well\s+as|multiple\s+features|all\s+features|everything|whole\s+app|entire\s+app|full\s+app|all\s+of\s+them|full\s+stack|end\s+to\s+end|entire|rebuild|redesign|overhaul|mvp)\b/i;
-const MULTI_JOIN_RE = /\b(?:and|also|plus)\b|[,;]/i;
-const ACTION_OR_FEATURE_RE =
-  /\b(add|build|create|implement|fix|update|refactor|wire|setup|write|remove|migrate|auth|login|signup|dashboard|api|database|db|ui|tests?|pipeline|harness|crud|search|filter|export|import)\b/i;
-const CONCRETE_TARGET_RE =
-  /(@\S+|[\/\\][\w.-]+|\b[a-zA-Z0-9_-]+\.(ts|js|tsx|jsx|py|rs|go|java|cpp|c|h|md|json|yaml|yml|toml|html|css|sh)\b|`[^`]+`)/i;
+export { needsIntentClarification };
 
-export function needsIntentClarification(rawText: string, hasAttachments = false): boolean {
-  const trimmed = rawText.trim();
-  if (!trimmed || trimmed.startsWith('/')) return false;
-  if (VAGUE_BROAD_RE.test(trimmed)) return true;
-
-  const clauses = trimmed.split(MULTI_JOIN_RE).map((s) => s.trim()).filter((s) => s.length > 4);
-  const featureClauses = clauses.filter((c) => ACTION_OR_FEATURE_RE.test(c));
-  if (featureClauses.length >= 2 || clauses.length >= 3) return true;
-
-  const words = trimmed.split(/\s+/).filter(Boolean);
-  if (words.length <= 8 && !hasAttachments && !CONCRETE_TARGET_RE.test(trimmed)) return true;
-  return false;
-}
-
-function parseClarifyJson(raw: string): { clear: boolean; question?: string; options?: string[] } | null {
-  const cleaned = raw.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
-  const match = cleaned.match(/\{[\s\S]*\}/);
-  if (!match) return null;
-  try {
-    const parsed = JSON.parse(match[0]) as { clear?: boolean; question?: string; options?: unknown };
-    const options = Array.isArray(parsed.options)
-      ? parsed.options.map((x) => String(x).trim()).filter(Boolean).slice(0, 4)
-      : [];
-    return {
-      clear: Boolean(parsed.clear) && options.length === 0,
-      question: typeof parsed.question === 'string' ? parsed.question.trim() : undefined,
-      options,
-    };
-  } catch {
-    return null;
-  }
-}
+const CLARIFY_SYSTEM_PROMPT =
+  'Focus on ONE cohesive task at a time so we do not bundle unrelated work simultaneously. ' +
+  'If the request is already a single cohesive task (including related init, setup, scaffolding, or cohesive steps that belong together), reply ONLY: {"clear":true}. ' +
+  'Do NOT ask to split a cohesive task (like initializing a repo/project) into smaller components. ' +
+  'Only when the user asked for multiple unrelated features simultaneously or the request is genuinely ambiguous, ' +
+  'reply with JSON: {"clear":false,"question":"Which cohesive task should we focus on first?","options":["Option 1","Option 2","Option 3"]} (2-4 concrete task options).';
 
 export async function buildIntentClarificationDoubt(opts: {
   client: LMStudioClient;
@@ -52,15 +21,15 @@ export async function buildIntentClarificationDoubt(opts: {
   if (!needsIntentClarification(opts.rawText, Boolean(opts.attachedContext))) return null;
 
   const fallback: InteractiveDoubt = {
-    title: 'Define Exact Single Feature',
-    question: `Context is limited—we must work on ONE clear feature at a time. Which exact slice of "${opts.rawText.slice(0, 110)}" should we do first?`,
+    title: 'Confirm Task Focus',
+    question: `To avoid mixing unrelated work at once, which cohesive task in "${opts.rawText.slice(0, 110)}" should we focus on first?`,
     options: [
-      'Implement only the smallest core working slice first',
-      'Only inspect & propose a 1-feature breakdown first',
+      'Execute the core cohesive task end-to-end first',
+      'Inspect workspace & propose a focused task plan first',
       'Scope strictly to the currently open file',
     ],
-    assumptions: ['One-Feature Rule: only one small, well-defined feature is executed per turn to prevent context dilution.'],
-    placeholder: 'Other (define the exact single feature, file, and behavior you want)...',
+    assumptions: ['One-Task Focus: handle one cohesive task (and its directly related steps) per turn without mixing unrelated work.'],
+    placeholder: 'Other (describe the focused task you want)...',
   };
 
   try {
@@ -69,14 +38,7 @@ export async function buildIntentClarificationDoubt(opts: {
     const raw = await opts.client.completeOnce(
       opts.modelId,
       [
-        {
-          role: 'system',
-          content:
-            'Context limit is real: we can ONLY work on ONE small, crystal-clear feature at a time. ' +
-            'Unless the user request is already scoped to ONE unambiguous, small change (a single file/function/bug), ' +
-            'ALWAYS reply with JSON: {"clear":false,"question":"Which ONE specific feature/slice should we work on first?","options":["Option 1","Option 2","Option 3"]} (2-4 concrete single-feature options). ' +
-            'Only if it is already 100% clear and single-feature, reply ONLY: {"clear":true}.',
-        },
+        { role: 'system', content: CLARIFY_SYSTEM_PROMPT },
         {
           role: 'user',
           content: `Request: ${opts.rawText.slice(0, 500)}\n${opts.attachedContext ? `Context:\n${opts.attachedContext.slice(0, 700)}` : ''}\n/no_think`,
@@ -89,15 +51,15 @@ export async function buildIntentClarificationDoubt(opts: {
     if (parsed?.clear) return null;
     if (parsed && parsed.options && parsed.options.length >= 2) {
       return {
-        title: 'Define Exact Single Feature',
+        title: 'Confirm Task Focus',
         question: parsed.question || fallback.question,
         options: parsed.options,
         assumptions: fallback.assumptions,
         placeholder: fallback.placeholder,
       };
     }
-  } catch {
-    // Fall back to deterministic options when model times out or returns non-JSON
+  } catch (err) {
+    console.warn('[intentClarifier] fallback to deterministic options:', err);
   }
   return fallback;
 }
@@ -122,11 +84,11 @@ export async function clarifyIntentIfNeeded(opts: {
   if (!doubt) return opts.rawText;
 
   opts.post({ type: 'interactiveDoubt', label: 'FOCUS', doubt });
-  void opts.notifyUser?.('warn', 'Studio Companion: Confirm single feature focus in chat.', 'Open Chat');
+  void opts.notifyUser?.('warn', 'Studio Companion: Confirm task focus in chat.', 'Open Chat');
   const ans = await opts.awaitDoubtAnswer(opts.signal);
   if (ans.skipped) return opts.rawText;
 
   const chosen = [...ans.selected, ...(ans.otherText ? [ans.otherText] : [])].filter(Boolean);
   if (chosen.length === 0) return opts.rawText;
-  return `Work ONLY on this single confirmed feature (ignore other unrequested features to preserve context): ${chosen.join(' · ')}\n\nOriginal request context: ${opts.rawText}`;
+  return `Work ONLY on this single confirmed feature/task (keep cohesive steps together, ignore unrelated features): ${chosen.join(' · ')}\n\nOriginal request context: ${opts.rawText}`;
 }

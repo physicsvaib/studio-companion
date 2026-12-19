@@ -2,15 +2,9 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { getActiveWorkspaceRootPath } from '../infra/storage/workspaceRoot';
 import { getSkillsDirPath } from '../infra/storage/companionPaths';
+import { readSkillFromEntry, SkillDefinition } from './skillParser';
 
-export interface SkillDefinition {
-  id: string;
-  name: string;
-  description: string;
-  triggers: string[];
-  body: string;
-  filePath: string;
-}
+export type { SkillDefinition };
 
 const STARTER_SKILLS: Array<{ id: string; content: string }> = [
   {
@@ -37,17 +31,6 @@ triggers: test, tests, bug, fix, regression
   },
 ];
 
-function parseFrontmatter(raw: string): { meta: Record<string, string>; body: string } {
-  const m = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
-  if (!m) return { meta: {}, body: raw.trim() };
-  const meta: Record<string, string> = {};
-  for (const line of m[1].split(/\r?\n/)) {
-    const kv = line.match(/^([a-zA-Z0-9_-]+)\s*:\s*(.+)$/);
-    if (kv) meta[kv[1].toLowerCase()] = kv[2].trim();
-  }
-  return { meta, body: m[2].trim() };
-}
-
 export async function ensureStarterSkill(): Promise<string | null> {
   const root = getActiveWorkspaceRootPath();
   if (!root) return null;
@@ -71,29 +54,8 @@ export async function listSkills(): Promise<SkillDefinition[]> {
   const entries = await fs.promises.readdir(skillsDir, { withFileTypes: true });
   const out: SkillDefinition[] = [];
   for (const ent of entries) {
-    let id = ent.name;
-    let filePath = '';
-    if (ent.isDirectory()) {
-      const candidate = path.join(skillsDir, ent.name, 'SKILL.md');
-      if (fs.existsSync(candidate)) filePath = candidate;
-    } else if (ent.isFile() && ent.name.toLowerCase().endsWith('.md')) {
-      id = ent.name.slice(0, -3);
-      filePath = path.join(skillsDir, ent.name);
-    }
-    if (!filePath) continue;
-    try {
-      const raw = await fs.promises.readFile(filePath, 'utf8');
-      const { meta, body } = parseFrontmatter(raw);
-      const triggers = (meta.triggers || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
-      out.push({
-        id: (meta.name || id).toLowerCase(),
-        name: meta.name || id,
-        description: meta.description || body.split('\n')[0]?.slice(0, 90) || id,
-        triggers,
-        body,
-        filePath,
-      });
-    } catch { /* skip unreadable skill */ }
+    const parsed = await readSkillFromEntry(skillsDir, ent);
+    if (parsed) out.push(parsed);
   }
   return out.sort((a, b) => a.id.localeCompare(b.id));
 }

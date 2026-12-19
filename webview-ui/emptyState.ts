@@ -1,81 +1,6 @@
-export interface LanguagePreset {
-  id: string;
-  label: string;
-  suggestions: Array<{ label: string; prompt: string }>;
-}
+import { LANGUAGE_PRESETS, LanguagePreset } from './emptyStatePresets';
 
-const LANGUAGE_PRESETS: LanguagePreset[] = [
-  {
-    id: 'typescript',
-    label: 'TypeScript / JS',
-    suggestions: [
-      { label: 'Explain open file', prompt: 'Explain what the active file does and highlight any potential issues.' },
-      { label: 'Find bugs', prompt: 'Review the active file for bugs, edge cases, and async/null handling gaps.' },
-      { label: 'Write unit tests', prompt: 'Write unit tests for the active TypeScript/JavaScript file.' },
-      { label: 'Refactor & types', prompt: 'Refactor the active file for cleaner modularity and strict TypeScript types.' },
-    ],
-  },
-  {
-    id: 'python',
-    label: 'Python',
-    suggestions: [
-      { label: 'Explain open file', prompt: 'Explain what the active Python file does and its data flow.' },
-      { label: 'Find bugs', prompt: 'Review the active Python file for edge cases, exceptions, and performance issues.' },
-      { label: 'Write pytest tests', prompt: 'Write pytest unit tests for the active Python module.' },
-      { label: 'Add type hints', prompt: 'Refactor the active Python file with clean type hints and docstrings.' },
-    ],
-  },
-  {
-    id: 'rust',
-    label: 'Rust',
-    suggestions: [
-      { label: 'Explain ownership/flow', prompt: 'Explain the ownership, lifetimes, and logic in the active Rust file.' },
-      { label: 'Review safety & errors', prompt: 'Check the active Rust file for unwrap() risks, Result handling, and edge cases.' },
-      { label: 'Write cargo tests', prompt: 'Write #[cfg(test)] unit tests for the active Rust module.' },
-      { label: 'Idiomatic refactor', prompt: 'Refactor the active Rust code to be more idiomatic and modular.' },
-    ],
-  },
-  {
-    id: 'go',
-    label: 'Go',
-    suggestions: [
-      { label: 'Explain package/file', prompt: 'Explain what the active Go file does and how errors/goroutines are handled.' },
-      { label: 'Find concurrency bugs', prompt: 'Review the active Go file for race conditions, nil checks, and error wrapping.' },
-      { label: 'Write table tests', prompt: 'Write idiomatic Go table-driven unit tests for the active file.' },
-      { label: 'Simplify interfaces', prompt: 'Refactor the active Go file into smaller, cohesive functions.' },
-    ],
-  },
-  {
-    id: 'java',
-    label: 'Java',
-    suggestions: [
-      { label: 'Explain class/service', prompt: 'Explain the responsibilities and dependencies of the active Java class.' },
-      { label: 'Find bugs & NPEs', prompt: 'Review the active Java file for null safety, resource leaks, and edge cases.' },
-      { label: 'Write JUnit tests', prompt: 'Write JUnit 5 unit tests for the active Java class.' },
-      { label: 'SOLID refactor', prompt: 'Refactor the active Java class following SOLID principles.' },
-    ],
-  },
-  {
-    id: 'cpp',
-    label: 'C / C++',
-    suggestions: [
-      { label: 'Explain & memory check', prompt: 'Explain the active C/C++ file and check for memory leaks or UB.' },
-      { label: 'Find bugs', prompt: 'Review the active C/C++ file for pointer safety, bounds, and resource cleanup.' },
-      { label: 'Write unit tests', prompt: 'Write unit tests for the active C/C++ module.' },
-      { label: 'Modernize RAII', prompt: 'Refactor the active C/C++ code for cleaner RAII and modularity.' },
-    ],
-  },
-  {
-    id: 'general',
-    label: 'General',
-    suggestions: [
-      { label: 'Explain open file', prompt: 'Explain what the active file does and highlight any potential issues.' },
-      { label: 'Find bugs', prompt: 'Review the active file for bugs, edge cases, and error handling gaps.' },
-      { label: 'Write tests', prompt: 'Write comprehensive unit tests for the active file.' },
-      { label: 'Refactor', prompt: 'Refactor the active file to improve clarity and maintainability.' },
-    ],
-  },
-];
+export type { LanguagePreset };
 
 const LANG_STORAGE_KEY = 'studioCompanion.preferredLanguage';
 
@@ -90,9 +15,34 @@ export function getSavedLanguage(): string {
 export function setSavedLanguage(langId: string): void {
   try {
     window.localStorage.setItem(LANG_STORAGE_KEY, langId);
-  } catch {
-    // Ignore storage restriction
+  } catch (err) {
+    console.warn('[emptyState] storage unavailable:', err);
   }
+}
+
+function createLanguagePicker(preset: LanguagePreset, onChange: (next: LanguagePreset) => void): HTMLDivElement {
+  const langBar = document.createElement('div');
+  langBar.className = 'lang-picker-row';
+  const langLabel = document.createElement('span');
+  langLabel.className = 'lang-picker-label';
+  langLabel.textContent = 'Stack';
+
+  const langSelect = document.createElement('select');
+  langSelect.className = 'lang-picker-select';
+  for (const p of LANGUAGE_PRESETS) {
+    const opt = document.createElement('option');
+    opt.value = p.id;
+    opt.textContent = p.label;
+    if (p.id === preset.id) opt.selected = true;
+    langSelect.appendChild(opt);
+  }
+  langSelect.addEventListener('change', () => {
+    const next = LANGUAGE_PRESETS.find((p) => p.id === langSelect.value) || LANGUAGE_PRESETS[0];
+    setSavedLanguage(next.id);
+    onChange(next);
+  });
+  langBar.append(langLabel, langSelect);
+  return langBar;
 }
 
 export function renderEmptyState(
@@ -100,8 +50,7 @@ export function renderEmptyState(
   onSelectPrompt: (prompt: string) => void
 ): void {
   const currentLang = getSavedLanguage();
-  const preset =
-    LANGUAGE_PRESETS.find((p) => p.id === currentLang) || LANGUAGE_PRESETS[0];
+  const preset = LANGUAGE_PRESETS.find((p) => p.id === currentLang) || LANGUAGE_PRESETS[0];
 
   const wrap = document.createElement('div');
   wrap.className = 'empty-state';
@@ -116,26 +65,7 @@ export function renderEmptyState(
 
   const sub = document.createElement('div');
   sub.className = 'empty-sub';
-  sub.innerHTML =
-    'Use <code>@file</code>, <code>#persona</code>, <code>/push</code>, or drop images.';
-
-  const langBar = document.createElement('div');
-  langBar.className = 'lang-picker-row';
-
-  const langLabel = document.createElement('span');
-  langLabel.className = 'lang-picker-label';
-  langLabel.textContent = 'Stack';
-
-  const langSelect = document.createElement('select');
-  langSelect.className = 'lang-picker-select';
-  for (const p of LANGUAGE_PRESETS) {
-    const opt = document.createElement('option');
-    opt.value = p.id;
-    opt.textContent = p.label;
-    if (p.id === preset.id) opt.selected = true;
-    langSelect.appendChild(opt);
-  }
-  langBar.append(langLabel, langSelect);
+  sub.innerHTML = 'Use <code>@file</code>, <code>#persona</code>, <code>/push</code>, or drop images.';
 
   const actions = document.createElement('div');
   actions.className = 'empty-actions';
@@ -153,13 +83,7 @@ export function renderEmptyState(
     }
   };
 
-  langSelect.addEventListener('change', () => {
-    const next =
-      LANGUAGE_PRESETS.find((p) => p.id === langSelect.value) || LANGUAGE_PRESETS[0];
-    setSavedLanguage(next.id);
-    renderPills(next);
-  });
-
+  const langBar = createLanguagePicker(preset, renderPills);
   renderPills(preset);
   wrap.append(badge, title, sub, langBar, actions);
   chatLog.innerHTML = '';

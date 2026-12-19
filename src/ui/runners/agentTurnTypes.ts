@@ -1,6 +1,6 @@
 import { EscalationInfo } from '../../engine/loop/loopHelpers';
 import { LMStudioClient } from '../../infra/llm/client';
-import { ChatMessage, MethodologyMode, ToolCall } from '../../infra/llm/types';
+import { AgentMode, ChatMessage, MethodologyMode, ToolCall } from '../../infra/llm/types';
 import { DiffContentProvider } from '../../tools/diffProvider';
 import { UiMessageRecord } from '../../infra/storage/sessions';
 import { FileSnapshot } from '../../tools/tools';
@@ -17,6 +17,7 @@ export interface AgentTurnHost {
   requestEscalation(info: EscalationInfo): Promise<{ action: 'retry' | 'skip' | 'stop'; guidance?: string }>;
   consumeSteeringMessages(): string[];
   registerSteerInterrupt?: (fn: (() => void) | undefined) => void;
+  getCurrentMode?: () => AgentMode;
   emitContextUsage(tokensPerSec?: number): void;
   post(msg: unknown): void;
   notifyUser(level: 'info' | 'warn', message: string, actionLabel?: string, onAction?: () => void): Promise<void>;

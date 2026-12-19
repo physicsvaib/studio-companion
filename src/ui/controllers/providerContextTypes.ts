@@ -1,0 +1,46 @@
+import { LMStudioClient } from '../../infra/llm/client';
+import { AgentMode, MethodologyMode } from '../../infra/llm/types';
+import { NativeMicRecorder } from '../../infra/platform/stt';
+import { ActivePersona } from '../../personas/personas';
+import { DiffContentProvider } from '../../tools/diffProvider';
+import { AttachmentManager } from '../workspace/attachments';
+import { ModelController } from './modelController';
+import { SessionController } from './sessionController';
+
+export interface ProviderContext {
+  client: LMStudioClient;
+  diffProvider: DiffContentProvider;
+  micRecorder: NativeMicRecorder;
+  modelsCtrl: ModelController;
+  sessionCtrl: SessionController;
+  attachments: AttachmentManager;
+  getMode: () => AgentMode;
+  setMode: (m: AgentMode) => void;
+  getMethodology: () => MethodologyMode;
+  setMethodology: (m: MethodologyMode) => void;
+  getAwaitingExpressPlanConfirm: () => boolean;
+  setAwaitingExpressPlanConfirm: (v: boolean) => void;
+  getActiveExpressPersona: () => ActivePersona | null;
+  setActiveExpressPersona: (p: ActivePersona | null) => void;
+  getStickyPersonaId: () => string | null;
+  setStickyPersonaId: (id: string | null) => void;
+  getAbortController: () => AbortController | undefined;
+  setAbortController: (ac: AbortController | undefined) => void;
+  steeringQueue: string[];
+  setSteerInterrupt?: (fn?: () => void) => void;
+  triggerSteerInterrupt?: () => void;
+  pendingApprovals: Map<string, (approved: boolean) => void>;
+  getPendingEscalation: () => ((d: { action: 'retry' | 'skip' | 'stop'; guidance?: string }) => void) | undefined;
+  setPendingEscalation: (fn?: (d: { action: 'retry' | 'skip' | 'stop'; guidance?: string }) => void) => void;
+  getPendingDoubt: () => ((ans: { skipped: boolean; selected: string[]; otherText: string }) => void) | undefined;
+  setPendingDoubt: (fn?: (ans: { skipped: boolean; selected: string[]; otherText: string }) => void) => void;
+  emitContextUsage: () => void;
+  persistSession: () => Promise<void>;
+  resetSession: () => void;
+  refreshModels: () => Promise<void>;
+  runCompaction: (focus?: string) => Promise<void>;
+  handleUserMessage: (m: string, mode: AgentMode, meth: MethodologyMode, text: string, att?: unknown) => Promise<void>;
+  post: (m: unknown) => void;
+  notifyUser: (level: 'info' | 'warn', msg: string, lbl?: string, fn?: () => void) => Promise<void>;
+  focusChatView: () => void;
+}

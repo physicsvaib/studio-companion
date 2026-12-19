@@ -2,7 +2,7 @@
   "name": "studio-companion",
   "displayName": "Studio Companion",
   "description": "Local LM Studio chat, model manager, and Express coding agent in the VS Code Activity Bar.",
-  "version": "0.13.31",
+  "version": "0.14.14",
   "publisher": "studio-companion",
   "engines": {
     "vscode": "^1.90.0"
@@ -113,6 +113,10 @@
       {
         "command": "studioCompanion.launchPhoenix",
         "title": "Studio Companion: Start Arize Phoenix (Python Trace UI)"
+      },
+      {
+        "command": "studioCompanion.setupSearxng",
+        "title": "Studio Companion: Setup / Start SearXNG (Docker)"
       },
       {
         "command": "studioCompanion.editDesignRules",
@@ -531,6 +535,24 @@
             "minimum": 5,
             "maximum": 600,
             "description": "Maximum seconds a terminal, build, or test command may run before timing out. Increase for slow test suites or Rust/C++ builds."
+          },
+          "studioCompanion.webSearchProvider": {
+            "type": "string",
+            "enum": [
+              "ddg",
+              "searxng"
+            ],
+            "enumDescriptions": [
+              "DuckDuckGo HTML search (default, zero setup, unlimited)",
+              "Self-hosted SearXNG Docker instance (unlimited local metasearch)"
+            ],
+            "default": "ddg",
+            "description": "Unlimited web search provider used by the web_search tool."
+          },
+          "studioCompanion.searxngUrl": {
+            "type": "string",
+            "default": "http://localhost:8080",
+            "description": "Base URL of your self-hosted SearXNG instance (run \"Studio Companion: Setup / Start SearXNG (Docker)\" to start one)."
           }
         }
       },
@@ -609,6 +631,25 @@
             "type": "string",
             "default": "en",
             "description": "BCP-47 / ISO-639-1 language code for Speech-to-Text (e.g. \"en\", \"hi\", \"es\")."
+          },
+          "studioCompanion.enableLoadingGame": {
+            "type": "boolean",
+            "default": true,
+            "description": "Show the Project Pulse mini-window while the model is working, displaying project facts or an interactive awareness quiz."
+          },
+          "studioCompanion.loadingGameMode": {
+            "type": "string",
+            "enum": [
+              "facts",
+              "interactive",
+              "insights"
+            ],
+            "enumDescriptions": [
+              "Facts Mode: rotates through concise facts about the current project and workflow.",
+              "Interactive Mode: presents a multiple-choice quiz testing your awareness of the project and execution."
+            ],
+            "default": "facts",
+            "description": "Default mode for the Project Pulse loading companion."
           }
         }
       }

@@ -1,10 +1,12 @@
 import * as fs from 'fs';
 import {
-  ScratchPadFile,
   getScratchFilePath,
   readScratchFile,
   writeScratchFile,
 } from './scratchpad';
+import { logWarn } from '../../core/logging/logger';
+
+export * from './scratchpadReset';
 
 export async function appendLastEdited(
   entries: Array<{ path: string; existed: boolean; added: number; removed: number; source?: string }>
@@ -36,8 +38,8 @@ export async function markLastEditedCompleted(): Promise<void> {
 export async function clearLastEdited(): Promise<void> {
   try {
     await fs.promises.unlink(getScratchFilePath('last_edited.md'));
-  } catch {
-    // Ignore if not present
+  } catch (err) {
+    logWarn('ScratchpadLogs', 'last_edited.md reset skipped', err);
   }
 }
 
@@ -50,7 +52,9 @@ export async function appendCompletedRecord(phase: string, summary: string): Pro
     if (!clean) return;
     lines.push(`- [${ts}] [${phase}] ${clean}`);
     await writeScratchFile('completed.md', `# Completed Work Record\n${lines.slice(-50).join('\n')}`);
-  } catch { /* Non-fatal if workspace is unavailable */ }
+  } catch (err) {
+    logWarn('ScratchpadLogs', 'completed.md append skipped', err);
+  }
 }
 
 export async function appendWorkLog(entry: {
@@ -72,9 +76,10 @@ export async function appendWorkLog(entry: {
     if (entry.phase !== 'ERROR' && entry.phase !== 'SYSTEM') {
       await appendCompletedRecord(entry.phase, entry.action);
     }
-  } catch { /* Non-fatal if workspace is unavailable */ }
+  } catch (err) {
+    logWarn('ScratchpadLogs', 'work_log.md append skipped', err);
+  }
 }
-
 
 export async function appendUserQuery(kind: 'PROMPT' | 'STEERING', text: string, mode?: string): Promise<void> {
   try {
@@ -86,70 +91,7 @@ export async function appendUserQuery(kind: 'PROMPT' | 'STEERING', text: string,
     const tag = mode ? `${kind}:${mode}` : kind;
     lines.push(`- [${ts}] [${tag}] ${clean}`);
     await writeScratchFile('user_queries.md', `# User Queries & Steering History\n${lines.slice(-40).join('\n')}`);
-  } catch { /* Non-fatal if workspace is unavailable */ }
-}
-
-const RESET_TEMPLATES: Partial<Record<ScratchPadFile, string>> = {
-  'goal.md': '# Current Goal\n\n_None yet._',
-  'user_queries.md': '# User Queries & Steering History\n\n_None yet._',
-  'user_given_context.md': '# User Context\n\n_None yet._',
-  'handoff.md': '# Handoff Tasks\n\n_No pending tasks._',
-  'extracted_entities.md': '# Extracted Entities\n\n_None yet._',
-  'relations.md': '# Entity Relations\n\n_None yet._',
-  'problem_faced.md': '# Problems Faced\n\n_None yet._',
-  'test_cases.md': '# Test Cases\n\n_None yet._',
-  'bdd_scenarios.md': '# BDD Scenarios\n\n_None yet._',
-  'domain_model.md': '# Domain Model\n\n_None yet._',
-  'last_edited.md': '# Last Edited Files\n\n_None yet._',
-  'target_folder.md': '# Target Working Folder\n\n_Not selected._',
-  'compaction_summary.md': '# Compaction Summary\n\n_None yet._',
-};
-
-export async function clearSessionScratchFiles(): Promise<void> {
-  for (const [file, template] of Object.entries(RESET_TEMPLATES) as Array<[ScratchPadFile, string]>) {
-    try {
-      await writeScratchFile(file, template);
-    } catch {
-      // Non-fatal if workspace is unavailable
-    }
-  }
-}
-
-export async function getSavedTargetFolder(): Promise<string | null> {
-  const raw = (await readScratchFile('target_folder.md')).trim();
-  if (!raw) return null;
-  const m = raw.match(/^Target Folder:\s*(.+)$/m);
-  return m ? m[1].trim() : null;
-}
-
-export async function setSavedTargetFolder(folder: string): Promise<void> {
-  await writeScratchFile(
-    'target_folder.md',
-    `# Target Working Folder\n\nTarget Folder: ${folder}\n`
-  );
-}
-
-export async function snapshotSessionScratchFiles(): Promise<Record<string, string>> {
-  const out: Record<string, string> = {};
-  for (const file of Object.keys(RESET_TEMPLATES) as ScratchPadFile[]) {
-    const content = (await readScratchFile(file)).trim();
-    if (content && !/^#[^\n]+\n+_(None yet|No pending tasks|Not selected)\._$/i.test(content)) {
-      out[file] = content;
-    }
-  }
-  return out;
-}
-
-export async function restoreSessionScratchFiles(snapshot?: Record<string, string>): Promise<void> {
-  await clearSessionScratchFiles();
-  if (!snapshot) return;
-  for (const [file, content] of Object.entries(snapshot)) {
-    if (file in RESET_TEMPLATES && typeof content === 'string' && content.trim()) {
-      try {
-        await writeScratchFile(file as ScratchPadFile, content);
-      } catch {
-        // Non-fatal
-      }
-    }
+  } catch (err) {
+    logWarn('ScratchpadLogs', 'user_queries.md append skipped', err);
   }
 }

@@ -1,46 +1,20 @@
-import * as fs from 'fs';
-import * as path from 'path';
-import { LMStudioClient } from '../../../infra/llm/client';
-import { captureSnapshot, executeTool, FileSnapshot, revertSnapshots } from '../../../tools/tools';
-import { runStreamingTerminal } from '../../../tools/terminalExec';
-import { appendProblemFaced, appendWorkLog } from '../../../infra/storage/scratchpad';
-import { buildWorkspaceIndex } from '../auto/workspaceIndex';
 import { withSpan } from '../../../core/logging/tracer';
 import { getEffectiveMaxFileLines } from '../../../core/permissions/fileLimitGuard';
+import { LMStudioClient } from '../../../infra/llm/client';
+import { appendProblemFaced, appendWorkLog } from '../../../infra/storage/scratchpad';
+import { getTerminalTimeoutMs, runStreamingTerminal } from '../../../tools/terminalExec';
+import { executeTool, FileSnapshot, revertSnapshots } from '../../../tools/tools';
+import { buildWorkspaceIndex } from '../auto/workspaceIndex';
 import { clearProbeLedger, formatProbeHistory, ProbeLedger, writeProbeLedger } from './probeLedger';
+import { executeProbeAction, parseJsonBlock, RawAdaptDecision, RawProbePlan, readCandidateSnippets } from './probeSteps';
 
 export interface ProbeMachineHost {
-  client: LMStudioClient; modelId: string; root: string; signal: AbortSignal;
-  post: (msg: unknown) => void; recordSnapshots: (snapshots: FileSnapshot[]) => Promise<void>;
-}
-
-interface RawProbePlan {
-  done?: boolean; summary?: string; problem?: string; prediction?: string; indicator?: string;
-  indicatorCommand?: string | null; action?: 'edit' | 'create' | 'command';
-  targetPath?: string; oldText?: string; newText?: string; content?: string; command?: string;
-}
-
-interface RawAdaptDecision {
-  decision?: 'keep' | 'adjust' | 'revert';
-  reason?: string;
-  done?: boolean;
-}
-
-function parseJsonBlock<T>(raw: string): T | null {
-  const cleaned = raw.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
-  const match = cleaned.match(/```(?:json)?\s*([\s\S]*?)```/)?.[1] || cleaned.match(/\{[\s\S]*\}/)?.[0] || cleaned;
-  try { return JSON.parse(match) as T; } catch { return null; }
-}
-
-function readCandidateSnippets(root: string, files?: string[]): string {
-  if (!files?.length) return '';
-  return files.slice(0, 5).map((rel) => {
-    try {
-      const full = path.join(root, rel);
-      if (!fs.existsSync(full) || fs.statSync(full).isDirectory()) return '';
-      return `--- ${rel} ---\n${fs.readFileSync(full, 'utf8').slice(0, 2200)}`;
-    } catch { return ''; }
-  }).filter(Boolean).join('\n\n');
+  client: LMStudioClient;
+  modelId: string;
+  root: string;
+  signal: AbortSignal;
+  post: (msg: unknown) => void;
+  recordSnapshots: (snapshots: FileSnapshot[]) => Promise<void>;
 }
 
 export async function runProbeStateMachine(
@@ -54,15 +28,12 @@ export async function runProbeStateMachine(
   const maxLines = getEffectiveMaxFileLines();
 
   const idx = await withSpan('probe.index', { root }, () => buildWorkspaceIndex(root, goal));
-  const ledger: ProbeLedger = resumeLedger ?? {
-    goal, phase: 'PREDICT', iteration: 0, maxIterations: 5, entries: [], updatedAt: Date.now(),
-  };
+  const ledger: ProbeLedger = resumeLedger ?? { goal, phase: 'PREDICT', iteration: 0, maxIterations: 5, entries: [], updatedAt: Date.now() };
   const touched = new Set<string>();
   const candidateList = Object.keys(idx.preloadedFiles).length ? Object.keys(idx.preloadedFiles) : idx.workspaceFiles;
   const snippets = readCandidateSnippets(root, candidateList);
 
-  while (ledger.iteration < ledger.maxIterations) {
-    if (signal.aborted) break;
+  while (ledger.iteration < ledger.maxIterations && !signal.aborted) {
     ledger.iteration++;
     ledger.phase = 'PREDICT';
     await writeProbeLedger(ledger);
@@ -89,37 +60,14 @@ export async function runProbeStateMachine(
     ledger.phase = 'CHANGE';
     await writeProbeLedger(ledger);
     setStatus(`Probe #${ledger.iteration}: applying 1 small change...`, 'CHANGE');
-
-    let snap: FileSnapshot | null = null;
-    let actionSummary = '';
-    if (plan.action === 'create' && plan.targetPath && plan.content !== undefined) {
-      snap = await captureSnapshot('create_file', { path: plan.targetPath });
-      const res = await executeTool('create_file', { path: plan.targetPath, content: plan.content });
-      actionSummary = res.output;
-      if (snap && !res.output.startsWith('Tool error') && !res.output.startsWith('Blocked')) {
-        touched.add(plan.targetPath);
-        await host.recordSnapshots([snap]);
-      }
-    } else if (plan.action === 'edit' && plan.targetPath && plan.oldText && plan.newText !== undefined) {
-      snap = await captureSnapshot('edit_file', { path: plan.targetPath });
-      const res = await executeTool('edit_file', { path: plan.targetPath, oldText: plan.oldText, newText: plan.newText });
-      actionSummary = res.output;
-      if (snap && !res.output.startsWith('Tool error') && !res.output.startsWith('Error:')) {
-        touched.add(plan.targetPath);
-        await host.recordSnapshots([snap]);
-      }
-    } else if (plan.action === 'command' && plan.command) {
-      actionSummary = await runStreamingTerminal(`probe_cmd_${ledger.iteration}`, plan.command, root, undefined, 45000);
-    } else {
-      actionSummary = 'No valid single-step action produced.';
-    }
+    const { snap, actionSummary } = await executeProbeAction(plan, ledger.iteration, root, touched, host.recordSnapshots);
 
     ledger.phase = 'VERIFY';
     await writeProbeLedger(ledger);
     setStatus(`Probe #${ledger.iteration}: verifying indicator...`, 'VERIFY');
     const cmd = plan.indicatorCommand && plan.indicatorCommand !== 'null' ? plan.indicatorCommand : idx.testCommand;
     const evidence = cmd
-      ? await withSpan('probe.verify', { cmd }, () => runStreamingTerminal(`probe_verify_${ledger.iteration}`, cmd, root, undefined, 45000))
+      ? await withSpan('probe.verify', { cmd }, async () => runStreamingTerminal(`probe_verify_${ledger.iteration}`, cmd, root, undefined, await getTerminalTimeoutMs()))
       : (await executeTool('get_diagnostics', plan.targetPath ? { path: plan.targetPath } : {})).output;
 
     ledger.phase = 'ADAPT';
@@ -138,7 +86,6 @@ export async function runProbeStateMachine(
     } else {
       await appendWorkLog({ phase: 'PROBE', action: `${decision.toUpperCase()}: ${problem}`, detail: adapt.reason || actionSummary });
     }
-
     ledger.entries.push({ iteration: ledger.iteration, problem, prediction, indicator, actionSummary, outcome: decision, evidence: (evidence || '').slice(-500) });
     postInfo(`**Probe #${ledger.iteration} — ${decision.toUpperCase()}**: ${adapt.reason || actionSummary}`);
     if (adapt.done) {
@@ -147,7 +94,6 @@ export async function runProbeStateMachine(
       return { handled: true, touchedFiles: [...touched], summary: `Probe completed in ${ledger.iteration} iteration(s): ${adapt.reason || 'goal satisfied'}.` };
     }
   }
-
   ledger.phase = 'DONE';
   await clearProbeLedger();
   return { handled: true, touchedFiles: [...touched], summary: `Probe finished ${ledger.entries.length} iteration(s).` };

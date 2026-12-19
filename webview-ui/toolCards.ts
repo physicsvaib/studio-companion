@@ -1,42 +1,13 @@
-export interface DiffSummaryItem {
-  filePath: string;
-  added: number;
-  removed: number;
-  previewLines: Array<{ type: 'add' | 'del' | 'ctx'; text: string }>;
-}
+import { DiffSummaryItem, renderDiffBox } from './diffBox';
 
-export function renderDiffBox(
-  diff: DiffSummaryItem,
-  onOpenFile: (path: string) => void
-): HTMLDivElement {
-  const box = document.createElement('div');
-  box.className = 'diff-box';
+export type { DiffSummaryItem };
+export { renderDiffBox };
 
-  const header = document.createElement('div');
-  header.className = 'diff-header';
-
-  const fileBtn = document.createElement('button');
-  fileBtn.className = 'btn ghost mini';
-  fileBtn.textContent = diff.filePath;
-  fileBtn.title = 'Open file in editor';
-  fileBtn.onclick = () => onOpenFile(diff.filePath);
-
-  const counts = document.createElement('div');
-  counts.className = 'diff-counts';
-  counts.innerHTML = `<span class="diff-plus">+${diff.added}</span><span class="diff-minus">-${diff.removed}</span>`;
-
-  header.append(fileBtn, counts);
-  box.appendChild(header);
-
-  for (const line of diff.previewLines) {
-    const row = document.createElement('div');
-    row.className = `diff-line ${line.type}`;
-    const prefix = line.type === 'add' ? '+ ' : line.type === 'del' ? '- ' : '  ';
-    row.textContent = `${prefix}${line.text}`;
-    box.appendChild(row);
-  }
-
-  return box;
+function createTextBlock(text: string): HTMLDivElement {
+  const div = document.createElement('div');
+  div.className = 'tool-args';
+  div.textContent = text;
+  return div;
 }
 
 export function createCollapsibleToolCard(opts: {
@@ -57,15 +28,12 @@ export function createCollapsibleToolCard(opts: {
 
   const summary = document.createElement('summary');
   summary.className = 'tool-header-row';
-
   const title = document.createElement('span');
   title.className = 'tool-header';
   title.textContent = opts.toolName;
-
   const badge = document.createElement('span');
   badge.className = `tool-badge ${opts.badgeClass}`;
   badge.textContent = opts.badgeText;
-
   summary.append(title, badge);
   card.appendChild(summary);
 
@@ -82,18 +50,8 @@ export function createCollapsibleToolCard(opts: {
   if (opts.diff) {
     body.appendChild(renderDiffBox(opts.diff, opts.onOpenFile));
   } else {
-    if (opts.argsText) {
-      const argsDiv = document.createElement('div');
-      argsDiv.className = 'tool-args';
-      argsDiv.textContent = opts.argsText;
-      body.appendChild(argsDiv);
-    }
-    if (opts.resultText) {
-      const resDiv = document.createElement('div');
-      resDiv.className = 'tool-args';
-      resDiv.textContent = opts.resultText.slice(0, 260);
-      body.appendChild(resDiv);
-    }
+    if (opts.argsText) body.appendChild(createTextBlock(opts.argsText));
+    if (opts.resultText) body.appendChild(createTextBlock(opts.resultText.slice(0, 260)));
   }
 
   card.appendChild(body);
@@ -101,19 +59,13 @@ export function createCollapsibleToolCard(opts: {
 }
 
 export function collapseOlderToolCards(chatLog: HTMLElement): void {
-  const openTools = chatLog.querySelectorAll<HTMLDetailsElement>('details.tool-card[open]');
-  openTools.forEach((el) => {
-    if (!el.classList.contains('running')) {
-      el.open = false;
-    }
+  chatLog.querySelectorAll<HTMLDetailsElement>('details.tool-card[open]').forEach((el) => {
+    if (!el.classList.contains('running')) el.open = false;
   });
-  const openThinks = chatLog.querySelectorAll<HTMLDetailsElement>('details.think-card[open]');
-  openThinks.forEach((el) => {
+  chatLog.querySelectorAll<HTMLDetailsElement>('details.think-card[open]').forEach((el) => {
     el.open = false;
   });
 
-  // Group 2+ consecutive finished tool-cards before the latest user message into one collapsible box
-  const children = Array.from(chatLog.children);
   let run: HTMLDetailsElement[] = [];
   const flushRun = () => {
     if (run.length >= 2) {
@@ -131,16 +83,12 @@ export function collapseOlderToolCards(chatLog: HTMLElement): void {
     run = [];
   };
 
-  for (const child of children) {
-    if (
-      child instanceof HTMLDetailsElement &&
-      child.classList.contains('tool-card') &&
-      !child.classList.contains('running')
-    ) {
+  for (const child of Array.from(chatLog.children)) {
+    if (child instanceof HTMLDetailsElement && child.classList.contains('tool-card') && !child.classList.contains('running')) {
       run.push(child);
-    } else {
-      flushRun();
+      continue;
     }
+    flushRun();
   }
   flushRun();
 }

@@ -3,11 +3,13 @@ import { CORE_TOOLS } from './coreToolSchemas';
 import { GIT_TOOLS } from './gitToolSchemas';
 import { defaultToolRegistry } from './registry';
 import { PRO_TOOLS } from './proToolSchemas';
+import { WEB_TOOLS } from './webToolSchemas';
 
 const READ_ONLY_TOOLS = new Set([
   'list_files', 'read_file', 'search_text', 'get_diagnostics', 'get_symbols',
   'git_status', 'git_diff', 'git_log',
   'detect_test_runner', 'read_range', 'find_references', 'get_definition',
+  'web_search', 'fetch_url',
 ]);
 
 const MUTATING_TOOLS = new Set([
@@ -19,7 +21,7 @@ export function isMutatingTool(name: string): boolean {
   return MUTATING_TOOLS.has(name) || defaultToolRegistry.isMutating(name);
 }
 
-export const ALL_TOOLS: ToolDefinition[] = [...CORE_TOOLS, ...PRO_TOOLS, ...GIT_TOOLS];
+export const ALL_TOOLS: ToolDefinition[] = [...CORE_TOOLS, ...PRO_TOOLS, ...GIT_TOOLS, ...WEB_TOOLS];
 
 export const LOAD_TOOLS_DEF: ToolDefinition = {
   type: 'function',

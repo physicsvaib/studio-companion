@@ -1,20 +1,9 @@
 import * as vscode from 'vscode';
-import { LMStudioClient } from '../../../infra/llm/client';
 import { resolveClampedInt } from '../../../core/config/contextConfigTypes';
-import { logInfo } from '../../../core/logging/logger';
+import { LMStudioClient } from '../../../infra/llm/client';
+import { cleanCompletionText, extractFimContext, requestInlineSuggestion } from './inlineContext';
 
-export function cleanCompletionText(raw: string): string {
-  let text = (raw || '').replace(/<think>[\s\S]*?<\/think>/gi, '');
-  text = text.replace(/<\|fim_(?:prefix|suffix|middle|pad)\|>/g, '').replace(/<CURSOR>/g, '');
-  const trimmed = text.trim();
-  if (trimmed.startsWith('```')) {
-    const lines = trimmed.split(/\r?\n/);
-    if (lines[0].startsWith('```')) lines.shift();
-    if (lines.length > 0 && lines[lines.length - 1].trim() === '```') lines.pop();
-    text = lines.join('\n');
-  }
-  return text.replace(/^\r?\n+/, '').replace(/\s+$/, '');
-}
+export { cleanCompletionText };
 
 export class StudioInlineCompletionProvider implements vscode.InlineCompletionItemProvider, vscode.Disposable {
   private pendingTimer?: ReturnType<typeof setTimeout>;
@@ -74,49 +63,22 @@ export class StudioInlineCompletionProvider implements vscode.InlineCompletionIt
 
       this.pendingTimer = setTimeout(async () => {
         this.pendingTimer = undefined;
-        if (token.isCancellationRequested || this.client.isBusy()) {
+        const clearResolve = (items: vscode.InlineCompletionItem[]) => {
           cancelSub.dispose();
           if (this.pendingResolve === resolve) this.pendingResolve = undefined;
-          resolve([]);
-          return;
-        }
-
-        const startLine = Math.max(0, position.line - contextLines);
-        const endLine = Math.min(document.lineCount - 1, position.line + 15);
-        const prefix = document.getText(new vscode.Range(startLine, 0, position.line, position.character));
-        const endChar = document.lineAt(endLine).text.length;
-        const suffix = document.getText(new vscode.Range(position.line, position.character, endLine, endChar));
-
-        if (!prefix.trim() && context.triggerKind === vscode.InlineCompletionTriggerKind.Automatic) {
-          cancelSub.dispose();
-          if (this.pendingResolve === resolve) this.pendingResolve = undefined;
-          resolve([]);
-          return;
-        }
+          resolve(items);
+        };
+        if (token.isCancellationRequested || this.client.isBusy()) { clearResolve([]); return; }
+        const { prefix, suffix } = extractFimContext(document, position, contextLines);
+        if (!prefix.trim() && context.triggerKind === vscode.InlineCompletionTriggerKind.Automatic) { clearResolve([]); return; }
 
         const ac = new AbortController();
         this.activeAbort = ac;
         try {
-          const raw = await this.client.completeInline(model, prefix, suffix, maxTokens, document.languageId, ac.signal);
-          if (ac.signal.aborted || token.isCancellationRequested) {
-            resolve([]);
-            return;
-          }
-          const cleaned = cleanCompletionText(raw);
-          if (!cleaned) {
-            resolve([]);
-            return;
-          }
-          resolve([new vscode.InlineCompletionItem(cleaned, new vscode.Range(position, position))]);
-        } catch (err) {
-          if (!(err instanceof Error && err.name === 'AbortError')) {
-            logInfo('InlineCompletion', `Skipped suggestion: ${err instanceof Error ? err.message : String(err)}`);
-          }
-          resolve([]);
+          const items = await requestInlineSuggestion({ client: this.client, model, prefix, suffix, maxTokens, languageId: document.languageId, position, signal: ac.signal, token });
+          clearResolve(items);
         } finally {
-          cancelSub.dispose();
           if (this.activeAbort === ac) this.activeAbort = undefined;
-          if (this.pendingResolve === resolve) this.pendingResolve = undefined;
         }
       }, debounceMs);
     });

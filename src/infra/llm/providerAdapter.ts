@@ -1,50 +1,38 @@
-import { ChatMessage, TokenUsage, ToolCall, ToolDefinition } from './types';
-import { ReasoningControlMode, ReasoningEffort } from '../../core/config/contextConfigTypes';
-import { LocalProvider, applyProviderReasoning } from './providerDetect';
-import { completeOllamaOnce, streamOllamaChat } from './ollamaChat';
+import { ChatMessage } from './types';
+import { applyProviderReasoning } from './providerDetect';
 import { readSseChatStream } from './sseStreamParser';
 import { requestInlineCompletion } from './fimClient';
 import { logInfo, logWarn } from '../../core/logging/logger';
 import { withSpan } from '../../core/logging/tracer';
+import type { LlmProviderAdapter, ProviderCallContext } from './providerRegistry';
 
-export interface ProviderCallContext {
-  baseUrl: string;
-  headers: Record<string, string>;
-  safeFetch: (url: string, init: RequestInit, action: string) => Promise<Response>;
-  provider: LocalProvider;
-  ollamaUseNativeChat: boolean;
-  numCtx: number | null;
-  streamIdleTimeoutMs: number;
+export type { LlmProviderAdapter, ProviderCallContext };
+export { registerProviderAdapter, resolveProviderAdapter } from './providerRegistry';
+
+async function fetchWithReasoningFallback(
+  ctx: ProviderCallContext,
+  body: Record<string, unknown>,
+  messages: ChatMessage[],
+  signal: AbortSignal,
+  label: string
+): Promise<Response> {
+  const url = `${ctx.baseUrl}/v1/chat/completions`;
+  let res = await ctx.safeFetch(url, { method: 'POST', headers: ctx.headers, body: JSON.stringify({ ...body, messages }), signal }, label);
+  if (!res.ok && res.status === 400 && (body.reasoning_effort !== undefined || body.chat_template_kwargs !== undefined)) {
+    const errTxt = await res.text().catch(() => '');
+    if (!/reasoning_effort|chat_template_kwargs|invalid_request_error/i.test(errTxt)) {
+      throw new Error(`LLM error (400): ${errTxt}`);
+    }
+    logWarn('LLM', `${label} HTTP 400 reasoning fallback: ${errTxt.slice(0, 180)}`);
+    const cleanBody = { ...body };
+    delete cleanBody.reasoning_effort;
+    delete cleanBody.chat_template_kwargs;
+    res = await ctx.safeFetch(url, { method: 'POST', headers: ctx.headers, body: JSON.stringify({ ...cleanBody, messages }), signal }, label);
+  }
+  return res;
 }
 
-export interface LlmProviderAdapter {
-  id: string;
-  supports(ctx: ProviderCallContext): boolean;
-  completeOnce(ctx: ProviderCallContext, model: string, messages: ChatMessage[], signal?: AbortSignal, temperature?: number): Promise<string>;
-  completeInline(ctx: ProviderCallContext, model: string, prefix: string, suffix: string, maxTokens: number, languageId: string, signal?: AbortSignal): Promise<string>;
-  streamChat(ctx: ProviderCallContext, opts: {
-    model: string; messages: ChatMessage[]; tools: ToolDefinition[]; signal: AbortSignal;
-    onToken: (d: string) => void; onReasoning?: (d: string) => void;
-    temperature: number; maxTokens?: number; reasoningEffort?: ReasoningEffort; reasoningControl?: ReasoningControlMode;
-  }): Promise<{ content: string; toolCalls: ToolCall[]; usage?: TokenUsage }>;
-}
-
-const ollamaAdapter: LlmProviderAdapter = {
-  id: 'ollama',
-  supports: (ctx) => ctx.provider === 'ollama' && ctx.ollamaUseNativeChat,
-  completeOnce: (ctx, model, messages, signal, temperature = 0.1) =>
-    completeOllamaOnce({ baseUrl: ctx.baseUrl, headers: ctx.headers, safeFetch: ctx.safeFetch, model, messages, signal, temperature, numCtx: ctx.numCtx }),
-  completeInline: (ctx, model, prefix, suffix, maxTokens, languageId, signal) =>
-    requestInlineCompletion({ baseUrl: ctx.baseUrl, headers: ctx.headers, safeFetch: ctx.safeFetch, provider: ctx.provider, model, prefix, suffix, maxTokens, languageId, signal }),
-  streamChat: (ctx, opts) => streamOllamaChat({
-    baseUrl: ctx.baseUrl, headers: ctx.headers, safeFetch: ctx.safeFetch, model: opts.model, messages: opts.messages,
-    tools: opts.tools, signal: opts.signal, temperature: opts.temperature, maxTokens: opts.maxTokens, numCtx: ctx.numCtx,
-    reasoningEffort: opts.reasoningEffort, reasoningControl: opts.reasoningControl, idleTimeoutMs: ctx.streamIdleTimeoutMs,
-    onToken: opts.onToken, onReasoning: opts.onReasoning,
-  }),
-};
-
-const openAiCompatibleAdapter: LlmProviderAdapter = {
+export const openAiCompatibleAdapter: LlmProviderAdapter = {
   id: 'openai-compatible',
   supports: () => true,
   completeOnce(ctx, model, messages, signal, temperature = 0.1) {
@@ -53,17 +41,9 @@ const openAiCompatibleAdapter: LlmProviderAdapter = {
       logInfo('LLM', `completeOnce(stream) start model=${model} msgs=${messages.length} provider=${ctx.provider}`);
       const body: Record<string, unknown> = { model, messages, temperature, stream: true };
       const effectiveMsgs = applyProviderReasoning(body, messages, ctx.provider, 'none', 'auto');
-      let res = await ctx.safeFetch(`${ctx.baseUrl}/v1/chat/completions`, { method: 'POST', headers: ctx.headers, body: JSON.stringify({ ...body, messages: effectiveMsgs }), signal }, `Chat completion (${model})`);
-      if (!res.ok && res.status === 400 && (body.reasoning_effort !== undefined || body.chat_template_kwargs !== undefined)) {
-        const errTxt = await res.text().catch(() => '');
-        if (/reasoning_effort|chat_template_kwargs|invalid_request_error/i.test(errTxt)) {
-          logWarn('LLM', `completeOnce HTTP 400 reasoning fallback (${model}): ${errTxt.slice(0, 180)}`);
-          const cleanBody = { ...body }; delete cleanBody.reasoning_effort; delete cleanBody.chat_template_kwargs;
-          res = await ctx.safeFetch(`${ctx.baseUrl}/v1/chat/completions`, { method: 'POST', headers: ctx.headers, body: JSON.stringify({ ...cleanBody, messages: effectiveMsgs }), signal }, `Chat completion (${model})`);
-        } else { throw new Error(`LLM error (400): ${errTxt}`); }
-      }
+      const res = await fetchWithReasoningFallback(ctx, body, effectiveMsgs, signal as AbortSignal, `Chat completion (${model})`);
       if (!res.ok || !res.body) throw new Error(`LLM error (${res.status}): ${await res.text().catch(() => '')}`);
-      const streamed = await readSseChatStream(res.body, () => {}, undefined, ctx.streamIdleTimeoutMs);
+      const streamed = await readSseChatStream(res.body, () => undefined, undefined, ctx.streamIdleTimeoutMs);
       span.setAttribute('content_chars', streamed.content.length);
       logInfo('LLM', `completeOnce(stream) done model=${model} ms=${Date.now() - t0} chars=${streamed.content.length}`);
       return streamed.content;
@@ -81,15 +61,7 @@ const openAiCompatibleAdapter: LlmProviderAdapter = {
       const effectiveMsgs = applyProviderReasoning(body, opts.messages, ctx.provider, opts.reasoningEffort, opts.reasoningControl);
       const attemptStream = async (msgs: ChatMessage[]) => {
         let emitted = false;
-        let res = await ctx.safeFetch(`${ctx.baseUrl}/v1/chat/completions`, { method: 'POST', headers: ctx.headers, body: JSON.stringify({ ...body, messages: msgs }), signal: opts.signal }, `Stream chat (${opts.model})`);
-        if (!res.ok && res.status === 400 && (body.reasoning_effort !== undefined || body.chat_template_kwargs !== undefined)) {
-          const errTxt = await res.text().catch(() => '');
-          if (/reasoning_effort|chat_template_kwargs|invalid_request_error/i.test(errTxt)) {
-            logWarn('LLM', `streamChat HTTP 400 reasoning fallback (${opts.model}): ${errTxt.slice(0, 180)}`);
-            const cleanBody = { ...body }; delete cleanBody.reasoning_effort; delete cleanBody.chat_template_kwargs;
-            res = await ctx.safeFetch(`${ctx.baseUrl}/v1/chat/completions`, { method: 'POST', headers: ctx.headers, body: JSON.stringify({ ...cleanBody, messages: msgs }), signal: opts.signal }, `Stream chat (${opts.model})`);
-          } else { throw new Error(`LLM chat error (400): ${errTxt}`); }
-        }
+        const res = await fetchWithReasoningFallback(ctx, body, msgs, opts.signal, `Stream chat (${opts.model})`);
         if (!res.ok || !res.body) throw new Error(`LLM chat error (${res.status}): ${await res.text().catch(() => '')}`);
         const out = await readSseChatStream(res.body, (d) => { emitted = true; opts.onToken(d); }, (d) => { emitted = true; opts.onReasoning?.(d); }, ctx.streamIdleTimeoutMs)
           .catch((e) => { (e as Error & { _emitted?: boolean })._emitted = emitted; throw e; });
@@ -115,13 +87,3 @@ const openAiCompatibleAdapter: LlmProviderAdapter = {
     });
   },
 };
-
-const adapters: LlmProviderAdapter[] = [ollamaAdapter, openAiCompatibleAdapter];
-
-export function registerProviderAdapter(adapter: LlmProviderAdapter): void {
-  adapters.unshift(adapter);
-}
-
-export function resolveProviderAdapter(ctx: ProviderCallContext): LlmProviderAdapter {
-  return adapters.find((a) => a.supports(ctx)) ?? openAiCompatibleAdapter;
-}

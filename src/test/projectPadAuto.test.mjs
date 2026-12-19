@@ -12,6 +12,7 @@ test('project_pad extracts How to Run & Test, auto-refreshes across modes, and r
   const sysSrc = fs.readFileSync(path.join(root, 'src/engine/context/systemPrompt.ts'), 'utf8');
   const preSrc = fs.readFileSync(path.join(root, 'src/engine/routing/preprocess.ts'), 'utf8');
   const autoHost = fs.readFileSync(path.join(root, 'src/ui/runners/autoHost.ts'), 'utf8');
+  const runnerHelpers = fs.readFileSync(path.join(root, 'src/ui/runners/runnerHelpers.ts'), 'utf8');
   const ump = fs.readFileSync(path.join(root, 'src/ui/controllers/userMessagePipeline.ts'), 'utf8');
 
   assert.match(runInfo, /## How to Run & Test/);
@@ -21,6 +22,7 @@ test('project_pad extracts How to Run & Test, auto-refreshes across modes, and r
   assert.match(padSrc, /changed\.length === 0 && removedCount === 0/);
   assert.match(sysSrc, /readProjectPadIndexSync\(\)\.slice\(0, 1800\)/);
   assert.match(preSrc, /isProjectQaQuestion/);
-  assert.match(autoHost, /refreshProjectPadFast\(\)/);
+  assert.match(autoHost, /finalizeStateMachineTurn/);
+  assert.match(runnerHelpers, /refreshProjectPadFast\(\)/);
   assert.match(ump, /refreshProjectPadFast\(\)/);
 });

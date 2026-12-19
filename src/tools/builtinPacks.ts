@@ -18,7 +18,7 @@ export function ensureBuiltinToolPacks(
   const categorize = (name: string): 'fs' | 'git' | 'terminal' | 'analysis' => {
     if (name.startsWith('git_')) return 'git';
     if (name === 'run_terminal' || name === 'run_tests' || name === 'check_build' || name === 'detect_test_runner') return 'terminal';
-    if (name === 'search_text' || name === 'get_diagnostics' || name === 'get_symbols' || name === 'find_references' || name === 'get_definition') return 'analysis';
+    if (name === 'search_text' || name === 'get_diagnostics' || name === 'get_symbols' || name === 'find_references' || name === 'get_definition' || name === 'web_search' || name === 'fetch_url') return 'analysis';
     return 'fs';
   };
   const pack: ToolPack = {

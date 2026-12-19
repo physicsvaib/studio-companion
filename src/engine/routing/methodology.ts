@@ -90,8 +90,8 @@ export async function saveDiscoveryToScratchpad(
     if (methodology === 'tdd') await writeScratchFile('test_cases.md', formatted);
     else if (methodology === 'bdd') await writeScratchFile('bdd_scenarios.md', formatted);
     else if (methodology === 'ddd') await writeScratchFile('domain_model.md', formatted);
-  } catch {
-    // Non-fatal if no workspace folder is open
+  } catch (err) {
+    console.warn('[methodology] persistence skipped:', err);
   }
   return formatted;
 }

@@ -1,52 +1,14 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { getActiveWorkspaceRootPath } from './workspaceRoot';
-import { AgentMode, ChatMessage, MethodologyMode, getMessageTextContent } from '../llm/types';
-import { CompactionResult } from '../../engine/context/compactor';
-import { DiffSummary } from '../../tools/tools';
+import { ChatMessage, getMessageTextContent } from '../llm/types';
 import { logWarn } from '../../core/logging/logger';
+import { ChatSession, PendingChangeRecord, UiMessageRecord } from './sessionTypes';
+import { getSessionsDirPath, listSessionIdsByMtime, loadSession, saveSession } from './sessionStore';
 
-export interface UiMessageRecord {
-  type: 'user' | 'assistant' | 'error' | 'info' | 'think' | 'tool' | 'compacted';
-  text?: string;
-  callId?: string;
-  toolName?: string;
-  toolArgs?: string;
-  toolResult?: string;
-  diff?: DiffSummary;
-  compactResult?: CompactionResult;
-}
+export type { ChatSession, PendingChangeRecord, UiMessageRecord };
+export { loadSession, saveSession };
 
-export interface PendingChangeRecord {
-  filePath: string;
-  existed: boolean;
-  previousContent: string;
-  added: number;
-  removed: number;
-  status: 'pending' | 'kept';
-}
-
-export interface ChatSession {
-  id: string;
-  title: string;
-  createdAt: number;
-  updatedAt: number;
-  mode: AgentMode;
-  methodology?: MethodologyMode;
-  selectedModelId: string;
-  history: ChatMessage[];
-  uiMessages: UiMessageRecord[];
-  lastPromptTokens: number | null;
-  pendingChanges?: PendingChangeRecord[];
-  scratchPad?: Record<string, string>;
-}
-
-const SESSIONS_REL = ['.studio_companion', 'scratch_pad', 'sessions'];
-
-function getSessionsDirPath(): string | null {
-  const root = getActiveWorkspaceRootPath();
-  return root ? path.join(root, ...SESSIONS_REL) : null;
-}
+export const SESSIONS_REL = ['.studio_companion', 'scratch_pad', 'sessions'];
 
 export function generateSessionTitle(uiMessages: UiMessageRecord[], history: ChatMessage[]): string {
   const firstUiUser = uiMessages.find((m) => m.type === 'user' && m.text?.trim());
@@ -60,84 +22,6 @@ export function generateSessionTitle(uiMessages: UiMessageRecord[], history: Cha
 
 export function createSessionId(timestamp = Date.now()): string {
   return `session_${timestamp}`;
-}
-
-export async function saveSession(session: ChatSession): Promise<void> {
-  const dir = getSessionsDirPath();
-  if (!dir) return;
-
-  try {
-    await fs.promises.mkdir(dir, { recursive: true });
-    const filePath = path.join(dir, `${session.id}.json`);
-    const compactSession: ChatSession = {
-      ...session,
-      history: session.history.slice(-80).map((m) => Array.isArray(m.content)
-        ? { ...m, content: m.content.map((p) => p.type === 'image_url' ? { type: 'text' as const, text: '[Image omitted from saved session]' } : p) }
-        : typeof m.content === 'string' && m.content.length > 16000 ? { ...m, content: m.content.slice(0, 16000) + '\n...[trimmed]' } : m),
-      uiMessages: session.uiMessages.slice(-120).map((u) => ({
-        ...u,
-        text: u.text && u.text.length > 6000 ? u.text.slice(0, 6000) + '\n...[trimmed]' : u.text,
-        toolArgs: u.toolArgs && u.toolArgs.length > 2000 ? u.toolArgs.slice(0, 2000) + '...' : u.toolArgs,
-        toolResult: u.toolResult && u.toolResult.length > 4000 ? u.toolResult.slice(0, 4000) + '\n...[trimmed]' : u.toolResult,
-      })),
-      pendingChanges: (session.pendingChanges || []).map((c) => c.status === 'kept' ? { ...c, previousContent: '' } : { ...c, previousContent: c.previousContent.slice(0, 65536) }),
-    };
-    const payload = JSON.stringify(compactSession);
-    await fs.promises.writeFile(filePath, payload, 'utf8');
-  } catch (err) {
-    logWarn('Sessions', `Failed saving session ${session.id}`, err);
-  }
-}
-
-export async function loadSession(sessionId: string): Promise<ChatSession | null> {
-  const dir = getSessionsDirPath();
-  if (!dir) return null;
-
-  try {
-    const filePath = path.join(dir, `${sessionId}.json`);
-    const raw = await fs.promises.readFile(filePath, 'utf8');
-    const parsed = JSON.parse(raw) as Partial<ChatSession>;
-    if (!parsed || typeof parsed.id !== 'string') return null;
-
-    return {
-      id: parsed.id,
-      title: typeof parsed.title === 'string' && parsed.title ? parsed.title : 'Untitled Chat',
-      createdAt: typeof parsed.createdAt === 'number' ? parsed.createdAt : Date.now(),
-      updatedAt: typeof parsed.updatedAt === 'number' ? parsed.updatedAt : Date.now(),
-      mode: (parsed.mode as AgentMode) || 'manual',
-      methodology: (parsed.methodology as MethodologyMode) || 'standard',
-      selectedModelId: typeof parsed.selectedModelId === 'string' ? parsed.selectedModelId : '',
-      history: Array.isArray(parsed.history) ? parsed.history : [],
-      uiMessages: Array.isArray(parsed.uiMessages) ? parsed.uiMessages : [],
-      lastPromptTokens:
-        typeof parsed.lastPromptTokens === 'number' ? parsed.lastPromptTokens : null,
-      pendingChanges: Array.isArray(parsed.pendingChanges) ? parsed.pendingChanges : [],
-    };
-  } catch (err) {
-    logWarn('Sessions', `Failed loading session ${sessionId}`, err);
-    return null;
-  }
-}
-
-async function listSessionIdsByMtime(limit = 25): Promise<string[]> {
-  const dir = getSessionsDirPath();
-  if (!dir) return [];
-  try {
-    const entries = await fs.promises.readdir(dir, { withFileTypes: true });
-    const stats: Array<{ id: string; mtime: number }> = [];
-    for (const ent of entries) {
-      const name = ent.name;
-      if (!ent.isFile() || !name.startsWith('session_') || !name.endsWith('.json')) continue;
-      try {
-        const st = await fs.promises.stat(path.join(dir, name));
-        stats.push({ id: name.slice(0, -'.json'.length), mtime: st.mtimeMs });
-      } catch { /* ignore */ }
-    }
-    stats.sort((a, b) => b.mtime - a.mtime);
-    return stats.slice(0, limit).map((x) => x.id);
-  } catch {
-    return [];
-  }
 }
 
 export async function listSessions(): Promise<ChatSession[]> {
@@ -168,8 +52,13 @@ export async function loadLatestSession(): Promise<ChatSession | null> {
 export async function deleteSession(sessionId: string): Promise<boolean> {
   const dir = getSessionsDirPath();
   if (!dir) return false;
-  try { await fs.promises.unlink(path.join(dir, `${sessionId}.json`)); return true; }
-  catch (err) { logWarn('Sessions', `Failed deleting session ${sessionId}`, err); return false; }
+  try {
+    await fs.promises.unlink(path.join(dir, `${sessionId}.json`));
+    return true;
+  } catch (err) {
+    logWarn('Sessions', `Failed deleting session ${sessionId}`, err);
+    return false;
+  }
 }
 
 export async function deleteSessions(sessionIds: string[]): Promise<number> {

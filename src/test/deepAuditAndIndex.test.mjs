@@ -48,7 +48,7 @@ test('project_index is idempotent, update-only, wired into /project_index, groun
 });
 
 test('loopHelpers surfaces malformed JSON tool errors and tools.ts guards empty oldText in edit_file', () => {
-  const lhSrc = fs.readFileSync(path.join(ROOT, 'src/engine/loop/loopHelpers.ts'), 'utf8');
+  const lhSrc = fs.readFileSync(path.join(ROOT, 'src/engine/loop/loopHelpers.ts'), 'utf8') + fs.readFileSync(path.join(ROOT, 'src/engine/loop/loopTypes.ts'), 'utf8');
   const loopSrc = fs.readFileSync(path.join(ROOT, 'src/engine/loop/loop.ts'), 'utf8');
   const toolsSrc = fs.readFileSync(path.join(ROOT, 'src/tools/tools.ts'), 'utf8');
 

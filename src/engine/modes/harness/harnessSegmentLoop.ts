@@ -1,30 +1,11 @@
 import { FileSnapshot, revertSnapshots } from '../../../tools/tools';
 import { appendWorkLog } from '../../../infra/storage/scratchpad';
-import {
-  HarnessCheckpoint, appendHarnessReceipt, didTesterReportFailure, readHarnessFile,
-} from './harnessPad';
-import {
-  buildDevTicketPrompt, buildSegmentRescuePrompt, buildTesterPrompt,
-} from './harnessPrompts';
+import { didTesterReportFailure, readHarnessFile } from './harnessPad';
+import { buildSegmentRescuePrompt, buildTesterPrompt } from './harnessPrompts';
 import { HarnessSegment } from './harnessSegments';
+import { SegmentLoopDeps, runSegmentDevVerifyIter } from './harnessSegmentDeps';
 
-export interface SegmentLoopDeps {
-  signal: AbortSignal;
-  emitStage: (idx: number, title: string, detail: string, attempt?: number) => void;
-  post: (msg: unknown) => void;
-  runStage: (
-    personaId: string,
-    prompt: string,
-    phaseLabel: string,
-    onSegSnapshots?: (snaps: FileSnapshot[]) => void
-  ) => Promise<string>;
-  saveCp: (patch: Partial<HarnessCheckpoint>) => Promise<void>;
-  requestSegmentEscalation: (
-    title: string,
-    question: string,
-    options: string[]
-  ) => Promise<{ action: 'retry' | 'skip' | 'stop'; guidance: string }>;
-}
+export type { SegmentLoopDeps } from './harnessSegmentDeps';
 
 async function runSingleSegmentAttempt(
   deps: SegmentLoopDeps,
@@ -51,26 +32,11 @@ async function runSingleSegmentAttempt(
 
   let lastFailure = '';
   for (let iter = 1; iter <= 2 && !deps.signal.aborted; iter++) {
-    deps.emitStage(4, `Dev (#${seg.personaId}) · Segment ${idx + 1}/${total}`, `${iter > 1 ? 'Iterating on' : 'Implementing'}: ${seg.title}`, iter);
-    const devOut = await deps.runStage(
-      seg.personaId,
-      buildDevTicketPrompt({ personaId: seg.personaId, title: seg.title, targetFiles: seg.targetFiles }, prdText, archText, contractsText, [extraGuidance, lastFailure].filter(Boolean).join('\n\n') || undefined),
-      `Dev ${idx + 1}/${total} · #${seg.personaId}`,
-      trackSnaps
-    );
-    await appendHarnessReceipt('04_dev_receipts.md', `## ${seg.id} (${seg.personaId}, iter ${iter}): ${seg.title}\n${devOut.slice(0, 450)}`);
-    if (deps.signal.aborted) return { passed: false, lastFailure: 'Aborted', snapshots: segSnapshots };
-
-    deps.emitStage(5, `QA (#${seg.testerId}) · Segment ${idx + 1}/${total}`, `Verifying segment (iter ${iter}/2)...`, iter);
-    const testOut = await deps.runStage(
-      seg.testerId,
-      buildTesterPrompt(seg.testerId, prdText, qaPlanText, contractsText, seg, true),
-      `Verify ${idx + 1}/${total} · #${seg.testerId}`,
-      trackSnaps
-    );
-    await appendHarnessReceipt('05_qa_report.md', `## ${seg.id} (${seg.testerId}, iter ${iter})\n${testOut.slice(0, 500)}`);
-    if (!didTesterReportFailure(testOut)) return { passed: true, lastFailure: '', snapshots: segSnapshots };
-    lastFailure = testOut.slice(0, 1200);
+    const feedback = [extraGuidance, lastFailure].filter(Boolean).join('\n\n');
+    const testOut = await runSegmentDevVerifyIter(deps, seg, idx, total, iter, prdText, qaPlanText, archText, contractsText, feedback, trackSnaps);
+    if (testOut === null || deps.signal.aborted) return { passed: false, lastFailure: 'Aborted', snapshots: segSnapshots };
+    if (testOut.trim() && !didTesterReportFailure(testOut)) return { passed: true, lastFailure: '', snapshots: segSnapshots };
+    lastFailure = testOut.trim() ? testOut.slice(0, 1200) : 'Tester returned empty verification output.';
   }
   return { passed: false, lastFailure, snapshots: segSnapshots };
 }
@@ -113,7 +79,7 @@ export async function runHarnessSegmentsLoop(
       const esc = await deps.requestSegmentEscalation(
         `Harness Escalation · Segment ${i + 1}/${segments.length}`,
         `Rolled back segment "${seg.title}" (${rolled2} file(s)).\n\nTarget Files: ${seg.targetFiles.join(', ') || 'unspecified'}\nAcceptance: ${seg.acceptance}\n\nWhat seems right (Architect/QA):\n${rescueAdvice.slice(0, 500)}\n\nWhy it failed:\n${rescue.lastFailure.slice(0, 500)}`,
-        ['Retry Segment with Guidance', 'Skip Segment & Continue', 'Stop Harness']
+        ['Search Online & Retry', 'Retry Segment with Guidance', 'Skip Segment & Continue', 'Stop Harness']
       );
       if (esc.action === 'stop' || deps.signal.aborted) return false;
       if (esc.action === 'skip') {

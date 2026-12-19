@@ -2,9 +2,22 @@
   "id": "security-audit",
   "name": "Security Audit",
   "description": "Read-only security review with terminal disabled and strict file-read scope.",
+  "stateMachine": {
+    "initialState": "AUDIT",
+    "states": [
+      "AUDIT",
+      "DONE"
+    ],
+    "transitions": {
+      "AUDIT": {
+        "onSuccess": "DONE"
+      }
+    }
+  },
   "stages": [
     {
       "id": "audit",
+      "state": "AUDIT",
       "name": "Read-Only Security Audit",
       "modelTier": "primary",
       "prompt": "Perform a thorough read-only security audit for:\n\n{{request}}\n\nList concrete vulnerabilities, file paths, line ranges, and remediations.",

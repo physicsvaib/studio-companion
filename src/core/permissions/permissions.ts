@@ -67,8 +67,8 @@ export async function allowCommandPrefix(command: string): Promise<string> {
   try {
     fs.mkdirSync(path.dirname(p), { recursive: true });
     await fs.promises.writeFile(p, JSON.stringify({ allowedCommands: next }, null, 2) + '\n', 'utf8');
-  } catch {
-    // Non-fatal
+  } catch (err) {
+    console.warn('[permissions] write failed:', err);
   }
   return prefix;
 }

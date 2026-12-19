@@ -1,8 +1,9 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { logWarn } from '../core/logging/logger';
-import { PipelineDefinition, PipelineInfo, STARTER_PIPELINES } from './pipelineTypes';
 import { getActiveWorkspaceRootPath } from '../infra/storage/workspaceRoot';
+import { parsePipelineFile } from './pipelineParser';
+import { PipelineDefinition, PipelineInfo, STARTER_PIPELINES } from './pipelineTypes';
 
 const PIPELINES_REL = ['.studio_companion', 'config', 'pipelines'];
 
@@ -32,33 +33,6 @@ export async function ensurePipelinesDir(): Promise<string | null> {
     return dirPath;
   } catch (err) {
     logWarn('Pipelines', 'Failed ensuring .studio_companion/config/pipelines directory', err);
-    return null;
-  }
-}
-
-function parsePipelineFile(id: string, raw: string): PipelineDefinition | null {
-  try {
-    const parsed = JSON.parse(raw) as Partial<PipelineDefinition>;
-    if (!parsed || !Array.isArray(parsed.stages) || parsed.stages.length === 0) return null;
-    return {
-      id: String(parsed.id || id).trim(),
-      name: String(parsed.name || id).trim(),
-      description: String(parsed.description || '').trim(),
-      stateMachine: parsed.stateMachine?.states?.length ? parsed.stateMachine : undefined,
-      stages: parsed.stages.map((s, idx) => ({
-        id: String(s.id || `stage_${idx + 1}`).trim(),
-        state: s.state ? String(s.state).trim() : String(s.id || `STAGE_${idx + 1}`).trim().toUpperCase(),
-        name: String(s.name || `Stage ${idx + 1}`).trim(),
-        persona: s.persona ? String(s.persona).trim() : undefined,
-        modelTier: s.modelTier === 'fast' ? 'fast' : 'primary',
-        prompt: String(s.prompt || '{{request}}'),
-        sandbox: s.sandbox,
-        gate: s.gate === 'approval' ? 'approval' : 'none',
-        onFailure: s.onFailure === 'retry' || s.onFailure === 'loop_prev' ? s.onFailure : 'stop',
-        maxRetries: typeof s.maxRetries === 'number' ? Math.max(0, Math.min(5, Math.floor(s.maxRetries))) : 1,
-      })),
-    };
-  } catch {
     return null;
   }
 }

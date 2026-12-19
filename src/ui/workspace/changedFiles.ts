@@ -1,86 +1,30 @@
 import { DiffContentProvider } from '../../tools/diffProvider';
-import { appendLastEdited } from '../../infra/storage/scratchpad';
-import {
-  FileSnapshot,
-  computeFileDiffFromSnapshot,
-  openSnapshotDiff,
-  revertSnapshots,
-} from '../../tools/tools';
+import { FileSnapshot, openSnapshotDiff, revertSnapshots } from '../../tools/tools';
+import { ChangedFileRecord, recordSnapshotDeltas } from './changedFileRecords';
 
-export interface ChangedFileRecord {
-  filePath: string;
-  existed: boolean;
-  previousContent: string;
-  added: number;
-  removed: number;
-  status: 'pending' | 'kept';
-}
+export { ChangedFileRecord } from './changedFileRecords';
 
 export class ChangedFilesManager {
   private readonly pending = new Map<string, ChangedFileRecord>();
 
-  clear(): void {
-    this.pending.clear();
-  }
-
-  getAll(): ChangedFileRecord[] {
-    return Array.from(this.pending.values());
-  }
-
-  getKeys(): string[] {
-    return Array.from(this.pending.keys());
-  }
+  clear(): void { this.pending.clear(); }
+  getAll(): ChangedFileRecord[] { return Array.from(this.pending.values()); }
+  getKeys(): string[] { return Array.from(this.pending.keys()); }
+  keep(filePath: string): void { this.pending.delete(filePath); }
 
   restore(records: ChangedFileRecord[]): void {
     this.pending.clear();
     for (const ch of records) {
-      if (ch && ch.filePath) {
-        this.pending.set(ch.filePath, { ...ch });
-      }
+      if (ch && ch.filePath) this.pending.set(ch.filePath, { ...ch });
     }
   }
 
   deleteBySnapshots(snapshots: FileSnapshot[]): void {
-    for (const s of snapshots) {
-      this.pending.delete(s.path);
-    }
+    for (const s of snapshots) this.pending.delete(s.path);
   }
 
-  async recordSnapshots(snapshots: FileSnapshot[], source: 'Express' | 'Agent'): Promise<void> {
-    for (const snap of snapshots) {
-      if (!this.pending.has(snap.path)) {
-        this.pending.set(snap.path, {
-          filePath: snap.path,
-          existed: snap.existed,
-          previousContent: snap.previousContent,
-          added: 0,
-          removed: 0,
-          status: 'pending',
-        });
-      }
-      const record = this.pending.get(snap.path)!;
-      record.status = 'pending';
-      const delta = await computeFileDiffFromSnapshot({
-        path: record.filePath,
-        existed: record.existed,
-        previousContent: record.previousContent,
-      });
-      record.added = delta.added;
-      record.removed = delta.removed;
-    }
-
-    await appendLastEdited(
-      snapshots.map((s) => {
-        const rec = this.pending.get(s.path);
-        return {
-          path: s.path,
-          existed: s.existed,
-          added: rec?.added ?? 0,
-          removed: rec?.removed ?? 0,
-          source,
-        };
-      })
-    );
+  async recordSnapshots(snapshots: FileSnapshot[], source: 'Express' | 'Agent' | 'Probe'): Promise<void> {
+    await recordSnapshotDeltas(this.pending, snapshots, source);
   }
 
   toWebviewPayload() {
@@ -104,16 +48,10 @@ export class ChangedFilesManager {
     return true;
   }
 
-  keep(filePath: string): void {
-    this.pending.delete(filePath);
-  }
-
   async undo(filePath: string): Promise<boolean> {
     const rec = this.pending.get(filePath);
     if (!rec) return false;
-    await revertSnapshots([
-      { path: rec.filePath, existed: rec.existed, previousContent: rec.previousContent },
-    ]);
+    await revertSnapshots([{ path: rec.filePath, existed: rec.existed, previousContent: rec.previousContent }]);
     this.pending.delete(filePath);
     return true;
   }

@@ -4,6 +4,7 @@ import * as path from 'path';
 import * as vscode from 'vscode';
 import { readContextConfig } from '../../core/config/contextConfig';
 import { buildJaegerUiTracesJson, buildRecentOtlpTracesJson } from '../../core/logging/tracer';
+import { formatDebugReportMarkdown } from './debugReportMarkdown';
 
 export interface DebugReportInput {
   extensionVersion: string;
@@ -65,40 +66,13 @@ export async function createJaegerDebugReportFiles(opts: DebugReportInput): Prom
   fs.writeFileSync(otlpPath, JSON.stringify(buildRecentOtlpTracesJson(), null, 2), 'utf8');
   const snapshotJson = await buildRedactedDebugReport(opts);
 
-  const md = [
-    '# Studio Companion — Debug Report & Trace Guide',
-    '',
-    `- **Generated**: ${new Date().toISOString()}`,
-    `- **Buffered Traces / Spans**: ${jaeger.data.length} trace(s), ${jaeger.spanCount} span(s)`,
-    `- **OTLP Trace JSON**: \`${otlpPath}\``,
-    `- **Jaeger UI Trace JSON**: \`${jaegerPath}\``,
-    '',
-    '## Option 1 (Main — Python): Arize Phoenix (No Docker Required)',
-    '',
-    '1. Start Arize Phoenix in one command (using `uv` or `pip`):',
-    '   ```bash',
-    '   uvx arize-phoenix serve',
-    '   # or: pip install arize-phoenix && phoenix serve',
-    '   ```',
-    '2. Open **http://localhost:6006** in your browser.',
-    '3. Studio Companion already streams OTLP spans to `http://localhost:6006/v1/traces` by default.',
-    '',
-    '## Option 2 (Optional — Docker): Jaeger UI',
-    '',
-    '1. Set `studioCompanion.traceEndpoint` to `http://localhost:4318/v1/traces` (for live spans), or upload the offline JSON below:',
-    '   ```bash',
-    '   docker run -d --name jaeger -p 16686:16686 -p 4318:4318 jaegertracing/all-in-one:latest',
-    '   ```',
-    `2. Open **http://localhost:16686** -> **Search** -> **Upload** -> **Load JSON** -> select \`${jaegerPath}\`.`,
-    '',
-    '## Redacted Environment & Config Snapshot',
-    '',
-    '```json',
+  const md = formatDebugReportMarkdown({
+    traceCount: jaeger.data.length,
+    spanCount: jaeger.spanCount,
+    otlpPath,
+    jaegerPath,
     snapshotJson,
-    '```',
-    '',
-  ].join('\n');
-
+  });
   fs.writeFileSync(reportPath, md, 'utf8');
   return { reportPath, jaegerPath, otlpPath, spanCount: jaeger.spanCount };
 }

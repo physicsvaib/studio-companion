@@ -2,9 +2,28 @@
   "id": "review-and-fix",
   "name": "Review & Fix (Gated)",
   "description": "Read-only review stage -> human approval gate -> targeted fix & test verification.",
+  "stateMachine": {
+    "initialState": "REVIEW",
+    "states": [
+      "REVIEW",
+      "APPLY_FIX",
+      "DONE"
+    ],
+    "transitions": {
+      "REVIEW": {
+        "onSuccess": "APPLY_FIX"
+      },
+      "APPLY_FIX": {
+        "onSuccess": "DONE",
+        "onFailure": "APPLY_FIX",
+        "maxVisits": 3
+      }
+    }
+  },
   "stages": [
     {
       "id": "review",
+      "state": "REVIEW",
       "name": "Code Review",
       "persona": "architect",
       "modelTier": "primary",
@@ -19,6 +38,7 @@
     },
     {
       "id": "apply-fix",
+      "state": "APPLY_FIX",
       "name": "Apply Fix & Verify",
       "modelTier": "primary",
       "prompt": "Apply the approved fix plan and run tests/build checks.\n\nRequest:\n{{request}}\n\nApproved Plan:\n{{prev_output}}",

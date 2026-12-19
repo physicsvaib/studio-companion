@@ -43,7 +43,7 @@
     };
   }
 
-  // webview-ui/emptyState.ts
+  // webview-ui/emptyStatePresets.ts
   var LANGUAGE_PRESETS = [
     {
       id: "typescript",
@@ -116,6 +116,8 @@
       ]
     }
   ];
+
+  // webview-ui/emptyState.ts
   var LANG_STORAGE_KEY = "studioCompanion.preferredLanguage";
   function getSavedLanguage() {
     try {
@@ -127,8 +129,32 @@
   function setSavedLanguage(langId) {
     try {
       window.localStorage.setItem(LANG_STORAGE_KEY, langId);
-    } catch {
+    } catch (err) {
+      console.warn("[emptyState] storage unavailable:", err);
     }
+  }
+  function createLanguagePicker(preset, onChange) {
+    const langBar = document.createElement("div");
+    langBar.className = "lang-picker-row";
+    const langLabel = document.createElement("span");
+    langLabel.className = "lang-picker-label";
+    langLabel.textContent = "Stack";
+    const langSelect = document.createElement("select");
+    langSelect.className = "lang-picker-select";
+    for (const p of LANGUAGE_PRESETS) {
+      const opt = document.createElement("option");
+      opt.value = p.id;
+      opt.textContent = p.label;
+      if (p.id === preset.id) opt.selected = true;
+      langSelect.appendChild(opt);
+    }
+    langSelect.addEventListener("change", () => {
+      const next = LANGUAGE_PRESETS.find((p) => p.id === langSelect.value) || LANGUAGE_PRESETS[0];
+      setSavedLanguage(next.id);
+      onChange(next);
+    });
+    langBar.append(langLabel, langSelect);
+    return langBar;
   }
   function renderEmptyState(chatLog, onSelectPrompt) {
     const currentLang = getSavedLanguage();
@@ -144,21 +170,6 @@
     const sub = document.createElement("div");
     sub.className = "empty-sub";
     sub.innerHTML = "Use <code>@file</code>, <code>#persona</code>, <code>/push</code>, or drop images.";
-    const langBar = document.createElement("div");
-    langBar.className = "lang-picker-row";
-    const langLabel = document.createElement("span");
-    langLabel.className = "lang-picker-label";
-    langLabel.textContent = "Stack";
-    const langSelect = document.createElement("select");
-    langSelect.className = "lang-picker-select";
-    for (const p of LANGUAGE_PRESETS) {
-      const opt = document.createElement("option");
-      opt.value = p.id;
-      opt.textContent = p.label;
-      if (p.id === preset.id) opt.selected = true;
-      langSelect.appendChild(opt);
-    }
-    langBar.append(langLabel, langSelect);
     const actions = document.createElement("div");
     actions.className = "empty-actions";
     const renderPills = (p) => {
@@ -173,119 +184,76 @@
         actions.appendChild(btn);
       }
     };
-    langSelect.addEventListener("change", () => {
-      const next = LANGUAGE_PRESETS.find((p) => p.id === langSelect.value) || LANGUAGE_PRESETS[0];
-      setSavedLanguage(next.id);
-      renderPills(next);
-    });
+    const langBar = createLanguagePicker(preset, renderPills);
     renderPills(preset);
     wrap.append(badge, title, sub, langBar, actions);
     chatLog.innerHTML = "";
     chatLog.appendChild(wrap);
   }
 
-  // webview-ui/toolCards.ts
-  function renderDiffBox(diff, onOpenFile) {
-    const box = document.createElement("div");
-    box.className = "diff-box";
-    const header = document.createElement("div");
-    header.className = "diff-header";
-    const fileBtn = document.createElement("button");
-    fileBtn.className = "btn ghost mini";
-    fileBtn.textContent = diff.filePath;
-    fileBtn.title = "Open file in editor";
-    fileBtn.onclick = () => onOpenFile(diff.filePath);
-    const counts = document.createElement("div");
-    counts.className = "diff-counts";
-    counts.innerHTML = `<span class="diff-plus">+${diff.added}</span><span class="diff-minus">-${diff.removed}</span>`;
-    header.append(fileBtn, counts);
-    box.appendChild(header);
-    for (const line of diff.previewLines) {
-      const row = document.createElement("div");
-      row.className = `diff-line ${line.type}`;
-      const prefix = line.type === "add" ? "+ " : line.type === "del" ? "- " : "  ";
-      row.textContent = `${prefix}${line.text}`;
-      box.appendChild(row);
-    }
-    return box;
+  // webview-ui/dragDropPayload.ts
+  function hasDroppablePayload(dt) {
+    if (!dt) return false;
+    const types = Array.from(dt.types || []);
+    return types.includes("Files") || types.includes("text/uri-list") || types.includes("application/vnd.code.uri-list") || types.includes("ResourceURLs") || types.includes("codefiles");
   }
-  function createCollapsibleToolCard(opts) {
-    const card = document.createElement("details");
-    card.className = "tool-card";
-    if (opts.openByDefault) card.open = true;
-    const summary = document.createElement("summary");
-    summary.className = "tool-header-row";
-    const title = document.createElement("span");
-    title.className = "tool-header";
-    title.textContent = opts.toolName;
-    const badge = document.createElement("span");
-    badge.className = `tool-badge ${opts.badgeClass}`;
-    badge.textContent = opts.badgeText;
-    summary.append(title, badge);
-    card.appendChild(summary);
-    const body = document.createElement("div");
-    body.className = "tool-card-body";
-    if (opts.guardrailReason) {
-      const guardBanner = document.createElement("div");
-      guardBanner.className = `guardrail-banner ${opts.isEscalation ? "escalation" : ""}`;
-      guardBanner.textContent = `Guardrail: ${opts.guardrailReason}`;
-      body.appendChild(guardBanner);
-    }
-    if (opts.diff) {
-      body.appendChild(renderDiffBox(opts.diff, opts.onOpenFile));
-    } else {
-      if (opts.argsText) {
-        const argsDiv = document.createElement("div");
-        argsDiv.className = "tool-args";
-        argsDiv.textContent = opts.argsText;
-        body.appendChild(argsDiv);
-      }
-      if (opts.resultText) {
-        const resDiv = document.createElement("div");
-        resDiv.className = "tool-args";
-        resDiv.textContent = opts.resultText.slice(0, 260);
-        body.appendChild(resDiv);
+  function extractUrisFromTransfer(dt) {
+    if (!dt) return [];
+    const collected = [];
+    for (const mime of ["application/vnd.code.uri-list", "text/uri-list"]) {
+      const raw = dt.getData(mime);
+      if (!raw) continue;
+      for (const line of raw.split(/\r?\n/)) {
+        const t = line.trim();
+        if (t && !t.startsWith("#")) collected.push(t);
       }
     }
-    card.appendChild(body);
-    return card;
-  }
-  function collapseOlderToolCards(chatLog) {
-    const openTools = chatLog.querySelectorAll("details.tool-card[open]");
-    openTools.forEach((el2) => {
-      if (!el2.classList.contains("running")) {
-        el2.open = false;
-      }
-    });
-    const openThinks = chatLog.querySelectorAll("details.think-card[open]");
-    openThinks.forEach((el2) => {
-      el2.open = false;
-    });
-    const children = Array.from(chatLog.children);
-    let run = [];
-    const flushRun = () => {
-      if (run.length >= 2) {
-        const group = document.createElement("details");
-        group.className = "older-tools-group";
-        const summary = document.createElement("summary");
-        summary.textContent = `Tool & command history (${run.length} calls)`;
-        group.appendChild(summary);
-        run[0].parentElement?.insertBefore(group, run[0]);
-        for (const item of run) {
-          item.open = false;
-          group.appendChild(item);
+    for (const jsonMime of ["ResourceURLs", "codefiles"]) {
+      const raw = dt.getData(jsonMime);
+      if (!raw) continue;
+      try {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          for (const u of parsed) {
+            if (typeof u === "string" && u.trim()) collected.push(u.trim());
+          }
         }
-      }
-      run = [];
-    };
-    for (const child of children) {
-      if (child instanceof HTMLDetailsElement && child.classList.contains("tool-card") && !child.classList.contains("running")) {
-        run.push(child);
-      } else {
-        flushRun();
+      } catch (err) {
+        console.warn("[dragDrop] malformed JSON payload:", err);
       }
     }
-    flushRun();
+    return Array.from(new Set(collected));
+  }
+  function readFileAsDataUrl(file) {
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : "");
+      reader.onerror = () => resolve("");
+      reader.readAsDataURL(file);
+    });
+  }
+  async function dispatchDroppedFiles(files, postMessage) {
+    for (const file of Array.from(files)) {
+      const isImage = file.type.startsWith("image/") || /\.(png|jpe?g|webp|gif|bmp)$/i.test(file.name);
+      if (isImage) {
+        const dataUrl = await readFileAsDataUrl(file);
+        if (dataUrl) {
+          postMessage({
+            type: "attachImage",
+            name: file.name || "dropped-image.png",
+            mimeType: file.type || "image/png",
+            dataUrl
+          });
+        }
+        continue;
+      }
+      try {
+        const text = await file.text();
+        postMessage({ type: "attachDroppedContent", name: file.name, content: text });
+      } catch (err) {
+        console.warn("[dragDrop] unreadable file:", err);
+      }
+    }
   }
 
   // webview-ui/dragDrop.ts
@@ -294,39 +262,6 @@
     const resetDragOverlay = () => {
       dragDepth = 0;
       dropOverlay.classList.add("hidden");
-    };
-    const extractUrisFromTransfer = (dt) => {
-      if (!dt) return [];
-      const collected = [];
-      for (const mime of ["application/vnd.code.uri-list", "text/uri-list"]) {
-        const raw = dt.getData(mime);
-        if (raw) {
-          for (const line of raw.split(/\r?\n/)) {
-            const t = line.trim();
-            if (t && !t.startsWith("#")) collected.push(t);
-          }
-        }
-      }
-      for (const jsonMime of ["ResourceURLs", "codefiles"]) {
-        const raw = dt.getData(jsonMime);
-        if (raw) {
-          try {
-            const parsed = JSON.parse(raw);
-            if (Array.isArray(parsed)) {
-              for (const u of parsed) {
-                if (typeof u === "string" && u.trim()) collected.push(u.trim());
-              }
-            }
-          } catch {
-          }
-        }
-      }
-      return Array.from(new Set(collected));
-    };
-    const hasDroppablePayload = (dt) => {
-      if (!dt) return false;
-      const types = Array.from(dt.types || []);
-      return types.includes("Files") || types.includes("text/uri-list") || types.includes("application/vnd.code.uri-list") || types.includes("ResourceURLs") || types.includes("codefiles");
     };
     window.addEventListener(
       "dragenter",
@@ -372,31 +307,7 @@
           return;
         }
         if (dt?.files && dt.files.length > 0) {
-          for (const file of Array.from(dt.files)) {
-            const isImage = file.type.startsWith("image/") || /\.(png|jpe?g|webp|gif|bmp)$/i.test(file.name);
-            if (isImage) {
-              const dataUrl = await new Promise((resolve) => {
-                const reader = new FileReader();
-                reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : "");
-                reader.onerror = () => resolve("");
-                reader.readAsDataURL(file);
-              });
-              if (dataUrl) {
-                postMessage({
-                  type: "attachImage",
-                  name: file.name || "dropped-image.png",
-                  mimeType: file.type || "image/png",
-                  dataUrl
-                });
-              }
-              continue;
-            }
-            try {
-              const text = await file.text();
-              postMessage({ type: "attachDroppedContent", name: file.name, content: text });
-            } catch {
-            }
-          }
+          await dispatchDroppedFiles(dt.files, postMessage);
         }
       },
       { capture: true }
@@ -423,6 +334,77 @@
     scored.sort((a, b) => a.score - b.score || a.file.length - b.file.length || a.file.localeCompare(b.file));
     return scored.slice(0, limit).map((s) => s.file);
   }
+  function resolveAutocompleteMatch(before, caret, slashCommands, personas, workspaceFiles2) {
+    if (before.startsWith("/") && !/\s/.test(before)) {
+      const q = before.slice(1).toLowerCase();
+      const slashMatches = slashCommands.filter((s) => s.cmd.trim().slice(1).toLowerCase().startsWith(q));
+      return slashMatches.length ? { mode: "slash", range: { start: 0, end: caret }, slashMatches, hashMatches: [], atMatches: [] } : null;
+    }
+    const hashMatch = before.match(/(?:^|\s)#([^\s#]*)$/);
+    if (hashMatch) {
+      const q = hashMatch[1].toLowerCase();
+      const hashMatches = personas.filter((p) => !q || p.id.toLowerCase().includes(q) || p.name.toLowerCase().includes(q)).slice(0, 12);
+      return hashMatches.length ? { mode: "hash", range: { start: before.lastIndexOf("#"), end: caret }, slashMatches: [], hashMatches, atMatches: [] } : null;
+    }
+    const atMatch = before.match(/(?:^|\s)@([^\s@]*)$/);
+    if (!atMatch) return null;
+    const atMatches = matchWorkspaceFiles(workspaceFiles2, atMatch[1], 12);
+    return atMatches.length ? { mode: "at", range: { start: before.lastIndexOf("@"), end: caret }, slashMatches: [], hashMatches: [], atMatches } : null;
+  }
+  function resolveInsertedToken(mode, idx, slashMatches, hashMatches, atMatches, onAttachPath) {
+    if (mode === "slash") return slashMatches[idx]?.cmd ?? null;
+    if (mode === "hash") {
+      const chosen2 = hashMatches[idx];
+      return chosen2 ? `#${chosen2.id} ` : null;
+    }
+    const chosen = atMatches[idx];
+    if (!chosen) return null;
+    if (!SMART_MENTIONS.includes(chosen)) onAttachPath(chosen);
+    return `@${chosen} `;
+  }
+
+  // webview-ui/autocompleteMenuDom.ts
+  function appendMenuItem(atMenu2, idx, selectedIndex, leftText, rightText, onSelect) {
+    const item = document.createElement("button");
+    item.type = "button";
+    item.className = `at-item${idx === selectedIndex ? " active" : ""}`;
+    const left = document.createElement("span");
+    left.className = "at-item-name";
+    left.textContent = leftText;
+    item.appendChild(left);
+    if (rightText) {
+      const right = document.createElement("span");
+      right.className = "at-item-dir";
+      right.textContent = rightText;
+      item.appendChild(right);
+    }
+    item.addEventListener("mousedown", (ev) => {
+      ev.preventDefault();
+      onSelect(idx);
+    });
+    atMenu2.appendChild(item);
+  }
+  function renderAutocompleteMenu(opts) {
+    const { atMenu: atMenu2, mode, selectedIndex, slashMatches, hashMatches, atMatches, onSelect } = opts;
+    atMenu2.innerHTML = "";
+    const total = mode === "hash" ? hashMatches.length : mode === "slash" ? slashMatches.length : atMatches.length;
+    if (total === 0) {
+      atMenu2.classList.add("hidden");
+      return;
+    }
+    if (mode === "slash") {
+      slashMatches.forEach((sc, idx) => appendMenuItem(atMenu2, idx, selectedIndex, sc.cmd.trim(), sc.description, onSelect));
+    } else if (mode === "hash") {
+      hashMatches.forEach((p, idx) => appendMenuItem(atMenu2, idx, selectedIndex, `#${p.id}`, p.description || p.name, onSelect));
+    } else {
+      atMatches.forEach((fp, idx) => {
+        const slash = fp.lastIndexOf("/");
+        appendMenuItem(atMenu2, idx, selectedIndex, slash >= 0 ? fp.slice(slash + 1) : fp, slash >= 0 ? fp.slice(0, slash) : void 0, onSelect);
+      });
+    }
+    atMenu2.classList.remove("hidden");
+    atMenu2.querySelector(".at-item.active")?.scrollIntoView({ block: "nearest" });
+  }
 
   // webview-ui/autocomplete.ts
   function createAutocompleteController(opts) {
@@ -448,24 +430,11 @@
     };
     const selectAtMatch = (idx) => {
       if (!atTokenRange) return;
+      const inserted = resolveInsertedToken(atMenuMode, idx, slashMatches, hashMatches, atMatches, onAttachPath);
+      if (!inserted) return;
       const val = promptInput.value;
       const before = val.slice(0, atTokenRange.start);
       const after = val.slice(atTokenRange.end);
-      let inserted = "";
-      if (atMenuMode === "slash") {
-        const chosen = slashMatches[idx];
-        if (!chosen) return;
-        inserted = chosen.cmd;
-      } else if (atMenuMode === "hash") {
-        const chosen = hashMatches[idx];
-        if (!chosen) return;
-        inserted = `#${chosen.id} `;
-      } else {
-        const chosen = atMatches[idx];
-        if (!chosen) return;
-        inserted = `@${chosen} `;
-        if (!SMART_MENTIONS.includes(chosen)) onAttachPath(chosen);
-      }
       promptInput.value = `${before}${inserted}${after}`;
       const nextCaret = before.length + inserted.length;
       promptInput.setSelectionRange(nextCaret, nextCaret);
@@ -473,69 +442,16 @@
       onResize();
       hide();
     };
-    const render = () => {
-      atMenu2.innerHTML = "";
-      if (getActiveMenuLength() === 0) {
-        atMenu2.classList.add("hidden");
-        return;
-      }
-      const addItem = (idx, leftText, rightText) => {
-        const item = document.createElement("button");
-        item.type = "button";
-        item.className = `at-item${idx === atSelectedIndex ? " active" : ""}`;
-        const left = document.createElement("span");
-        left.className = "at-item-name";
-        left.textContent = leftText;
-        item.appendChild(left);
-        if (rightText) {
-          const right = document.createElement("span");
-          right.className = "at-item-dir";
-          right.textContent = rightText;
-          item.appendChild(right);
-        }
-        item.addEventListener("mousedown", (ev) => {
-          ev.preventDefault();
-          selectAtMatch(idx);
-        });
-        atMenu2.appendChild(item);
-      };
-      if (atMenuMode === "slash") slashMatches.forEach((sc, idx) => addItem(idx, sc.cmd.trim(), sc.description));
-      else if (atMenuMode === "hash") hashMatches.forEach((p, idx) => addItem(idx, `#${p.id}`, p.description || p.name));
-      else atMatches.forEach((fp, idx) => {
-        const slash = fp.lastIndexOf("/");
-        addItem(idx, slash >= 0 ? fp.slice(slash + 1) : fp, slash >= 0 ? fp.slice(0, slash) : void 0);
-      });
-      atMenu2.classList.remove("hidden");
-      atMenu2.querySelector(".at-item.active")?.scrollIntoView({ block: "nearest" });
-    };
+    const render = () => renderAutocompleteMenu({ atMenu: atMenu2, mode: atMenuMode, selectedIndex: atSelectedIndex, slashMatches, hashMatches, atMatches, onSelect: selectAtMatch });
     const update = () => {
       const caret = promptInput.selectionStart ?? promptInput.value.length;
-      const before = promptInput.value.slice(0, caret);
-      if (before.startsWith("/") && !/\s/.test(before)) {
-        const query = before.slice(1).toLowerCase();
-        slashMatches = slashCommands.filter((s) => s.cmd.trim().slice(1).toLowerCase().startsWith(query));
-        if (!slashMatches.length) return hide();
-        atMenuMode = "slash";
-        atTokenRange = { start: 0, end: caret };
-        atSelectedIndex = 0;
-        return render();
-      }
-      const hashMatch = before.match(/(?:^|\s)#([^\s#]*)$/);
-      if (hashMatch) {
-        const q = hashMatch[1].toLowerCase();
-        hashMatches = personas.filter((p) => !q || p.id.toLowerCase().includes(q) || p.name.toLowerCase().includes(q)).slice(0, 12);
-        if (!hashMatches.length) return hide();
-        atMenuMode = "hash";
-        atTokenRange = { start: before.lastIndexOf("#"), end: caret };
-        atSelectedIndex = 0;
-        return render();
-      }
-      const atMatch = before.match(/(?:^|\s)@([^\s@]*)$/);
-      if (!atMatch) return hide();
-      atMatches = matchWorkspaceFiles(workspaceFiles2, atMatch[1], 12);
-      if (!atMatches.length) return hide();
-      atMenuMode = "at";
-      atTokenRange = { start: before.lastIndexOf("@"), end: caret };
+      const match = resolveAutocompleteMatch(promptInput.value.slice(0, caret), caret, slashCommands, personas, workspaceFiles2);
+      if (!match) return hide();
+      atMenuMode = match.mode;
+      atTokenRange = match.range;
+      slashMatches = match.slashMatches;
+      hashMatches = match.hashMatches;
+      atMatches = match.atMatches;
       atSelectedIndex = 0;
       render();
     };
@@ -587,6 +503,7 @@
     { cmd: "/clear", description: "Reset chat, attachments & scratchpad" },
     { cmd: "/compact", description: "Summarize & compact conversation" },
     { cmd: "/project_read", description: "Index codebase into .studio_companion/project_pad/" },
+    { cmd: "/project_index", description: "Build file tree index into .studio_companion/scratch_pad/project_index/" },
     { cmd: "/persona ", description: "Pin sticky #persona (or /persona off)" },
     { cmd: "/theme ", description: "Switch theme (cyberpunk, aurora, sunset, oceanic, synthwave, default)" },
     { cmd: "/mcp", description: "MCP servers (/mcp, /mcp reload, /mcp init)" },
@@ -666,46 +583,93 @@
     }
   }
 
+  // webview-ui/collapsibleCard.ts
+  function createCollapseState(initial = false) {
+    let collapsed = initial;
+    return {
+      isCollapsed: () => collapsed,
+      toggle: () => {
+        collapsed = !collapsed;
+        return collapsed;
+      },
+      setCollapsed: (next) => {
+        collapsed = next;
+      }
+    };
+  }
+  function applyCollapsedState(el2, collapsed) {
+    el2.classList.toggle("collapsed", collapsed);
+  }
+  function collapseButtonMeta(collapsed) {
+    return {
+      label: collapsed ? "+" : "\u2014",
+      title: collapsed ? "Expand" : "Minimize",
+      expanded: String(!collapsed)
+    };
+  }
+  function createCollapseButton(collapsed, onToggle, extraClass = "") {
+    const meta = collapseButtonMeta(collapsed);
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = extraClass ? `btn ghost mini ${extraClass}` : "btn ghost mini";
+    btn.title = meta.title;
+    btn.textContent = meta.label;
+    btn.setAttribute("aria-expanded", meta.expanded);
+    btn.onclick = onToggle;
+    return btn;
+  }
+  function renderCollapseButtonHtml(collapsed, attr = "") {
+    const meta = collapseButtonMeta(collapsed);
+    const extraAttr = attr ? ` ${attr}` : "";
+    return `<button type="button" class="btn ghost mini"${extraAttr} title="${meta.title}" aria-expanded="${meta.expanded}">${meta.label}</button>`;
+  }
+
   // webview-ui/changedFilesTray.ts
-  var cftExpanded = true;
+  var cftCollapse = createCollapseState(false);
+  function mkBtn(cls, text, onclick) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = cls;
+    b.textContent = text;
+    b.onclick = onclick;
+    return b;
+  }
   function renderChangedFilesTray(tray, files, vscode2) {
     if (!files || files.length === 0) {
       tray.classList.add("hidden");
+      applyCollapsedState(tray, false);
       tray.innerHTML = "";
       return;
     }
+    const collapsed = cftCollapse.isCollapsed();
     tray.classList.remove("hidden");
+    applyCollapsedState(tray, collapsed);
     tray.innerHTML = "";
     const totalAdded = files.reduce((s, f) => s + (f.added || 0), 0);
     const totalRemoved = files.reduce((s, f) => s + (f.removed || 0), 0);
+    const toggleCollapse = () => {
+      cftCollapse.toggle();
+      renderChangedFilesTray(tray, files, vscode2);
+    };
     const header = document.createElement("div");
     header.className = "cft-header";
     const toggleBtn = document.createElement("button");
     toggleBtn.type = "button";
     toggleBtn.className = "cft-toggle";
-    toggleBtn.title = cftExpanded ? "Collapse changed files" : "Expand changed files";
-    toggleBtn.innerHTML = `<span class="cft-chevron">${cftExpanded ? "\u25BE" : "\u25B8"}</span><span>${files.length} file${files.length > 1 ? "s" : ""} changed</span><span class="diff-plus">+${totalAdded}</span><span class="diff-minus">-${totalRemoved}</span>`;
-    toggleBtn.onclick = () => {
-      cftExpanded = !cftExpanded;
-      renderChangedFilesTray(tray, files, vscode2);
-    };
-    header.appendChild(toggleBtn);
+    toggleBtn.setAttribute("aria-expanded", String(!collapsed));
+    toggleBtn.title = collapsed ? "Expand changed files" : "Collapse changed files";
+    toggleBtn.innerHTML = `<span class="cft-chevron">${collapsed ? "\u25B8" : "\u25BE"}</span><span>${files.length} file${files.length > 1 ? "s" : ""} changed</span><span class="diff-plus">+${totalAdded}</span><span class="diff-minus">-${totalRemoved}</span>`;
+    toggleBtn.onclick = toggleCollapse;
     const bulkActions = document.createElement("div");
     bulkActions.className = "cft-actions";
-    const acceptAllBtn = document.createElement("button");
-    acceptAllBtn.type = "button";
-    acceptAllBtn.className = "btn primary mini";
-    acceptAllBtn.textContent = "Accept All";
-    acceptAllBtn.onclick = () => vscode2.postMessage({ type: "keepAllChangedFiles" });
-    const declineAllBtn = document.createElement("button");
-    declineAllBtn.type = "button";
-    declineAllBtn.className = "btn secondary mini";
-    declineAllBtn.textContent = "Revert All";
-    declineAllBtn.onclick = () => vscode2.postMessage({ type: "undoAllChangedFiles" });
-    bulkActions.append(acceptAllBtn, declineAllBtn);
-    header.appendChild(bulkActions);
+    bulkActions.append(
+      mkBtn("btn primary mini", "Accept All", () => vscode2.postMessage({ type: "keepAllChangedFiles" })),
+      mkBtn("btn secondary mini", "Revert All", () => vscode2.postMessage({ type: "undoAllChangedFiles" })),
+      createCollapseButton(collapsed, toggleCollapse, "cft-collapse-btn")
+    );
+    header.append(toggleBtn, bulkActions);
     tray.appendChild(header);
-    if (!cftExpanded) return;
+    if (collapsed) return;
     const list = document.createElement("div");
     list.className = "cft-list";
     for (const f of files) {
@@ -714,28 +678,116 @@
       const badge = document.createElement("span");
       badge.className = `cft-badge ${f.existed ? "mod" : "new"}`;
       badge.textContent = f.existed ? "M" : "A";
-      const nameBtn = document.createElement("button");
-      nameBtn.type = "button";
-      nameBtn.className = "cft-file-btn";
-      nameBtn.textContent = f.filePath;
-      nameBtn.onclick = () => vscode2.postMessage({ type: "diffChangedFile", filePath: f.filePath });
       const stats = document.createElement("span");
       stats.className = "cft-stats";
       stats.innerHTML = `<span class="diff-plus">+${f.added}</span><span class="diff-minus">-${f.removed}</span>`;
-      const acceptBtn = document.createElement("button");
-      acceptBtn.type = "button";
-      acceptBtn.className = "btn icon-sm keep";
-      acceptBtn.textContent = "\u2713";
-      acceptBtn.onclick = () => vscode2.postMessage({ type: "keepChangedFile", filePath: f.filePath });
-      const declineBtn = document.createElement("button");
-      declineBtn.type = "button";
-      declineBtn.className = "btn icon-sm undo";
-      declineBtn.textContent = "\u21BA";
-      declineBtn.onclick = () => vscode2.postMessage({ type: "undoChangedFile", filePath: f.filePath });
-      row.append(badge, nameBtn, stats, acceptBtn, declineBtn);
+      row.append(
+        badge,
+        mkBtn("cft-file-btn", f.filePath, () => vscode2.postMessage({ type: "diffChangedFile", filePath: f.filePath })),
+        stats,
+        mkBtn("btn icon-sm keep", "\u2713", () => vscode2.postMessage({ type: "keepChangedFile", filePath: f.filePath })),
+        mkBtn("btn icon-sm undo", "\u21BA", () => vscode2.postMessage({ type: "undoChangedFile", filePath: f.filePath }))
+      );
       list.appendChild(row);
     }
     tray.appendChild(list);
+  }
+
+  // webview-ui/diffBox.ts
+  function renderDiffBox(diff, onOpenFile) {
+    const box = document.createElement("div");
+    box.className = "diff-box";
+    const header = document.createElement("div");
+    header.className = "diff-header";
+    const fileBtn = document.createElement("button");
+    fileBtn.className = "btn ghost mini";
+    fileBtn.textContent = diff.filePath;
+    fileBtn.title = "Open file in editor";
+    fileBtn.onclick = () => onOpenFile(diff.filePath);
+    const counts = document.createElement("div");
+    counts.className = "diff-counts";
+    counts.innerHTML = `<span class="diff-plus">+${diff.added}</span><span class="diff-minus">-${diff.removed}</span>`;
+    header.append(fileBtn, counts);
+    box.appendChild(header);
+    for (const line of diff.previewLines) {
+      const row = document.createElement("div");
+      row.className = `diff-line ${line.type}`;
+      const prefix = line.type === "add" ? "+ " : line.type === "del" ? "- " : "  ";
+      row.textContent = `${prefix}${line.text}`;
+      box.appendChild(row);
+    }
+    return box;
+  }
+
+  // webview-ui/toolCards.ts
+  function createTextBlock(text) {
+    const div = document.createElement("div");
+    div.className = "tool-args";
+    div.textContent = text;
+    return div;
+  }
+  function createCollapsibleToolCard(opts) {
+    const card = document.createElement("details");
+    card.className = "tool-card";
+    if (opts.openByDefault) card.open = true;
+    const summary = document.createElement("summary");
+    summary.className = "tool-header-row";
+    const title = document.createElement("span");
+    title.className = "tool-header";
+    title.textContent = opts.toolName;
+    const badge = document.createElement("span");
+    badge.className = `tool-badge ${opts.badgeClass}`;
+    badge.textContent = opts.badgeText;
+    summary.append(title, badge);
+    card.appendChild(summary);
+    const body = document.createElement("div");
+    body.className = "tool-card-body";
+    if (opts.guardrailReason) {
+      const guardBanner = document.createElement("div");
+      guardBanner.className = `guardrail-banner ${opts.isEscalation ? "escalation" : ""}`;
+      guardBanner.textContent = `Guardrail: ${opts.guardrailReason}`;
+      body.appendChild(guardBanner);
+    }
+    if (opts.diff) {
+      body.appendChild(renderDiffBox(opts.diff, opts.onOpenFile));
+    } else {
+      if (opts.argsText) body.appendChild(createTextBlock(opts.argsText));
+      if (opts.resultText) body.appendChild(createTextBlock(opts.resultText.slice(0, 260)));
+    }
+    card.appendChild(body);
+    return card;
+  }
+  function collapseOlderToolCards(chatLog) {
+    chatLog.querySelectorAll("details.tool-card[open]").forEach((el2) => {
+      if (!el2.classList.contains("running")) el2.open = false;
+    });
+    chatLog.querySelectorAll("details.think-card[open]").forEach((el2) => {
+      el2.open = false;
+    });
+    let run = [];
+    const flushRun = () => {
+      if (run.length >= 2) {
+        const group = document.createElement("details");
+        group.className = "older-tools-group";
+        const summary = document.createElement("summary");
+        summary.textContent = `Tool & command history (${run.length} calls)`;
+        group.appendChild(summary);
+        run[0].parentElement?.insertBefore(group, run[0]);
+        for (const item of run) {
+          item.open = false;
+          group.appendChild(item);
+        }
+      }
+      run = [];
+    };
+    for (const child of Array.from(chatLog.children)) {
+      if (child instanceof HTMLDetailsElement && child.classList.contains("tool-card") && !child.classList.contains("running")) {
+        run.push(child);
+        continue;
+      }
+      flushRun();
+    }
+    flushRun();
   }
 
   // webview-ui/markdownCodeBlock.ts
@@ -789,6 +841,30 @@
     pre.textContent = code;
     block.append(header, pre);
     return block;
+  }
+
+  // webview-ui/markdownIncremental.ts
+  function renderMarkdownIncremental(el2, raw, hooks, state) {
+    if (!state.committedHost || !state.tailHost) {
+      el2.innerHTML = "";
+      state.committedHost = document.createElement("div");
+      state.tailHost = document.createElement("div");
+      el2.append(state.committedHost, state.tailHost);
+    }
+    const rest = raw.slice(state.committedLen);
+    const splitIdx = rest.lastIndexOf("\n\n");
+    if (splitIdx > 0) {
+      const candidate = raw.slice(0, state.committedLen + splitIdx + 2);
+      const fenceCount = (candidate.match(/```/g) || []).length;
+      if (fenceCount % 2 === 0) {
+        const chunk = raw.slice(state.committedLen, state.committedLen + splitIdx + 2);
+        const fragWrap = document.createElement("div");
+        renderMarkdown(fragWrap, chunk, hooks);
+        while (fragWrap.firstChild) state.committedHost.appendChild(fragWrap.firstChild);
+        state.committedLen += splitIdx + 2;
+      }
+    }
+    renderMarkdown(state.tailHost, raw.slice(state.committedLen), hooks);
   }
 
   // webview-ui/markdown.ts
@@ -860,30 +936,20 @@
         frag.appendChild(bq);
         continue;
       }
-      if (/^[-*+]\s+/.test(trimmed)) {
-        const ul = document.createElement("ul");
-        while (i < lines.length && /^[-*+]\s+/.test(lines[i].trim())) {
+      if (/^[-*+]\s+/.test(trimmed) || /^\d+\.\s+/.test(trimmed)) {
+        const isOrdered = /^\d+\.\s+/.test(trimmed);
+        const list = document.createElement(isOrdered ? "ol" : "ul");
+        const re = isOrdered ? /^\d+\.\s+/ : /^[-*+]\s+/;
+        while (i < lines.length && re.test(lines[i].trim())) {
           const li = document.createElement("li");
-          li.innerHTML = formatInline(lines[i++].trim().replace(/^[-*+]\s+/, ""));
-          ul.appendChild(li);
+          li.innerHTML = formatInline(lines[i++].trim().replace(re, ""));
+          list.appendChild(li);
         }
-        frag.appendChild(ul);
-        continue;
-      }
-      if (/^\d+\.\s+/.test(trimmed)) {
-        const ol = document.createElement("ol");
-        while (i < lines.length && /^\d+\.\s+/.test(lines[i].trim())) {
-          const li = document.createElement("li");
-          li.innerHTML = formatInline(lines[i++].trim().replace(/^\d+\.\s+/, ""));
-          ol.appendChild(li);
-        }
-        frag.appendChild(ol);
+        frag.appendChild(list);
         continue;
       }
       const paraLines = [];
-      while (i < lines.length && lines[i].trim() && !isTableStart(lines, i) && !/^(#{1,4}\s+|[-*+]\s+|\d+\.\s+|>|([-*_]){3,}$)/.test(lines[i].trim())) {
-        paraLines.push(lines[i++]);
-      }
+      while (i < lines.length && lines[i].trim() && !isTableStart(lines, i) && !/^(#{1,4}\s+|[-*+]\s+|\d+\.\s+|>|([-*_]){3,}$)/.test(lines[i].trim())) paraLines.push(lines[i++]);
       if (paraLines.length === 0) paraLines.push(lines[i++]);
       const p = document.createElement("p");
       p.innerHTML = paraLines.map(formatInline).join("<br>");
@@ -899,211 +965,8 @@
       if (i + 2 < parts.length) el2.appendChild(createCodeBlockElement(parts[i + 1] || "code", parts[i + 2], hooks));
     }
   }
-  function renderMarkdownIncremental(el2, raw, hooks, state) {
-    if (!state.committedHost || !state.tailHost) {
-      el2.innerHTML = "";
-      state.committedHost = document.createElement("div");
-      state.tailHost = document.createElement("div");
-      el2.append(state.committedHost, state.tailHost);
-    }
-    const rest = raw.slice(state.committedLen);
-    const splitIdx = rest.lastIndexOf("\n\n");
-    if (splitIdx > 0) {
-      const candidate = raw.slice(0, state.committedLen + splitIdx + 2);
-      const fenceCount = (candidate.match(/```/g) || []).length;
-      if (fenceCount % 2 === 0) {
-        const chunk = raw.slice(state.committedLen, state.committedLen + splitIdx + 2);
-        const fragWrap = document.createElement("div");
-        renderMarkdown(fragWrap, chunk, hooks);
-        while (fragWrap.firstChild) state.committedHost.appendChild(fragWrap.firstChild);
-        state.committedLen += splitIdx + 2;
-      }
-    }
-    renderMarkdown(state.tailHost, raw.slice(state.committedLen), hooks);
-  }
 
-  // webview-ui/summaryCards.ts
-  function renderCompactedCard(r, chatLog) {
-    const card = document.createElement("details");
-    card.className = "compact-card";
-    const summary = document.createElement("summary");
-    summary.textContent = `Conversation Compacted (${r.compactedMessages} msgs \xB7 ${formatK(r.tokensBefore)} \u2192 ${formatK(r.tokensAfter)} tokens)`;
-    card.appendChild(summary);
-    const ul = document.createElement("ul");
-    ul.className = "compact-lines";
-    for (const line of r.summary_lines || []) {
-      const li = document.createElement("li");
-      li.textContent = line;
-      ul.appendChild(li);
-    }
-    card.appendChild(ul);
-    const tags = document.createElement("div");
-    tags.className = "entity-tags";
-    const allEntities = [
-      ...r.entities?.files || [],
-      ...r.entities?.symbols || [],
-      ...r.entities?.decisions || []
-    ].slice(0, 12);
-    for (const ent of allEntities) {
-      const span = document.createElement("span");
-      span.className = "entity-tag";
-      span.textContent = ent;
-      tags.appendChild(span);
-    }
-    card.appendChild(tags);
-    chatLog.appendChild(card);
-  }
-  function renderTurnCompleteCard(msg, ctx) {
-    const wrap = document.createElement("div");
-    wrap.className = "turn-complete-card";
-    const title = document.createElement("div");
-    title.className = "turn-complete-title";
-    title.textContent = msg.summary || "Step completed.";
-    const nextRow = document.createElement("div");
-    nextRow.className = "empty-actions";
-    const touched = Array.isArray(msg.touchedFiles) ? msg.touchedFiles : [];
-    const nextSteps = [];
-    if (msg.hitMaxSteps) {
-      nextSteps.push({
-        label: `\u25B6 Continue (+${msg.maxStepsLimit || 12} steps)`,
-        action: () => {
-          ctx.prefillAndFocus("Continue from where you stopped and finish the remaining steps.");
-          document.getElementById("sendBtn")?.click();
-        }
-      });
-    }
-    nextSteps.push(
-      { label: "Run tests", action: () => ctx.prefillAndFocus("Run the project tests and verify everything passes.") },
-      { label: "Review & refine", action: () => ctx.prefillAndFocus("Review the recent changes for any edge cases or missing details.") }
-    );
-    if (touched.length > 0) {
-      nextSteps.push({
-        label: "View Diff",
-        action: () => ctx.vscode.postMessage({ type: "diffChangedFile", filePath: touched[0] })
-      });
-    }
-    if (msg.hasGitBranch && touched.length > 0) {
-      nextSteps.push({ label: "\u2191 Commit & Push (/push)", action: ctx.triggerPush });
-    }
-    if (msg.turnId && touched.length > 0) {
-      nextSteps.push({
-        label: "\u21BA Rollback Turn",
-        action: () => ctx.vscode.postMessage({ type: "revertTurn", turnId: msg.turnId })
-      });
-    }
-    for (const s of nextSteps) {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "quick-pill";
-      btn.textContent = s.label;
-      btn.onclick = s.action;
-      nextRow.appendChild(btn);
-    }
-    wrap.append(title, nextRow);
-    ctx.chatLog.appendChild(wrap);
-    ctx.scrollToBottomIfPinned();
-  }
-
-  // webview-ui/sessionRestore.ts
-  function attachMsgHoverActions(div, role, rawText, hooks) {
-    const bar = document.createElement("div");
-    bar.className = "msg-hover-actions";
-    const copyBtn = document.createElement("button");
-    copyBtn.type = "button";
-    copyBtn.className = "btn ghost mini";
-    copyBtn.textContent = "Copy";
-    copyBtn.onclick = () => {
-      const content = role === "assistant" ? div.innerText || rawText : rawText;
-      void navigator.clipboard?.writeText(content.replace(/\s*Copy(\s*↻ Reuse)?\s*$/, "").trim());
-      copyBtn.textContent = "Copied";
-      setTimeout(() => copyBtn.textContent = "Copy", 1100);
-    };
-    bar.appendChild(copyBtn);
-    if (role === "user" && hooks.onReusePrompt) {
-      const reuseBtn = document.createElement("button");
-      reuseBtn.type = "button";
-      reuseBtn.className = "btn ghost mini";
-      reuseBtn.textContent = "\u21BB Reuse";
-      reuseBtn.title = "Load prompt into input box";
-      reuseBtn.onclick = () => hooks.onReusePrompt?.(rawText);
-      bar.appendChild(reuseBtn);
-    }
-    div.appendChild(bar);
-  }
-  function appendChatMessage(chatLog, role, text, hooks) {
-    chatLog.querySelector(".empty-state")?.remove();
-    const div = document.createElement("div");
-    div.className = `msg ${role}`;
-    if (role === "assistant") {
-      renderMarkdown(div, text, hooks.mdHooks);
-      if (text.trim()) attachMsgHoverActions(div, "assistant", text, hooks);
-    } else if (role === "error") {
-      const msgSpan = document.createElement("div");
-      msgSpan.textContent = text;
-      const actions = document.createElement("div");
-      actions.className = "error-actions";
-      if (hooks.onRetryLast && (!hooks.canRetry || hooks.canRetry())) {
-        const retryBtn = document.createElement("button");
-        retryBtn.type = "button";
-        retryBtn.className = "btn mini primary";
-        retryBtn.textContent = "\u21BB Retry";
-        retryBtn.addEventListener("click", () => hooks.onRetryLast?.());
-        actions.appendChild(retryBtn);
-      }
-      const logsBtn = document.createElement("button");
-      logsBtn.type = "button";
-      logsBtn.className = "btn mini secondary";
-      logsBtn.textContent = "Open Logs";
-      logsBtn.addEventListener("click", () => hooks.vscode.postMessage({ type: "openLogs" }));
-      actions.appendChild(logsBtn);
-      div.append(msgSpan, actions);
-    } else {
-      div.textContent = text;
-      if (role === "user" && text.trim()) attachMsgHoverActions(div, "user", text, hooks);
-    }
-    chatLog.appendChild(div);
-    return div;
-  }
-  function restoreSessionMessages(chatLog, items, hooks, showEmptyState, forceScrollToBottom) {
-    chatLog.innerHTML = "";
-    if (items.length === 0) {
-      showEmptyState();
-      return;
-    }
-    const recent = items.length > 60 ? items.slice(-60) : items;
-    for (const item of recent) {
-      if (item.type === "user" || item.type === "assistant" || item.type === "error" || item.type === "info") {
-        appendChatMessage(chatLog, item.type, item.text || "", hooks);
-      } else if (item.type === "think") {
-        const card = document.createElement("details");
-        card.className = "think-card";
-        const summary = document.createElement("summary");
-        summary.textContent = "Thought process";
-        const body = document.createElement("div");
-        body.className = "think-body";
-        body.textContent = item.text || "";
-        card.append(summary, body);
-        chatLog.appendChild(card);
-      } else if (item.type === "tool") {
-        chatLog.appendChild(createCollapsibleToolCard({
-          toolName: item.toolName || "tool",
-          badgeText: "\u2713 Done",
-          badgeClass: "done",
-          argsText: item.toolArgs,
-          resultText: item.toolResult ? String(item.toolResult) : void 0,
-          diff: item.diff,
-          openByDefault: false,
-          onOpenFile: (path) => hooks.vscode.postMessage({ type: "openFile", path })
-        }));
-      } else if (item.type === "compacted" && item.compactResult) {
-        renderCompactedCard(item.compactResult, chatLog);
-      }
-    }
-    collapseOlderToolCards(chatLog);
-    forceScrollToBottom();
-  }
-
-  // webview-ui/expressCards.ts
+  // webview-ui/expressPushCard.ts
   function renderExpressPushCard(msg, ctx) {
     const card = document.createElement("div");
     card.className = "express-card";
@@ -1132,6 +995,8 @@
     ctx.chatLog.appendChild(card);
     ctx.scrollToBottomIfPinned();
   }
+
+  // webview-ui/expressCards.ts
   function renderExpressEscalationCard(msg, ctx) {
     const card = document.createElement("div");
     card.className = "express-card escalation";
@@ -1282,6 +1147,88 @@
     ctx.scrollToBottomIfPinned();
   }
 
+  // webview-ui/summaryCards.ts
+  function renderCompactedCard(r, chatLog) {
+    const card = document.createElement("details");
+    card.className = "compact-card";
+    const summary = document.createElement("summary");
+    summary.textContent = `Conversation Compacted (${r.compactedMessages} msgs \xB7 ${formatK(r.tokensBefore)} \u2192 ${formatK(r.tokensAfter)} tokens)`;
+    card.appendChild(summary);
+    const ul = document.createElement("ul");
+    ul.className = "compact-lines";
+    for (const line of r.summary_lines || []) {
+      const li = document.createElement("li");
+      li.textContent = line;
+      ul.appendChild(li);
+    }
+    card.appendChild(ul);
+    const tags = document.createElement("div");
+    tags.className = "entity-tags";
+    const allEntities = [
+      ...r.entities?.files || [],
+      ...r.entities?.symbols || [],
+      ...r.entities?.decisions || []
+    ].slice(0, 12);
+    for (const ent of allEntities) {
+      const span = document.createElement("span");
+      span.className = "entity-tag";
+      span.textContent = ent;
+      tags.appendChild(span);
+    }
+    card.appendChild(tags);
+    chatLog.appendChild(card);
+  }
+  function renderTurnCompleteCard(msg, ctx) {
+    const wrap = document.createElement("div");
+    wrap.className = "turn-complete-card";
+    const title = document.createElement("div");
+    title.className = "turn-complete-title";
+    title.textContent = msg.summary || "Step completed.";
+    const nextRow = document.createElement("div");
+    nextRow.className = "empty-actions";
+    const touched = Array.isArray(msg.touchedFiles) ? msg.touchedFiles : [];
+    const nextSteps = [];
+    if (msg.hitMaxSteps) {
+      nextSteps.push({
+        label: `\u25B6 Continue (+${msg.maxStepsLimit || 12} steps)`,
+        action: () => {
+          ctx.prefillAndFocus("Continue from where you stopped and finish the remaining steps.");
+          document.getElementById("sendBtn")?.click();
+        }
+      });
+    }
+    nextSteps.push(
+      { label: "Run tests", action: () => ctx.prefillAndFocus("Run the project tests and verify everything passes.") },
+      { label: "Review & refine", action: () => ctx.prefillAndFocus("Review the recent changes for any edge cases or missing details.") }
+    );
+    if (touched.length > 0) {
+      nextSteps.push({
+        label: "View Diff",
+        action: () => ctx.vscode.postMessage({ type: "diffChangedFile", filePath: touched[0] })
+      });
+    }
+    if (msg.hasGitBranch && touched.length > 0) {
+      nextSteps.push({ label: "\u2191 Commit & Push (/push)", action: ctx.triggerPush });
+    }
+    if (msg.turnId && touched.length > 0) {
+      nextSteps.push({
+        label: "\u21BA Rollback Turn",
+        action: () => ctx.vscode.postMessage({ type: "revertTurn", turnId: msg.turnId })
+      });
+    }
+    for (const s of nextSteps) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "quick-pill";
+      btn.textContent = s.label;
+      btn.onclick = s.action;
+      nextRow.appendChild(btn);
+    }
+    wrap.append(title, nextRow);
+    ctx.chatLog.appendChild(wrap);
+    ctx.scrollToBottomIfPinned();
+  }
+
   // webview-ui/expressPlanCard.ts
   function renderExpressPlanCard(msg, ctx, onSetActiveActions) {
     ctx.chatLog.querySelector(".empty-state")?.remove();
@@ -1352,7 +1299,117 @@
     ctx.scrollToBottomIfPinned();
   }
 
-  // webview-ui/toolMessageHandlers.ts
+  // webview-ui/chatMessageDom.ts
+  function attachMsgHoverActions(div, role, rawText, hooks) {
+    const bar = document.createElement("div");
+    bar.className = "msg-hover-actions";
+    const copyBtn = document.createElement("button");
+    copyBtn.type = "button";
+    copyBtn.className = "btn ghost mini";
+    copyBtn.textContent = "Copy";
+    copyBtn.onclick = () => {
+      const content = role === "assistant" ? div.innerText || rawText : rawText;
+      void navigator.clipboard?.writeText(content.replace(/\s*Copy(\s*↻ Reuse)?\s*$/, "").trim());
+      copyBtn.textContent = "Copied";
+      setTimeout(() => copyBtn.textContent = "Copy", 1100);
+    };
+    bar.appendChild(copyBtn);
+    if (role === "user" && hooks.onReusePrompt) {
+      const reuseBtn = document.createElement("button");
+      reuseBtn.type = "button";
+      reuseBtn.className = "btn ghost mini";
+      reuseBtn.textContent = "\u21BB Reuse";
+      reuseBtn.title = "Load prompt into input box";
+      reuseBtn.onclick = () => hooks.onReusePrompt?.(rawText);
+      bar.appendChild(reuseBtn);
+    }
+    div.appendChild(bar);
+  }
+  function buildErrorActions(hooks) {
+    const actions = document.createElement("div");
+    actions.className = "error-actions";
+    if (hooks.onRetryLast && (!hooks.canRetry || hooks.canRetry())) {
+      const retryBtn = document.createElement("button");
+      retryBtn.type = "button";
+      retryBtn.className = "btn mini primary";
+      retryBtn.textContent = "\u21BB Retry";
+      retryBtn.addEventListener("click", () => hooks.onRetryLast?.());
+      actions.appendChild(retryBtn);
+    }
+    const logsBtn = document.createElement("button");
+    logsBtn.type = "button";
+    logsBtn.className = "btn mini secondary";
+    logsBtn.textContent = "Open Logs";
+    logsBtn.addEventListener("click", () => hooks.vscode.postMessage({ type: "openLogs" }));
+    actions.appendChild(logsBtn);
+    return actions;
+  }
+  function appendChatMessage(chatLog, role, text, hooks) {
+    chatLog.querySelector(".empty-state")?.remove();
+    const div = document.createElement("div");
+    div.className = `msg ${role}`;
+    if (role === "assistant") {
+      renderMarkdown(div, text, hooks.mdHooks);
+      if (text.trim()) attachMsgHoverActions(div, "assistant", text, hooks);
+    } else if (role === "error") {
+      const msgSpan = document.createElement("div");
+      msgSpan.textContent = text;
+      div.append(msgSpan, buildErrorActions(hooks));
+    } else {
+      div.textContent = text;
+      if (role === "user" && text.trim()) attachMsgHoverActions(div, "user", text, hooks);
+    }
+    chatLog.appendChild(div);
+    return div;
+  }
+
+  // webview-ui/sessionRestore.ts
+  function restoreSessionMessages(chatLog, items, hooks, showEmptyState, forceScrollToBottom) {
+    chatLog.innerHTML = "";
+    if (items.length === 0) {
+      showEmptyState();
+      return;
+    }
+    const recent = items.length > 60 ? items.slice(-60) : items;
+    for (const item of recent) {
+      if (item.type === "user" || item.type === "assistant" || item.type === "error" || item.type === "info") {
+        appendChatMessage(chatLog, item.type, item.text || "", hooks);
+        continue;
+      }
+      if (item.type === "think") {
+        const card = document.createElement("details");
+        card.className = "think-card";
+        const summary = document.createElement("summary");
+        summary.textContent = "Thought process";
+        const body = document.createElement("div");
+        body.className = "think-body";
+        body.textContent = item.text || "";
+        card.append(summary, body);
+        chatLog.appendChild(card);
+        continue;
+      }
+      if (item.type === "tool") {
+        chatLog.appendChild(createCollapsibleToolCard({
+          toolName: item.toolName || "tool",
+          badgeText: "\u2713 Done",
+          badgeClass: "done",
+          argsText: item.toolArgs,
+          resultText: item.toolResult ? String(item.toolResult) : void 0,
+          diff: item.diff,
+          openByDefault: false,
+          onOpenFile: (path) => hooks.vscode.postMessage({ type: "openFile", path })
+        }));
+        continue;
+      }
+      if (item.type === "compacted" && item.compactResult) {
+        renderCompactedCard(item.compactResult, chatLog);
+      }
+    }
+    collapseOlderToolCards(chatLog);
+    forceScrollToBottom();
+  }
+
+  // webview-ui/toolApprovalActions.ts
   function parseTerminalCommand(rawArgs) {
     try {
       const parsed = JSON.parse(rawArgs || "{}");
@@ -1361,6 +1418,71 @@
       return "";
     }
   }
+  function attachTerminalStreamControls(body, callId, cb, hidden = false) {
+    const streamPre = document.createElement("pre");
+    streamPre.className = "tool-stream-log hidden";
+    body.appendChild(streamPre);
+    const killBtn = document.createElement("button");
+    killBtn.type = "button";
+    killBtn.className = hidden ? "btn secondary mini term-kill-btn hidden" : "btn secondary mini term-kill-btn";
+    killBtn.textContent = "\u25A0 Stop Process";
+    killBtn.onclick = () => {
+      killBtn.disabled = true;
+      killBtn.textContent = "Stopping...";
+      cb.appendHooks.vscode.postMessage({ type: "killTerminal", callId });
+    };
+    body.appendChild(killBtn);
+  }
+  function attachToolApprovalActions(msg, isTerminal, badge, container, cb) {
+    const actions = document.createElement("div");
+    actions.className = "tool-actions";
+    const approve = document.createElement("button");
+    approve.className = "btn primary mini";
+    approve.textContent = "\u2713 Approve";
+    const reject = document.createElement("button");
+    reject.className = "btn secondary mini";
+    reject.textContent = "\u2715 Reject";
+    const revealKill = () => container.querySelector(".term-kill-btn")?.classList.remove("hidden");
+    approve.onclick = () => {
+      actions.remove();
+      revealKill();
+      if (badge) {
+        badge.textContent = "Approved";
+        badge.className = "tool-badge done";
+      }
+      cb.appendHooks.vscode.postMessage({ type: "approvalResponse", callId: msg.call.id, approved: true });
+    };
+    reject.onclick = () => {
+      actions.remove();
+      if (badge) {
+        badge.textContent = "Rejected";
+        badge.className = "tool-badge";
+      }
+      cb.appendHooks.vscode.postMessage({ type: "approvalResponse", callId: msg.call.id, approved: false });
+    };
+    actions.append(approve);
+    if (isTerminal && !msg.isEscalation) {
+      const cmd = parseTerminalCommand(msg.call.function.arguments || "{}");
+      const alwaysBtn = document.createElement("button");
+      alwaysBtn.className = "btn secondary mini";
+      alwaysBtn.textContent = "\u2713 Always Allow";
+      alwaysBtn.onclick = () => {
+        actions.remove();
+        revealKill();
+        if (badge) {
+          badge.textContent = "Always Allowed";
+          badge.className = "tool-badge done";
+        }
+        cb.appendHooks.vscode.postMessage({ type: "approvalResponse", callId: msg.call.id, approved: true, alwaysAllow: true, command: cmd });
+      };
+      actions.append(alwaysBtn);
+    }
+    actions.append(reject);
+    cb.cardCtx.registerAction(actions);
+    container.appendChild(actions);
+  }
+
+  // webview-ui/toolMessageHandlers.ts
   function handleToolStart(msg, cb) {
     const toolName = String(msg.call?.function?.name || "");
     const isTerminal = toolName === "run_terminal";
@@ -1379,64 +1501,10 @@
     const badge = card.querySelector(".tool-badge");
     const body = card.querySelector(".tool-card-body");
     if (isTerminal && body) {
-      const streamPre = document.createElement("pre");
-      streamPre.className = "tool-stream-log hidden";
-      body.appendChild(streamPre);
-      const killBtn = document.createElement("button");
-      killBtn.type = "button";
-      killBtn.className = "btn secondary mini term-kill-btn";
-      killBtn.textContent = "\u25A0 Stop Process";
-      killBtn.onclick = () => {
-        killBtn.disabled = true;
-        killBtn.textContent = "Stopping...";
-        cb.appendHooks.vscode.postMessage({ type: "killTerminal", callId: msg.call.id });
-      };
-      body.appendChild(killBtn);
+      attachTerminalStreamControls(body, msg.call.id, cb, Boolean(msg.requiresApproval));
     }
     if (msg.requiresApproval) {
-      const actions = document.createElement("div");
-      actions.className = "tool-actions";
-      const approve = document.createElement("button");
-      approve.className = "btn primary mini";
-      approve.textContent = "\u2713 Approve";
-      const reject = document.createElement("button");
-      reject.className = "btn secondary mini";
-      reject.textContent = "\u2715 Reject";
-      approve.onclick = () => {
-        actions.remove();
-        if (badge) {
-          badge.textContent = "Approved";
-          badge.className = "tool-badge done";
-        }
-        cb.appendHooks.vscode.postMessage({ type: "approvalResponse", callId: msg.call.id, approved: true });
-      };
-      reject.onclick = () => {
-        actions.remove();
-        if (badge) {
-          badge.textContent = "Rejected";
-          badge.className = "tool-badge";
-        }
-        cb.appendHooks.vscode.postMessage({ type: "approvalResponse", callId: msg.call.id, approved: false });
-      };
-      actions.append(approve);
-      if (isTerminal && !msg.isEscalation) {
-        const cmd = parseTerminalCommand(msg.call.function.arguments || "{}");
-        const alwaysBtn = document.createElement("button");
-        alwaysBtn.className = "btn secondary mini";
-        alwaysBtn.textContent = "\u2713 Always Allow";
-        alwaysBtn.onclick = () => {
-          actions.remove();
-          if (badge) {
-            badge.textContent = "Always Allowed";
-            badge.className = "tool-badge done";
-          }
-          cb.appendHooks.vscode.postMessage({ type: "approvalResponse", callId: msg.call.id, approved: true, alwaysAllow: true, command: cmd });
-        };
-        actions.append(alwaysBtn);
-      }
-      actions.append(reject);
-      cb.cardCtx.registerAction(actions);
-      (body || card).appendChild(actions);
+      attachToolApprovalActions(msg, isTerminal, badge, body || card, cb);
     }
     cb.refs.chatLog.appendChild(card);
     cb.toolCardEls.set(msg.call.id, card);
@@ -1470,7 +1538,9 @@
     const hasStreamed = Boolean(streamPre && streamPre.textContent && streamPre.textContent.trim().length > 0);
     if (msg.diff && !card.querySelector(".diff-box")) {
       body.appendChild(renderDiffBox(msg.diff, (path) => cb.appendHooks.vscode.postMessage({ type: "openFile", path })));
-    } else if (!msg.diff && !hasStreamed) {
+      return;
+    }
+    if (!msg.diff && !hasStreamed) {
       const status = document.createElement("div");
       status.className = "tool-args";
       status.textContent = String(msg.result).slice(0, 260);
@@ -1513,10 +1583,29 @@
     refs2.contextBreakdown.textContent = `${max ? `${formatK(total)} / ${formatK(max)}${limitTag}` : `${formatK(total)} tokens`} \xB7 Sys ${formatK(msg.systemTokens)} \xB7 Files ${formatK(msg.attachmentTokens)} \xB7 Chat ${formatK(msg.historyTokens)}${speedTag}`;
   }
 
-  // webview-ui/settingsPanel.ts
-  var lastSettings = {};
+  // webview-ui/settingsBindings.ts
   var el = (id) => document.getElementById(id);
   var GRANULARITY_LABELS = { "1": "Small & Fast", "2": "Balanced", "3": "Batch" };
+  var NUM_BINDINGS = [
+    ["settingDefaultContextLimit", "defaultContextLimit", 512, 131072, true],
+    ["settingEvalBatchSize", "lmstudioLoadEvalBatchSize", 1, 4096, true],
+    ["settingMaxConcurrent", "lmstudioLoadMaxConcurrentPredictions", 1, 16, true],
+    ["settingGpuOffload", "lmstudioLoadGpuOffload", 0, 1, false],
+    ["settingCpuThreads", "lmstudioLoadCpuThreads", 0, 128, true],
+    ["settingAutocompleteDebounceMs", "autocompleteDebounceMs", 50, 2e3, true],
+    ["settingAutocompleteMaxTokens", "autocompleteMaxTokens", 16, 256, true],
+    ["settingAutocompleteContextLines", "autocompleteContextLines", 10, 150, true],
+    ["settingMaxFileLines", "maxFileLines", 20, 2e3, true],
+    ["settingMaxAgentSteps", "maxAgentSteps", 1, 200, true],
+    ["settingMaxToolRetries", "maxToolRetries", 1, 10, true],
+    ["settingTemperature", "temperature", 0, 2, false],
+    ["settingAutoCompact", "autoCompactThreshold", 0.3, 0.95, false],
+    ["settingStreamBatchMs", "streamBatchIntervalMs", 0, 250, true],
+    ["settingToolOutputMaxChars", "toolOutputMaxChars", 500, 2e4, true],
+    ["settingStreamIdleTimeout", "streamIdleTimeoutSeconds", 15, 1800, true],
+    ["settingTerminalTimeout", "terminalTimeoutSeconds", 5, 600, true],
+    ["settingRouterTimeoutMs", "llmRouterTimeoutMs", 500, 3e4, true]
+  ];
   function updateGranularityLabel(val) {
     const lbl = el("settingGranularityLabel");
     if (lbl) lbl.textContent = GRANULARITY_LABELS[String(val || "1")] || "Small & Fast";
@@ -1542,6 +1631,68 @@
     }
     select.value = selectedVal || "";
   }
+  function bindSelect(vscode2, id, key) {
+    const s = el(id);
+    if (s) s.onchange = () => vscode2.postMessage({ type: "updateSetting", key, value: s.value });
+  }
+  function bindAllNumbers(vscode2) {
+    for (const [id, key, min, max, isInt] of NUM_BINDINGS) {
+      const inp = el(id);
+      if (!inp) continue;
+      inp.onchange = () => {
+        const raw = Number(inp.value);
+        if (!Number.isFinite(raw)) return;
+        vscode2.postMessage({ type: "updateSetting", key, value: Math.min(max, Math.max(min, isInt ? Math.round(raw) : raw)) });
+      };
+    }
+  }
+  function bindChk(vscode2, id, key) {
+    const chk = el(id);
+    if (chk) chk.onchange = () => vscode2.postMessage({ type: "updateSetting", key, value: chk.checked });
+  }
+
+  // webview-ui/settingsPanel.ts
+  var lastSettings = {};
+  var VALUE_FIELDS = [
+    ["settingProvider", "provider"],
+    ["settingBaseUrl", "baseUrl"],
+    ["settingDefaultModel", "defaultModel"],
+    ["settingSmallModel", "smallModel"],
+    ["settingRoutingStrategy", "routingStrategy"],
+    ["settingDefaultEffort", "defaultReasoningEffort"],
+    ["settingReasoningControl", "reasoningControl"],
+    ["settingTheme", "theme"],
+    ["settingLoadingGameMode", "loadingGameMode", "facts"],
+    ["settingWebSearchProvider", "webSearchProvider", "ddg"],
+    ["settingSearxngUrl", "searxngUrl", "http://localhost:8080"],
+    ["settingDevelopmentGranularity", "developmentGranularity", 1],
+    ["settingPerformanceProfile", "performanceProfile", "medium"],
+    ["settingDefaultContextLimit", "defaultContextLimit"],
+    ["settingEvalBatchSize", "lmstudioLoadEvalBatchSize"],
+    ["settingMaxConcurrent", "lmstudioLoadMaxConcurrentPredictions"],
+    ["settingGpuOffload", "lmstudioLoadGpuOffload", ""],
+    ["settingCpuThreads", "lmstudioLoadCpuThreads", ""],
+    ["settingAutocompleteDebounceMs", "autocompleteDebounceMs", 350],
+    ["settingAutocompleteMaxTokens", "autocompleteMaxTokens", 64],
+    ["settingAutocompleteContextLines", "autocompleteContextLines", 40],
+    ["settingMaxFileLines", "maxFileLines", 100],
+    ["settingMaxAgentSteps", "maxAgentSteps"],
+    ["settingMaxToolRetries", "maxToolRetries"],
+    ["settingTemperature", "temperature"],
+    ["settingAutoCompact", "autoCompactThreshold"],
+    ["settingStreamBatchMs", "streamBatchIntervalMs"],
+    ["settingToolOutputMaxChars", "toolOutputMaxChars"],
+    ["settingStreamIdleTimeout", "streamIdleTimeoutSeconds"],
+    ["settingTerminalTimeout", "terminalTimeoutSeconds"],
+    ["settingRouterTimeoutMs", "llmRouterTimeoutMs"],
+    ["settingVerifyCommand", "verifyCommand"]
+  ];
+  var CHECK_FIELDS = [
+    ["settingUnifiedKvCache", "lmstudioLoadUnifiedKvCache"],
+    ["settingEnableInlineAutocomplete", "enableInlineAutocomplete"],
+    ["settingUseLlmRouter", "useLlmRouter"],
+    ["settingEnableLoadingGame", "enableLoadingGame"]
+  ];
   function syncSettingsPanelModels(models2) {
     const fastVal = String(lastSettings.smallModel || "");
     populateModelSelect(el("settingDefaultModel"), models2, "(Auto / First Loaded)", String(lastSettings.defaultModel || ""));
@@ -1550,47 +1701,16 @@
   function applyUiSettings(settings) {
     if (!settings) return;
     lastSettings = settings;
-    const setVal = (id, val) => {
+    for (const [id, key, fallback] of VALUE_FIELDS) {
+      const val = fallback !== void 0 ? settings[key] ?? fallback : settings[key];
       const node = el(id);
       if (node && (typeof val === "string" || typeof val === "number")) node.value = String(val);
-    };
-    const setChk = (id, val) => {
+    }
+    for (const [id, key] of CHECK_FIELDS) {
       const chk = el(id);
-      if (chk) chk.checked = Boolean(val);
-    };
-    setVal("settingProvider", settings.provider);
-    setVal("settingBaseUrl", settings.baseUrl);
-    setVal("settingDefaultModel", settings.defaultModel);
-    setVal("settingSmallModel", settings.smallModel);
-    setVal("settingRoutingStrategy", settings.routingStrategy);
-    setVal("settingDefaultEffort", settings.defaultReasoningEffort);
-    setVal("settingReasoningControl", settings.reasoningControl);
-    setVal("settingTheme", settings.theme);
-    setVal("settingDevelopmentGranularity", settings.developmentGranularity ?? 1);
+      if (chk) chk.checked = Boolean(settings[key]);
+    }
     updateGranularityLabel(settings.developmentGranularity ?? 1);
-    setVal("settingPerformanceProfile", settings.performanceProfile || "medium");
-    setVal("settingDefaultContextLimit", settings.defaultContextLimit);
-    setVal("settingEvalBatchSize", settings.lmstudioLoadEvalBatchSize);
-    setVal("settingMaxConcurrent", settings.lmstudioLoadMaxConcurrentPredictions);
-    setVal("settingGpuOffload", settings.lmstudioLoadGpuOffload ?? "");
-    setVal("settingCpuThreads", settings.lmstudioLoadCpuThreads ?? "");
-    setChk("settingUnifiedKvCache", settings.lmstudioLoadUnifiedKvCache);
-    setChk("settingEnableInlineAutocomplete", settings.enableInlineAutocomplete);
-    setVal("settingAutocompleteDebounceMs", settings.autocompleteDebounceMs ?? 350);
-    setVal("settingAutocompleteMaxTokens", settings.autocompleteMaxTokens ?? 64);
-    setVal("settingAutocompleteContextLines", settings.autocompleteContextLines ?? 40);
-    setVal("settingMaxFileLines", settings.maxFileLines ?? 100);
-    setVal("settingMaxAgentSteps", settings.maxAgentSteps);
-    setVal("settingMaxToolRetries", settings.maxToolRetries);
-    setVal("settingTemperature", settings.temperature);
-    setVal("settingAutoCompact", settings.autoCompactThreshold);
-    setVal("settingStreamBatchMs", settings.streamBatchIntervalMs);
-    setVal("settingToolOutputMaxChars", settings.toolOutputMaxChars);
-    setVal("settingStreamIdleTimeout", settings.streamIdleTimeoutSeconds);
-    setVal("settingTerminalTimeout", settings.terminalTimeoutSeconds);
-    setVal("settingRouterTimeoutMs", settings.llmRouterTimeoutMs);
-    setVal("settingVerifyCommand", settings.verifyCommand);
-    setChk("settingUseLlmRouter", settings.useLlmRouter);
   }
   function initSettingsPanel(vscode2) {
     const pop = el("settingsPopover");
@@ -1598,52 +1718,12 @@
     const closeBtn = el("closeSettingsBtn");
     if (btn && pop) btn.onclick = () => pop.classList.toggle("hidden");
     if (closeBtn && pop) closeBtn.onclick = () => pop.classList.add("hidden");
-    const bindSelect = (id, key) => {
-      const s = el(id);
-      if (s) s.onchange = () => vscode2.postMessage({ type: "updateSetting", key, value: s.value });
-    };
-    const bindNum = (id, key, min, max, isInt) => {
-      const inp = el(id);
-      if (!inp) return;
-      inp.onchange = () => {
-        const raw = Number(inp.value);
-        if (!Number.isFinite(raw)) return;
-        vscode2.postMessage({ type: "updateSetting", key, value: Math.min(max, Math.max(min, isInt ? Math.round(raw) : raw)) });
-      };
-    };
-    const bindChk = (id, key) => {
-      const chk = el(id);
-      if (chk) chk.onchange = () => vscode2.postMessage({ type: "updateSetting", key, value: chk.checked });
-    };
-    bindSelect("settingProvider", "provider");
-    bindSelect("settingDefaultModel", "defaultModel");
-    bindSelect("settingSmallModel", "smallModel");
-    bindSelect("settingRoutingStrategy", "routingStrategy");
-    bindSelect("settingDefaultEffort", "defaultReasoningEffort");
-    bindSelect("settingReasoningControl", "reasoningControl");
-    bindSelect("settingTheme", "theme");
-    bindSelect("settingPerformanceProfile", "performanceProfile");
-    bindNum("settingDefaultContextLimit", "defaultContextLimit", 512, 131072, true);
-    bindNum("settingEvalBatchSize", "lmstudioLoadEvalBatchSize", 1, 4096, true);
-    bindNum("settingMaxConcurrent", "lmstudioLoadMaxConcurrentPredictions", 1, 16, true);
-    bindNum("settingGpuOffload", "lmstudioLoadGpuOffload", 0, 1, false);
-    bindNum("settingCpuThreads", "lmstudioLoadCpuThreads", 0, 128, true);
-    bindNum("settingAutocompleteDebounceMs", "autocompleteDebounceMs", 50, 2e3, true);
-    bindNum("settingAutocompleteMaxTokens", "autocompleteMaxTokens", 16, 256, true);
-    bindNum("settingAutocompleteContextLines", "autocompleteContextLines", 10, 150, true);
-    bindNum("settingMaxFileLines", "maxFileLines", 20, 2e3, true);
-    bindNum("settingMaxAgentSteps", "maxAgentSteps", 1, 200, true);
-    bindNum("settingMaxToolRetries", "maxToolRetries", 1, 10, true);
-    bindNum("settingTemperature", "temperature", 0, 2, false);
-    bindNum("settingAutoCompact", "autoCompactThreshold", 0.3, 0.95, false);
-    bindNum("settingStreamBatchMs", "streamBatchIntervalMs", 0, 250, true);
-    bindNum("settingToolOutputMaxChars", "toolOutputMaxChars", 500, 2e4, true);
-    bindNum("settingStreamIdleTimeout", "streamIdleTimeoutSeconds", 15, 1800, true);
-    bindNum("settingTerminalTimeout", "terminalTimeoutSeconds", 5, 600, true);
-    bindNum("settingRouterTimeoutMs", "llmRouterTimeoutMs", 500, 3e4, true);
-    bindChk("settingUnifiedKvCache", "lmstudioLoadUnifiedKvCache");
-    bindChk("settingEnableInlineAutocomplete", "enableInlineAutocomplete");
-    bindChk("settingUseLlmRouter", "useLlmRouter");
+    for (const id of ["settingProvider", "settingDefaultModel", "settingSmallModel", "settingRoutingStrategy", "settingDefaultEffort", "settingReasoningControl", "settingTheme", "settingLoadingGameMode", "settingWebSearchProvider", "settingPerformanceProfile"]) {
+      const entry = VALUE_FIELDS.find(([fid]) => fid === id);
+      if (entry) bindSelect(vscode2, id, entry[1]);
+    }
+    bindAllNumbers(vscode2);
+    for (const [id, key] of CHECK_FIELDS) bindChk(vscode2, id, key);
     const gran = el("settingDevelopmentGranularity");
     if (gran) {
       gran.oninput = () => updateGranularityLabel(gran.value);
@@ -1653,9 +1733,110 @@
     if (urlInput) urlInput.onchange = () => vscode2.postMessage({ type: "updateSetting", key: "baseUrl", value: urlInput.value.trim() || "http://localhost:1234" });
     const verifyInput = el("settingVerifyCommand");
     if (verifyInput) verifyInput.onchange = () => vscode2.postMessage({ type: "updateSetting", key: "verifyCommand", value: verifyInput.value.trim() });
+    const sxUrl = el("settingSearxngUrl");
+    if (sxUrl) sxUrl.onchange = () => vscode2.postMessage({ type: "updateSetting", key: "searxngUrl", value: sxUrl.value.trim() || "http://localhost:8080" });
   }
 
-  // webview-ui/webviewHandlers.ts
+  // webview-ui/expressProgressPanel.ts
+  var collapse = createCollapseState(true);
+  var stages = [];
+  var totalTasks = 1;
+  var segCurrent = 0;
+  var segTotal = 0;
+  var lastIdx = -1;
+  var boundBar = null;
+  var fmtDuration = (ms) => {
+    const sec = Math.max(1, Math.round(ms / 1e3));
+    if (sec < 60) return `${sec}s`;
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return s >= 10 ? `${m}m ${s}s` : `${m}m`;
+  };
+  function ensurePanel(bar) {
+    applyCollapsedState(bar, collapse.isCollapsed());
+    if (boundBar !== bar) {
+      boundBar = bar;
+      const top = bar.querySelector(".epb-top");
+      if (top) {
+        top.title = "Click to show stage history & estimate";
+        if (!top.querySelector(".epb-chevron")) {
+          const chev = document.createElement("span");
+          chev.className = "epb-chevron";
+          top.prepend(chev);
+        }
+        top.onclick = () => {
+          collapse.toggle();
+          renderPanel(bar);
+        };
+      }
+    }
+    let panel = bar.querySelector(".epb-details");
+    if (!panel) {
+      panel = document.createElement("div");
+      panel.className = "epb-details";
+      bar.appendChild(panel);
+    }
+    return panel;
+  }
+  function estimatePendingText() {
+    const done = stages.filter((s) => s.endedAt && s.endedAt > s.startedAt);
+    const avgMs = done.length ? done.reduce((acc, s) => acc + ((s.endedAt || 0) - s.startedAt), 0) / done.length : 0;
+    const active = stages[stages.length - 1];
+    const remainingTasks = Math.max(0, totalTasks - (active?.idx || 1));
+    const remainingSegs = segTotal > segCurrent ? segTotal - segCurrent : 0;
+    const pendingSteps = remainingSegs > 0 ? remainingSegs * 3 : remainingTasks;
+    if (pendingSteps <= 0 && !remainingSegs) return "Final active step \u2014 almost done (est.)";
+    const label = remainingSegs > 0 ? `${remainingSegs} segment(s) left` : `${remainingTasks} step(s) left`;
+    if (!avgMs) return `${label} \xB7 estimating time...`;
+    const estMs = Math.max(15e3, Math.round(avgMs * Math.max(1, pendingSteps)));
+    return `Est. remaining: ~${fmtDuration(estMs)} \xB7 ${label}`;
+  }
+  function renderPanel(bar) {
+    const isCollapsed = collapse.isCollapsed();
+    applyCollapsedState(bar, isCollapsed);
+    const chev = bar.querySelector(".epb-chevron");
+    if (chev) chev.textContent = isCollapsed ? "\u25B8" : "\u25BE";
+    const panel = ensurePanel(bar);
+    if (isCollapsed || !stages.length) return;
+    const rows = stages.slice(-8).map((s, i, arr) => {
+      const isLast = i === arr.length - 1;
+      const elapsed = s.endedAt ? fmtDuration(s.endedAt - s.startedAt) : "running\u2026";
+      const cls = isLast ? "active" : "done";
+      const icon = isLast ? "\u25CF" : "\u2713";
+      const att = s.attempt > 1 ? ` \xB7 try ${s.attempt}` : "";
+      return `<div class="epb-row ${cls}"><span class="epb-ico">${icon}</span><span class="epb-name">${escapeHtml(s.title)}${escapeHtml(att)}</span><span class="epb-time">${elapsed}</span></div>`;
+    }).join("");
+    panel.innerHTML = `${rows}<div class="epb-eta">${escapeHtml(estimatePendingText())}</div>`;
+  }
+  function resetExpressProgress() {
+    stages = [];
+    totalTasks = 1;
+    segCurrent = 0;
+    segTotal = 0;
+    lastIdx = -1;
+  }
+  function updateExpressProgress(bar, msg) {
+    const idx = Number(msg.taskIndex || 0) + 1;
+    const title = String(msg.title || `Task ${idx}`);
+    const attempt = Math.max(1, Number(msg.attempt || 1));
+    const now = Date.now();
+    if (idx === 1 && lastIdx > 1) resetExpressProgress();
+    lastIdx = idx;
+    totalTasks = Math.max(1, Number(msg.totalTasks || 1));
+    const segMatch = title.match(/Segment\s+(\d+)\s*\/\s*(\d+)/i);
+    if (segMatch) {
+      segCurrent = Number(segMatch[1]);
+      segTotal = Number(segMatch[2]);
+    }
+    const key = `${idx}:${title}:${attempt}`;
+    const prev = stages[stages.length - 1];
+    if (prev && prev.key !== key) prev.endedAt = now;
+    if (!prev || prev.key !== key) stages.push({ key, idx, title, attempt, startedAt: now });
+    ensurePanel(bar);
+    renderPanel(bar);
+  }
+
+  // webview-ui/webviewSessionHandlers.ts
   function updateCustomPipelineOptions(modeSelect, pipelines) {
     const prev = modeSelect.value;
     modeSelect.querySelector("optgroup[data-custom-pipelines]")?.remove();
@@ -1673,29 +1854,62 @@
     modeSelect.appendChild(grp);
     if ([...modeSelect.options].some((o) => o.value === prev)) modeSelect.value = prev;
   }
+  function handleRestoreSession(sess, cb) {
+    if (!sess) return;
+    const { refs: refs2 } = cb;
+    if (sess.mode && [...refs2.modeSelect.options].some((o) => o.value === sess.mode)) refs2.modeSelect.value = sess.mode;
+    if (sess.methodology) refs2.methodologySelect.value = sess.methodology;
+    cb.onResetStreamState();
+    cb.toolCardEls.clear();
+    const msgs = Array.isArray(sess.uiMessages) ? sess.uiMessages : [];
+    cb.onSeedPromptHistory?.(msgs);
+    restoreSessionMessages(refs2.chatLog, msgs, cb.appendHooks, cb.onShowEmptyState, cb.onForceScroll);
+  }
+  function handleExpressProgress(msg, cb) {
+    const { refs: refs2 } = cb;
+    refs2.expressProgressBar.classList.remove("hidden");
+    const idx = Number(msg.taskIndex || 0) + 1;
+    const total = Math.max(1, Number(msg.totalTasks || 1));
+    refs2.epbLabel.textContent = `Task ${idx}/${total}: ${msg.title}`;
+    refs2.epbAttempt.textContent = `Attempt ${msg.attempt}/3`;
+    refs2.epbFill.style.width = `${Math.round(idx / total * 100)}%`;
+    updateExpressProgress(refs2.expressProgressBar, msg);
+    const banner = document.createElement("div");
+    banner.className = "express-progress";
+    banner.textContent = `Task ${idx}/${total} (Attempt ${msg.attempt}/3) \xB7 ${msg.title}`;
+    refs2.chatLog.appendChild(banner);
+    cb.cardCtx.scrollToBottomIfPinned();
+  }
+  function handleAttentionAlert(msg, onForceScroll) {
+    const b = document.getElementById("attentionBanner");
+    const t = document.getElementById("attentionText");
+    if (!b || !t) return;
+    t.textContent = String(msg.message || "Action needed");
+    b.classList.toggle("warn", msg.level === "warn" || Boolean(msg.needsAction));
+    b.classList.remove("hidden");
+    const j = document.getElementById("attentionJumpBtn");
+    const d = document.getElementById("attentionDismissBtn");
+    if (j) j.onclick = () => {
+      onForceScroll();
+      b.classList.add("hidden");
+    };
+    if (d) d.onclick = () => b.classList.add("hidden");
+  }
+
+  // webview-ui/webviewHandlers.ts
   function handleExtensionMessage(msg, cb) {
     const { refs: refs2 } = cb;
     switch (msg.type) {
       case "initMode":
-        if ([...refs2.modeSelect.options].some((o) => o.value === msg.mode)) refs2.modeSelect.value = msg.mode;
-        else refs2.modeSelect.value = "manual";
+        refs2.modeSelect.value = [...refs2.modeSelect.options].some((o) => o.value === msg.mode) ? msg.mode : "manual";
         if (msg.methodology) refs2.methodologySelect.value = msg.methodology;
         break;
       case "pipelines":
         updateCustomPipelineOptions(refs2.modeSelect, Array.isArray(msg.pipelines) ? msg.pipelines : []);
         break;
-      case "restoreSession": {
-        const sess = msg.session;
-        if (!sess) break;
-        if (sess.mode && [...refs2.modeSelect.options].some((o) => o.value === sess.mode)) refs2.modeSelect.value = sess.mode;
-        if (sess.methodology) refs2.methodologySelect.value = sess.methodology;
-        cb.onResetStreamState();
-        cb.toolCardEls.clear();
-        const msgs = Array.isArray(sess.uiMessages) ? sess.uiMessages : [];
-        cb.onSeedPromptHistory?.(msgs);
-        restoreSessionMessages(refs2.chatLog, msgs, cb.appendHooks, cb.onShowEmptyState, cb.onForceScroll);
+      case "restoreSession":
+        handleRestoreSession(msg.session, cb);
         break;
-      }
       case "models":
         cb.onModels(msg.models || [], msg.selectedModelId);
         break;
@@ -1713,17 +1927,20 @@
         break;
       case "uiSettings":
         applyUiSettings(msg.settings);
+        cb.onUiSettings?.(msg.settings);
+        break;
+      case "loadingGamePack":
+        cb.onLoadingGamePack?.(msg.pack, typeof msg.requestId === "number" ? msg.requestId : void 0);
         break;
       case "micState":
         applyMicState(msg, refs2.micBtn);
         break;
       case "sttTranscript": {
         const t = String(msg.text || "").trim();
-        if (t) {
-          refs2.promptInput.value = refs2.promptInput.value ? `${refs2.promptInput.value.trimEnd()} ${t}` : t;
-          cb.onAutoResize();
-          refs2.promptInput.focus();
-        }
+        if (!t) break;
+        refs2.promptInput.value = refs2.promptInput.value ? `${refs2.promptInput.value.trimEnd()} ${t}` : t;
+        cb.onAutoResize();
+        refs2.promptInput.focus();
         break;
       }
       case "attachmentsUpdated":
@@ -1748,20 +1965,9 @@
       case "expressPlanReady":
         renderExpressPlanCard(msg, cb.cardCtx, cb.onSetActivePlanActions);
         break;
-      case "expressProgress": {
-        refs2.expressProgressBar.classList.remove("hidden");
-        const idx = Number(msg.taskIndex || 0) + 1;
-        const total = Math.max(1, Number(msg.totalTasks || 1));
-        refs2.epbLabel.textContent = `Task ${idx}/${total}: ${msg.title}`;
-        refs2.epbAttempt.textContent = `Attempt ${msg.attempt}/3`;
-        refs2.epbFill.style.width = `${Math.round(idx / total * 100)}%`;
-        const banner = document.createElement("div");
-        banner.className = "express-progress";
-        banner.textContent = `Task ${idx}/${total} (Attempt ${msg.attempt}/3) \xB7 ${msg.title}`;
-        refs2.chatLog.appendChild(banner);
-        cb.cardCtx.scrollToBottomIfPinned();
+      case "expressProgress":
+        handleExpressProgress(msg, cb);
         break;
-      }
       case "expressEscalation":
         renderExpressEscalationCard(msg, cb.cardCtx);
         break;
@@ -1811,23 +2017,9 @@
         cb.onGenerationEnd();
         collapseOlderToolCards(refs2.chatLog);
         break;
-      case "attentionAlert": {
-        const b = document.getElementById("attentionBanner");
-        const t = document.getElementById("attentionText");
-        const j = document.getElementById("attentionJumpBtn");
-        const d = document.getElementById("attentionDismissBtn");
-        if (b && t) {
-          t.textContent = String(msg.message || "Action needed");
-          b.classList.toggle("warn", msg.level === "warn" || Boolean(msg.needsAction));
-          b.classList.remove("hidden");
-          if (j) j.onclick = () => {
-            cb.onForceScroll();
-            b.classList.add("hidden");
-          };
-          if (d) d.onclick = () => b.classList.add("hidden");
-        }
+      case "attentionAlert":
+        handleAttentionAlert(msg, cb.onForceScroll);
         break;
-      }
       case "clearAttention":
         document.getElementById("attentionBanner")?.classList.add("hidden");
         break;
@@ -1842,52 +2034,101 @@
     }
   }
 
-  // webview-ui/streamState.ts
+  // webview-ui/streamUiDom.ts
   var SEND_ICON = '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M1.5 1.5l13 6.5-13 6.5 2-5.5 6-1-6-1-2-5.5z"/></svg>';
   var STOP_ICON = '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><rect x="3.5" y="3.5" width="9" height="9" rx="1.5"/></svg>';
-  function createStreamController(opts) {
-    const { refs: refs2, liveStatus: liveStatus2, liveTimer, mdHooks: mdHooks2, appendHooks: appendHooks2, scrollToBottomIfPinned } = opts;
-    let generating = false;
-    let timerInterval = null;
-    let generationStartedAt = 0;
+  function setGeneratingUiState(refs2, generating) {
+    refs2.sendBtn.innerHTML = generating ? STOP_ICON : SEND_ICON;
+    refs2.sendBtn.title = generating ? "Stop generation" : "Send message";
+    refs2.promptInput.placeholder = generating ? STEERING_PLACEHOLDER : DEFAULT_PLACEHOLDER;
+    if (generating) {
+      refs2.liveStatusText.textContent = "Connecting to LM Studio...";
+      return;
+    }
+    refs2.expressProgressBar.classList.add("hidden");
+  }
+  function createThinkCardController(chatLog) {
+    let card = null;
+    let body = null;
+    let pending = "";
+    const flush = () => {
+      if (!pending || !body) return;
+      body.appendChild(document.createTextNode(pending));
+      pending = "";
+    };
+    return {
+      append: (delta) => {
+        if (!card) {
+          card = document.createElement("details");
+          card.className = "think-card";
+          card.innerHTML = '<summary>Thought process (click to expand)</summary><div class="think-body"></div>';
+          body = card.querySelector(".think-body");
+          chatLog.appendChild(card);
+        }
+        pending += delta;
+      },
+      flush,
+      close: (clearRef) => {
+        flush();
+        if (card) card.open = false;
+        if (clearRef) {
+          card = null;
+          body = null;
+        }
+      },
+      reset: () => {
+        card = null;
+        body = null;
+        pending = "";
+      }
+    };
+  }
+  function createStreamMetrics() {
     let firstTokenAt = 0;
     let lastTokenAt = 0;
     let streamChunks = 0;
     let streamChars = 0;
-    const recordToken = (delta) => {
-      const now = Date.now();
-      if (!firstTokenAt) firstTokenAt = now;
-      lastTokenAt = now;
-      streamChunks++;
-      streamChars += delta.length;
+    return {
+      recordToken: (delta) => {
+        const now = Date.now();
+        if (!firstTokenAt) firstTokenAt = now;
+        lastTokenAt = now;
+        streamChunks++;
+        streamChars += delta.length;
+      },
+      reset: () => {
+        firstTokenAt = 0;
+        lastTokenAt = 0;
+        streamChunks = 0;
+        streamChars = 0;
+      },
+      snapshot: () => ({ firstTokenAt, lastTokenAt, streamChunks, streamChars })
     };
-    let currentThinkEl = null;
-    let currentThinkBody = null;
-    let pendingThinkText = "";
+  }
+
+  // webview-ui/streamState.ts
+  function createStreamController(opts) {
+    const { refs: refs2, liveStatus: liveStatus2, liveTimer, mdHooks: mdHooks2, appendHooks: appendHooks2, scrollToBottomIfPinned } = opts;
+    const metrics = createStreamMetrics();
+    const think = createThinkCardController(refs2.chatLog);
+    let generating = false;
+    let timerInterval = null;
+    let generationStartedAt = 0;
     let currentAssistantEl = null;
     let currentAssistantRaw = "";
     let renderTimerId = null;
     let mdState = { committedLen: 0, committedHost: null, tailHost: null };
-    const flushThinkText = () => {
-      if (pendingThinkText && currentThinkBody) {
-        currentThinkBody.appendChild(document.createTextNode(pendingThinkText));
-        pendingThinkText = "";
-      }
-    };
     const flushRender = () => {
       renderTimerId = null;
-      flushThinkText();
-      if (currentAssistantEl && currentAssistantRaw) {
-        renderMarkdownIncremental(currentAssistantEl, currentAssistantRaw, mdHooks2, mdState);
-      }
+      think.flush();
+      if (currentAssistantEl && currentAssistantRaw) renderMarkdownIncremental(currentAssistantEl, currentAssistantRaw, mdHooks2, mdState);
       scrollToBottomIfPinned();
     };
     const scheduleFlush = () => {
-      if (renderTimerId === null) {
-        const tailLen = currentAssistantRaw.length - mdState.committedLen;
-        const delay = tailLen > 4e3 ? 80 : 16;
-        renderTimerId = window.setTimeout(flushRender, delay);
-      }
+      if (renderTimerId !== null) return;
+      const tailLen = currentAssistantRaw.length - mdState.committedLen;
+      const delay = tailLen > 4e3 ? 80 : 16;
+      renderTimerId = window.setTimeout(flushRender, delay);
     };
     const startTimer = (phase = "WORKING") => {
       generationStartedAt = Date.now();
@@ -1896,6 +2137,7 @@
       if (timerInterval !== null) clearInterval(timerInterval);
       timerInterval = window.setInterval(() => {
         const elapsed = (Date.now() - generationStartedAt) / 1e3;
+        const { firstTokenAt, lastTokenAt, streamChunks, streamChars } = metrics.snapshot();
         if (!firstTokenAt) {
           liveTimer.textContent = `${elapsed.toFixed(1)}s \xB7 waiting 1st tok`;
           return;
@@ -1919,15 +2161,10 @@
         window.clearTimeout(renderTimerId);
         renderTimerId = null;
       }
-      currentThinkEl = null;
-      currentThinkBody = null;
-      pendingThinkText = "";
+      think.reset();
       currentAssistantEl = null;
       currentAssistantRaw = "";
-      firstTokenAt = 0;
-      lastTokenAt = 0;
-      streamChunks = 0;
-      streamChars = 0;
+      metrics.reset();
       mdState = { committedLen: 0, committedHost: null, tailHost: null };
     };
     return {
@@ -1936,26 +2173,14 @@
       stopTimer,
       resetStream,
       onReasoningToken: (delta) => {
-        recordToken(delta);
+        metrics.recordToken(delta);
         refs2.livePhase.textContent = "THINKING";
-        if (!currentThinkEl) {
-          currentThinkEl = document.createElement("details");
-          currentThinkEl.className = "think-card";
-          currentThinkEl.innerHTML = '<summary>Thought process (click to expand)</summary><div class="think-body"></div>';
-          currentThinkBody = currentThinkEl.querySelector(".think-body");
-          refs2.chatLog.appendChild(currentThinkEl);
-        }
-        pendingThinkText += delta;
+        think.append(delta);
         scheduleFlush();
       },
       onStreamToken: (delta) => {
-        recordToken(delta);
-        if (currentThinkEl) {
-          flushThinkText();
-          currentThinkEl.open = false;
-          currentThinkEl = null;
-          currentThinkBody = null;
-        }
+        metrics.recordToken(delta);
+        think.close(true);
         if (!currentAssistantEl) currentAssistantEl = appendChatMessage(refs2.chatLog, "assistant", "", appendHooks2);
         currentAssistantRaw += delta;
         scheduleFlush();
@@ -1967,16 +2192,13 @@
         }
         flushRender();
         if (currentAssistantEl && currentAssistantRaw.trim()) attachMsgHoverActions(currentAssistantEl, "assistant", currentAssistantRaw, appendHooks2);
-        if (currentThinkEl) currentThinkEl.open = false;
+        think.close(false);
         resetStream();
       },
       onGenerationStart: (phase) => {
         generating = true;
-        refs2.sendBtn.innerHTML = STOP_ICON;
-        refs2.sendBtn.title = "Stop generation";
-        refs2.promptInput.placeholder = STEERING_PLACEHOLDER;
+        setGeneratingUiState(refs2, true);
         resetStream();
-        refs2.liveStatusText.textContent = "Connecting to LM Studio...";
         startTimer(phase || "WORKING");
       },
       onGenerationEnd: () => {
@@ -1986,11 +2208,8 @@
         }
         flushRender();
         generating = false;
-        refs2.sendBtn.innerHTML = SEND_ICON;
-        refs2.sendBtn.title = "Send message";
-        refs2.promptInput.placeholder = DEFAULT_PLACEHOLDER;
+        setGeneratingUiState(refs2, false);
         stopTimer();
-        refs2.expressProgressBar.classList.add("hidden");
         resetStream();
       }
     };
@@ -2217,43 +2436,317 @@
     return { api, transport: transport2 };
   }
 
+  // webview-ui/webviewDomRefs.ts
+  var $ = (id) => document.getElementById(id);
+  function attachGlobalErrorHandlers(vscode2) {
+    window.addEventListener("error", (ev) => {
+      vscode2.postMessage({ type: "webviewError", message: ev.message || "Uncaught webview error", stack: ev.error?.stack });
+    });
+    window.addEventListener("unhandledrejection", (ev) => {
+      const r = ev.reason;
+      vscode2.postMessage({
+        type: "webviewError",
+        message: r instanceof Error ? r.message : String(r || "Unhandled rejection"),
+        stack: r instanceof Error ? r.stack : void 0
+      });
+    });
+  }
+  function getWebviewUiRefs() {
+    return {
+      modelSelect: $("modelSelect"),
+      loadBtn: $("loadBtn"),
+      modeSelect: $("modeSelect"),
+      methodologySelect: $("methodologySelect"),
+      chatLog: $("chatLog"),
+      livePhase: $("livePhase"),
+      liveStatusText: $("liveStatusText"),
+      expressProgressBar: $("expressProgressBar"),
+      epbLabel: $("epbLabel"),
+      epbAttempt: $("epbAttempt"),
+      epbFill: $("epbFill"),
+      micBtn: $("micBtn"),
+      sendBtn: $("sendBtn"),
+      promptInput: $("promptInput"),
+      contextMeterBtn: $("contextMeterBtn"),
+      meterFill: $("meterFill"),
+      meterLabel: $("meterLabel"),
+      contextBreakdown: $("contextBreakdown"),
+      compactNowBtn: $("compactNowBtn")
+    };
+  }
+  function getAuxiliaryNodes() {
+    return {
+      liveStatus: $("liveStatus"),
+      loadingGameCard: $("loadingGameCard"),
+      statusDot: $("statusDot"),
+      changedFilesTray: $("changedFilesTray"),
+      planEditBanner: $("planEditBanner"),
+      chipsRow: $("chipsRow"),
+      atMenu: $("atMenu")
+    };
+  }
+  function createJumpLatestButton(chatLog, liveStatus2, onClick) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "jump-latest-btn hidden";
+    btn.textContent = "\u2193 Jump to latest";
+    chatLog.parentElement?.insertBefore(btn, liveStatus2);
+    btn.addEventListener("click", onClick);
+    return btn;
+  }
+
+  // webview-ui/modelSelectorUi.ts
+  function renderModelSelector(refs2, statusDot2, list, selectedId) {
+    const options = list.length ? list.map((m) => {
+      const o = document.createElement("option");
+      o.value = m.id;
+      o.textContent = m.id;
+      return o;
+    }) : [Object.assign(document.createElement("option"), { value: "", textContent: "No models found" })];
+    refs2.modelSelect.replaceChildren(...options);
+    if (selectedId && list.some((m) => m.id === selectedId)) refs2.modelSelect.value = selectedId;
+    const sel = list.find((m) => m.id === refs2.modelSelect.value);
+    statusDot2.className = `dot ${sel?.state === "loaded" ? "loaded" : "unloaded"}`;
+    refs2.loadBtn.textContent = sel?.state === "loaded" ? "Unload" : "Load";
+    refs2.loadBtn.disabled = !sel;
+  }
+
+  // webview-ui/promptSubmitter.ts
+  function createPromptSubmitter(opts) {
+    const submitText = (text) => {
+      opts.supersedeActiveActions();
+      collapseOlderToolCards(opts.refs.chatLog);
+      opts.ac.hide();
+      opts.setLastSentPrompt(text);
+      opts.promptHistory.push(text);
+      opts.setPlanEditMode(false);
+      appendChatMessage(opts.refs.chatLog, "user", text, opts.appendHooks);
+      opts.forceScrollToBottom();
+      opts.vscode.postMessage({
+        type: "sendMessage",
+        modelId: opts.refs.modelSelect.value,
+        mode: opts.refs.modeSelect.value,
+        methodology: opts.refs.methodologySelect.value,
+        text,
+        attachment: opts.getPendingSelection()
+      });
+      opts.clearPendingSelection();
+      opts.updateChips();
+    };
+    const sendPrompt = (fromEnter = false) => {
+      const raw = opts.refs.promptInput.value.trim();
+      if (opts.isGenerating()) {
+        if (fromEnter && raw) {
+          appendChatMessage(opts.refs.chatLog, "user", `[Steering] ${raw}`, opts.appendHooks);
+          opts.refs.promptInput.value = "";
+          opts.autoResize();
+          opts.forceScrollToBottom();
+          opts.vscode.postMessage({ type: "steerMessage", text: raw });
+          return;
+        }
+        opts.vscode.postMessage({ type: "stopGeneration" });
+        return;
+      }
+      if (!raw && opts.getAttachedImages().length === 0) return;
+      const text = raw || "Describe or analyze the attached image(s).";
+      const files = opts.getWorkspaceFiles();
+      const atPaths = Array.from(
+        new Set([...text.matchAll(/(?:^|\s)@([^\s@]+)/g)].map((m) => files.find((f) => f.toLowerCase() === m[1].toLowerCase())).filter((x) => Boolean(x)))
+      );
+      if (atPaths.length) opts.vscode.postMessage({ type: "attachRelativePaths", paths: atPaths });
+      opts.refs.promptInput.value = "";
+      opts.autoResize();
+      submitText(text);
+    };
+    return { submitText, sendPrompt };
+  }
+
+  // webview-ui/loadingGameRender.ts
+  function renderFactsBody(pack, factIdx) {
+    if (!pack.facts.length) return '<div class="lg-empty">Gathering project facts...</div>';
+    const item = pack.facts[factIdx % pack.facts.length];
+    return `<div class="lg-fact-row"><span class="lg-cat">${escapeHtml(item.category)}</span><span class="lg-counter">${factIdx % pack.facts.length + 1}/${pack.facts.length}</span></div>
+    <div class="lg-fact-text">${escapeHtml(item.text)}</div>
+    <div class="lg-nav"><button type="button" class="btn ghost mini" data-lg="prevFact">\u2039 Prev</button><button type="button" class="btn ghost mini" data-lg="nextFact">Next \u203A</button></div>`;
+  }
+  function renderQuizBody(pack, quizIdx, selectedOpt) {
+    if (!pack.quiz.length) return '<div class="lg-empty">Preparing project awareness quiz...</div>';
+    const q = pack.quiz[quizIdx % pack.quiz.length];
+    const opts = q.options.map((opt, idx) => {
+      let cls = "lg-opt";
+      if (selectedOpt !== null) cls += idx === q.correctIndex ? " correct" : idx === selectedOpt ? " wrong" : "";
+      return `<button type="button" class="${cls}" data-opt="${idx}" ${selectedOpt !== null ? "disabled" : ""}>${escapeHtml(opt)}</button>`;
+    }).join("");
+    const fb = selectedOpt !== null ? `<div class="lg-feedback">${selectedOpt === q.correctIndex ? "\u2713 " : "\u2715 "}${escapeHtml(q.explanation)}</div>
+       <div class="lg-nav"><button type="button" class="btn primary mini" data-lg="nextQuiz">Next Question \u2192</button></div>` : "";
+    return `<div class="lg-q-text">${escapeHtml(q.question)}</div><div class="lg-opts">${opts}</div>${fb}`;
+  }
+  function renderInsightsBody(pack, insightIdx) {
+    const list = pack.insights || [];
+    if (!list.length) return '<div class="lg-empty">Sampling workspace files for insights...</div>';
+    const item = list[insightIdx % list.length];
+    return `<div class="lg-fact-row"><span class="lg-insight-file">${escapeHtml(item.filePath)}</span><span class="lg-counter">${insightIdx % list.length + 1}/${list.length}</span></div>
+    <div class="lg-insight-block"><span class="lg-insight-label">Doing:</span> ${escapeHtml(item.whatItDoes)}</div>
+    <div class="lg-insight-block"><span class="lg-insight-label">Algorithm:</span> ${escapeHtml(item.algorithm)}</div>
+    <div class="lg-insight-block"><span class="lg-insight-label">Alternatives:</span> ${escapeHtml(item.alternatives)}</div>
+    <div class="lg-insight-block"><span class="lg-insight-label">Why picked:</span> ${escapeHtml(item.whyPicked)}</div>
+    <div class="lg-nav"><button type="button" class="btn ghost mini" data-lg="prevInsight">\u2039 Prev</button><button type="button" class="btn ghost mini" data-lg="nextInsight">Next \u203A</button></div>`;
+  }
+  function renderLoadingGameShell(opts) {
+    const scoreBadge = opts.mode === "interactive" && opts.answered > 0 ? `<span class="lg-score">${opts.score}/${opts.answered}</span>` : "";
+    const body = opts.collapsed ? "" : `<div class="lg-body">${opts.bodyHtml}</div>`;
+    return `<div class="lg-head">
+    <div class="lg-title-wrap"><span class="lg-title">Project Pulse</span>${scoreBadge}</div>
+    <div class="lg-controls">
+      <button type="button" class="lg-tab ${opts.mode === "facts" ? "active" : ""}" data-lg="modeFacts">Facts</button>
+      <button type="button" class="lg-tab ${opts.mode === "interactive" ? "active" : ""}" data-lg="modeQuiz">Quiz</button>
+      <button type="button" class="lg-tab ${opts.mode === "insights" ? "active" : ""}" data-lg="modeInsights">Insights</button>
+      <button type="button" class="btn ghost mini" data-lg="refresh" ${opts.refreshing ? "disabled" : ""} title="New project facts, quiz &amp; insights">${opts.refreshing ? "\u2026" : "\u21BB"}</button>
+      ${renderCollapseButtonHtml(opts.collapsed, 'data-lg="toggleCollapse"')}
+    </div>
+  </div>${body}`;
+  }
+
+  // webview-ui/loadingGame.ts
+  function createLoadingGameController(host, vscode2) {
+    let enabled = true;
+    let mode = "facts";
+    let active = false;
+    const collapse2 = createCollapseState(false);
+    let pack = { facts: [], quiz: [], insights: [] };
+    let factIdx = 0;
+    let quizIdx = 0;
+    let insightIdx = 0;
+    let selectedOpt = null;
+    let score = 0;
+    let answered = 0;
+    let rotateTimer = null;
+    let refreshing = false;
+    let refreshReqId = 0;
+    let pendingReqId = null;
+    let refreshMode = null;
+    const stopRotate = () => {
+      if (rotateTimer !== null) {
+        window.clearInterval(rotateTimer);
+        rotateTimer = null;
+      }
+    };
+    const startRotate = () => {
+      stopRotate();
+      if (!active || !enabled || collapse2.isCollapsed() || mode !== "facts" || pack.facts.length < 2) return;
+      rotateTimer = window.setInterval(() => {
+        factIdx = (factIdx + 1) % pack.facts.length;
+        render();
+      }, 7e3);
+    };
+    const setMode = (next) => {
+      if (mode === next) return;
+      mode = next;
+      vscode2.postMessage({ type: "updateSetting", key: "loadingGameMode", value: next });
+      if (next === "facts") startRotate();
+      else stopRotate();
+      render();
+    };
+    const bindEvents = () => {
+      host.querySelectorAll("[data-lg]").forEach((b) => {
+        b.onclick = () => {
+          const act = b.dataset.lg;
+          const insLen = pack.insights?.length || 0;
+          if (act === "modeFacts") setMode("facts");
+          else if (act === "modeQuiz") setMode("interactive");
+          else if (act === "modeInsights") setMode("insights");
+          else if (act === "prevFact" && pack.facts.length) {
+            factIdx = (factIdx - 1 + pack.facts.length) % pack.facts.length;
+            render();
+          } else if (act === "nextFact" && pack.facts.length) {
+            factIdx = (factIdx + 1) % pack.facts.length;
+            render();
+          } else if (act === "prevInsight" && insLen) {
+            insightIdx = (insightIdx - 1 + insLen) % insLen;
+            render();
+          } else if (act === "nextInsight" && insLen) {
+            insightIdx = (insightIdx + 1) % insLen;
+            render();
+          } else if (act === "nextQuiz" && pack.quiz.length) {
+            quizIdx = (quizIdx + 1) % pack.quiz.length;
+            selectedOpt = null;
+            render();
+          } else if (act === "refresh" && !refreshing) {
+            refreshing = true;
+            refreshMode = mode;
+            pendingReqId = ++refreshReqId;
+            selectedOpt = null;
+            pack = { facts: [], quiz: [], insights: [] };
+            stopRotate();
+            render();
+            vscode2.postMessage({ type: "refreshLoadingGame", mode, requestId: pendingReqId });
+          } else if (act === "toggleCollapse") {
+            if (collapse2.toggle()) stopRotate();
+            else startRotate();
+            render();
+          }
+        };
+      });
+      host.querySelectorAll("[data-opt]").forEach((b) => {
+        b.onclick = () => {
+          if (selectedOpt !== null || !pack.quiz.length) return;
+          selectedOpt = Number(b.dataset.opt);
+          answered++;
+          if (selectedOpt === pack.quiz[quizIdx % pack.quiz.length].correctIndex) score++;
+          render();
+        };
+      });
+    };
+    const render = () => {
+      const collapsed = collapse2.isCollapsed();
+      applyCollapsedState(host, collapsed);
+      if (!enabled || !active || !refreshing && !pack.facts.length && !pack.quiz.length && !pack.insights?.length) {
+        host.classList.add("hidden");
+        stopRotate();
+        return;
+      }
+      host.classList.remove("hidden");
+      const target = refreshMode ?? mode;
+      const bodyHtml = refreshing ? `<div class="lg-empty">Re-ingesting workspace for fresh ${target === "interactive" ? "quiz questions" : target}...</div>` : mode === "facts" ? renderFactsBody(pack, factIdx) : mode === "interactive" ? renderQuizBody(pack, quizIdx, selectedOpt) : renderInsightsBody(pack, insightIdx);
+      host.innerHTML = renderLoadingGameShell({ mode, collapsed, score, answered, bodyHtml, refreshing });
+      bindEvents();
+    };
+    return {
+      applySettings: (s) => {
+        if (!s) return;
+        if (typeof s.enableLoadingGame === "boolean") enabled = s.enableLoadingGame;
+        if (s.loadingGameMode === "facts" || s.loadingGameMode === "interactive" || s.loadingGameMode === "insights") mode = s.loadingGameMode;
+        render();
+        startRotate();
+      },
+      setPack: (next, requestId) => {
+        if (!next || pendingReqId !== null && requestId !== pendingReqId) return;
+        pack = next;
+        refreshing = false;
+        pendingReqId = null;
+        refreshMode = null;
+        factIdx = 0;
+        quizIdx = 0;
+        insightIdx = 0;
+        selectedOpt = null;
+        render();
+        startRotate();
+      },
+      setGenerating: (isGen) => {
+        active = isGen;
+        if (!isGen) stopRotate();
+        else startRotate();
+        render();
+      }
+    };
+  }
+
   // webview-ui/main.ts
   var { api: vscode, transport } = resolveClientTransport();
-  window.addEventListener("error", (ev) => {
-    vscode.postMessage({ type: "webviewError", message: ev.message || "Uncaught webview error", stack: ev.error?.stack });
-  });
-  window.addEventListener("unhandledrejection", (ev) => {
-    const r = ev.reason;
-    vscode.postMessage({ type: "webviewError", message: r instanceof Error ? r.message : String(r || "Unhandled rejection"), stack: r instanceof Error ? r.stack : void 0 });
-  });
-  var $ = (id) => document.getElementById(id);
-  var refs = {
-    modelSelect: $("modelSelect"),
-    loadBtn: $("loadBtn"),
-    modeSelect: $("modeSelect"),
-    methodologySelect: $("methodologySelect"),
-    chatLog: $("chatLog"),
-    livePhase: $("livePhase"),
-    liveStatusText: $("liveStatusText"),
-    expressProgressBar: $("expressProgressBar"),
-    epbLabel: $("epbLabel"),
-    epbAttempt: $("epbAttempt"),
-    epbFill: $("epbFill"),
-    micBtn: $("micBtn"),
-    sendBtn: $("sendBtn"),
-    promptInput: $("promptInput"),
-    contextMeterBtn: $("contextMeterBtn"),
-    meterFill: $("meterFill"),
-    meterLabel: $("meterLabel"),
-    contextBreakdown: $("contextBreakdown"),
-    compactNowBtn: $("compactNowBtn")
-  };
-  var liveStatus = $("liveStatus");
-  var statusDot = $("statusDot");
-  var changedFilesTray = $("changedFilesTray");
-  var planEditBanner = $("planEditBanner");
-  var chipsRow = $("chipsRow");
-  var atMenu = $("atMenu");
+  attachGlobalErrorHandlers(vscode);
+  var refs = getWebviewUiRefs();
+  var { liveStatus, loadingGameCard, statusDot, changedFilesTray, planEditBanner, chipsRow, atMenu } = getAuxiliaryNodes();
+  var loadingGame = createLoadingGameController(loadingGameCard, vscode);
   var models = [];
   var pendingSelection = null;
   var activeFileChip = null;
@@ -2265,36 +2758,22 @@
   var activePlanCardActions = null;
   var activeActionContainers = [];
   var toolCardEls = /* @__PURE__ */ new Map();
-  var jumpLatestBtn = document.createElement("button");
-  jumpLatestBtn.type = "button";
-  jumpLatestBtn.className = "jump-latest-btn hidden";
-  jumpLatestBtn.textContent = "\u2193 Jump to latest";
-  refs.chatLog.parentElement?.insertBefore(jumpLatestBtn, liveStatus);
-  var scrollMgr = createScrollManager(refs.chatLog, (pinned) => jumpLatestBtn.classList.toggle("hidden", pinned));
-  jumpLatestBtn.addEventListener("click", () => scrollMgr.forceScrollToBottom());
-  var mdHooks = {
-    onInsertCode: (code) => vscode.postMessage({ type: "insertCode", code }),
-    onRunInTerminal: (command) => vscode.postMessage({ type: "runInTerminal", command })
-  };
+  var scrollMgr = createScrollManager(refs.chatLog, (pinned) => jumpLatestBtn?.classList.toggle("hidden", pinned));
+  var jumpLatestBtn = createJumpLatestButton(refs.chatLog, liveStatus, () => scrollMgr.forceScrollToBottom());
+  var mdHooks = { onInsertCode: (code) => vscode.postMessage({ type: "insertCode", code }), onRunInTerminal: (command) => vscode.postMessage({ type: "runInTerminal", command }) };
   var streamCtrl;
+  var submitter;
   var promptHistory = createPromptHistory();
   var appendHooks = {
     mdHooks,
     vscode,
     canRetry: () => Boolean(lastSentPrompt) && !streamCtrl.isGenerating(),
     onRetryLast: () => {
-      if (lastSentPrompt && !streamCtrl.isGenerating()) submitText(lastSentPrompt);
+      if (lastSentPrompt && !streamCtrl.isGenerating()) submitter.submitText(lastSentPrompt);
     },
     onReusePrompt: (t) => prefillAndFocus(t)
   };
-  streamCtrl = createStreamController({
-    refs,
-    liveStatus,
-    liveTimer: $("liveTimer"),
-    mdHooks,
-    appendHooks,
-    scrollToBottomIfPinned: () => scrollMgr.scrollToBottomIfPinned()
-  });
+  streamCtrl = createStreamController({ refs, liveStatus, liveTimer: $("liveTimer"), mdHooks, appendHooks, scrollToBottomIfPinned: () => scrollMgr.scrollToBottomIfPinned() });
   var supersedeActiveActions = () => {
     while (activeActionContainers.length) activeActionContainers.pop()?.remove();
     activePlanCardActions = null;
@@ -2318,46 +2797,29 @@
     pendingSelection = null;
     updateChips();
   });
-  var ac = createAutocompleteController({
-    atMenu,
-    promptInput: refs.promptInput,
-    slashCommands: SLASH_COMMANDS,
-    onResize: autoResize,
-    onAttachPath: (filePath) => vscode.postMessage({ type: "attachRelativePaths", paths: [filePath] })
+  var ac = createAutocompleteController({ atMenu, promptInput: refs.promptInput, slashCommands: SLASH_COMMANDS, onResize: autoResize, onAttachPath: (filePath) => vscode.postMessage({ type: "attachRelativePaths", paths: [filePath] }) });
+  submitter = createPromptSubmitter({
+    refs,
+    vscode,
+    ac,
+    promptHistory,
+    appendHooks,
+    isGenerating: streamCtrl.isGenerating,
+    getWorkspaceFiles: () => workspaceFiles,
+    getAttachedImages: () => attachedImages,
+    getPendingSelection: () => pendingSelection,
+    clearPendingSelection: () => {
+      pendingSelection = null;
+    },
+    setLastSentPrompt: (t) => {
+      lastSentPrompt = t;
+    },
+    supersedeActiveActions,
+    setPlanEditMode,
+    autoResize,
+    forceScrollToBottom: () => scrollMgr.forceScrollToBottom(),
+    updateChips
   });
-  function submitText(text) {
-    supersedeActiveActions();
-    collapseOlderToolCards(refs.chatLog);
-    ac.hide();
-    lastSentPrompt = text;
-    promptHistory.push(text);
-    setPlanEditMode(false);
-    appendChatMessage(refs.chatLog, "user", text, appendHooks);
-    scrollMgr.forceScrollToBottom();
-    vscode.postMessage({ type: "sendMessage", modelId: refs.modelSelect.value, mode: refs.modeSelect.value, methodology: refs.methodologySelect.value, text, attachment: pendingSelection });
-    pendingSelection = null;
-    updateChips();
-  }
-  function sendPrompt(fromEnter = false) {
-    const raw = refs.promptInput.value.trim();
-    if (streamCtrl.isGenerating()) {
-      if (fromEnter && raw) {
-        appendChatMessage(refs.chatLog, "user", `[Steering] ${raw}`, appendHooks);
-        refs.promptInput.value = "";
-        autoResize();
-        scrollMgr.forceScrollToBottom();
-        vscode.postMessage({ type: "steerMessage", text: raw });
-      } else vscode.postMessage({ type: "stopGeneration" });
-      return;
-    }
-    if (!raw && attachedImages.length === 0) return;
-    const text = raw || "Describe or analyze the attached image(s).";
-    const atPaths = Array.from(new Set([...text.matchAll(/(?:^|\s)@([^\s@]+)/g)].map((m) => workspaceFiles.find((f) => f.toLowerCase() === m[1].toLowerCase())).filter((x) => Boolean(x))));
-    if (atPaths.length) vscode.postMessage({ type: "attachRelativePaths", paths: atPaths });
-    refs.promptInput.value = "";
-    autoResize();
-    submitText(text);
-  }
   initSettingsPanel(vscode);
   setupDragAndDrop($("dropOverlay"), (m) => vscode.postMessage(m));
   bindWebviewDomEvents({
@@ -2369,7 +2831,7 @@
     promptHistory,
     isGenerating: streamCtrl.isGenerating,
     getModels: () => models,
-    onSendPrompt: sendPrompt,
+    onSendPrompt: submitter.sendPrompt,
     onSetPlanEditMode: setPlanEditMode,
     onAutoResize: autoResize,
     onPrefillAndFocus: prefillAndFocus,
@@ -2378,8 +2840,10 @@
       toolCardEls.clear();
       renderEmptyState(refs.chatLog, prefillAndFocus);
       refs.expressProgressBar.classList.add("hidden");
+      resetExpressProgress();
       setPlanEditMode(false);
       streamCtrl.resetStream();
+      loadingGame.setGenerating(false);
       vscode.postMessage({ type: "clearChat" });
     }
   });
@@ -2388,29 +2852,11 @@
     refs,
     toolCardEls,
     appendHooks,
-    cardCtx: {
-      chatLog: refs.chatLog,
-      vscode,
-      registerAction: (el2) => activeActionContainers.push(el2),
-      setPlanEditMode,
-      prefillAndFocus,
-      triggerPush: () => submitText("/push"),
-      scrollToBottomIfPinned: () => scrollMgr.scrollToBottomIfPinned()
-    },
+    cardCtx: { chatLog: refs.chatLog, vscode, registerAction: (el2) => activeActionContainers.push(el2), setPlanEditMode, prefillAndFocus, triggerPush: () => submitter.submitText("/push"), scrollToBottomIfPinned: () => scrollMgr.scrollToBottomIfPinned() },
     onModels: (list, selectedId) => {
       models = list;
       syncSettingsPanelModels(list);
-      refs.modelSelect.replaceChildren(...list.length ? list.map((m) => {
-        const o = document.createElement("option");
-        o.value = m.id;
-        o.textContent = m.id;
-        return o;
-      }) : [Object.assign(document.createElement("option"), { value: "", textContent: "No models found" })]);
-      if (selectedId && list.some((m) => m.id === selectedId)) refs.modelSelect.value = selectedId;
-      const sel = list.find((m) => m.id === refs.modelSelect.value);
-      statusDot.className = `dot ${sel?.state === "loaded" ? "loaded" : "unloaded"}`;
-      refs.loadBtn.textContent = sel?.state === "loaded" ? "Unload" : "Load";
-      refs.loadBtn.disabled = !sel;
+      renderModelSelector(refs, statusDot, list, selectedId);
     },
     onWorkspaceFiles: (files) => {
       workspaceFiles = files;
@@ -2434,8 +2880,14 @@
     onReasoningToken: streamCtrl.onReasoningToken,
     onStreamToken: streamCtrl.onStreamToken,
     onAssistantTurnEnd: streamCtrl.onAssistantTurnEnd,
-    onGenerationStart: streamCtrl.onGenerationStart,
-    onGenerationEnd: streamCtrl.onGenerationEnd,
+    onGenerationStart: (p) => {
+      streamCtrl.onGenerationStart(p);
+      loadingGame.setGenerating(true);
+    },
+    onGenerationEnd: () => {
+      streamCtrl.onGenerationEnd();
+      loadingGame.setGenerating(false);
+    },
     onStartTimer: streamCtrl.startTimer,
     onStopTimer: streamCtrl.stopTimer,
     isGenerating: streamCtrl.isGenerating,
@@ -2445,7 +2897,9 @@
     onSetActivePlanActions: (el2) => {
       activePlanCardActions?.remove();
       activePlanCardActions = el2;
-    }
+    },
+    onUiSettings: (s) => loadingGame.applySettings(s),
+    onLoadingGamePack: (p, id) => loadingGame.setPack(p, id)
   }));
   vscode.postMessage({ type: "ready" });
 })();

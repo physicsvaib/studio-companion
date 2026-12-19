@@ -1,0 +1,48 @@
+import { AgentMode, MethodologyMode } from '../../infra/llm/types';
+
+export interface MessageRouterHost {
+  onReady(): Promise<void>;
+  setMode(mode: AgentMode): void;
+  setMethodology(methodology: MethodologyMode): void;
+  selectModel(modelId: string): void;
+  refreshModels(): Promise<void>;
+  refreshLoadingGame(mode?: string, requestId?: number): Promise<void>;
+  loadModel(modelId: string): Promise<void>;
+  unloadModel(instanceId: string): Promise<void>;
+  toggleActiveFile(enabled: boolean): void;
+  attachUris(uris: string[]): Promise<void>;
+  attachDroppedContent(name: string, content: string): void;
+  pickFiles(): Promise<void>;
+  attachSelection(): void;
+  emitWorkspaceFiles(): Promise<void>;
+  emitPersonas(): Promise<void>;
+  attachRelativePaths(paths: string[]): Promise<void>;
+  removeFile(id: string): void;
+  attachImage(name: string, mimeType: string, dataUrl: string): void;
+  removeImage(id: string): void;
+  insertCode(code: string): Promise<void>;
+  openFile(path: string): Promise<void>;
+  openHandoff(): Promise<void>;
+  diffChangedFile(path: string): Promise<void>;
+  keepChangedFile(path: string): void;
+  undoChangedFile(path: string): Promise<void>;
+  keepAllChangedFiles(): void;
+  undoAllChangedFiles(): Promise<void>;
+  approveExpressPlan(): Promise<void>;
+  cancelExpressPlan(): void;
+  pushExpressBranch(branchName: string): Promise<void>;
+  resolveDoubt(answer: { skipped: boolean; selected: string[]; otherText: string }): void;
+  resolveEscalation(d: { action: 'retry' | 'skip' | 'stop'; guidance?: string }): void;
+  resolveApproval(callId: string, approved: boolean, alwaysAllow?: boolean, command?: string): Promise<void> | void;
+  compactNow(focus: string): Promise<void>;
+  openContextConfig(): Promise<void>;
+  showSessions(): Promise<void>;
+  revertTurn(turnId: string): Promise<void>;
+  sendMessage(msg: Record<string, unknown>): Promise<void>;
+  steerMessage(text: string): void;
+  stopGeneration(): void;
+  clearChat(): Promise<void>;
+  toggleMic(): Promise<void>;
+  post(msg: unknown): void;
+  logWebviewError(message: string, stack?: string): void;
+}
