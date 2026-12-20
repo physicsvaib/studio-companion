@@ -55,16 +55,23 @@ export async function insertCodeInEditor(code: string): Promise<void> {
   await editor.edit((b) => b.replace(editor.selection, code));
 }
 
-export async function toggleMicRecording(micRecorder: NativeMicRecorder, post: (msg: unknown) => void): Promise<void> {
-  if (!micRecorder.isRecording()) {
-    try { await micRecorder.start(); post({ type: 'micState', state: 'recording' }); }
-    catch (err) { post({ type: 'micState', state: 'idle' }); failLoudly('STT', 'Could not start microphone recording', err, { postToWebview: post }); }
-    return;
-  }
+export async function startMicRecording(micRecorder: NativeMicRecorder, post: (msg: unknown) => void): Promise<void> {
+  if (micRecorder.isRecording()) return;
+  try { await micRecorder.start((text) => post({ type: 'sttPartial', text })); post({ type: 'micState', state: 'recording' }); }
+  catch (err) { post({ type: 'micState', state: 'idle' }); failLoudly('STT', 'Could not start microphone recording', err, { postToWebview: post }); }
+}
+
+export async function stopMicRecording(micRecorder: NativeMicRecorder, post: (msg: unknown) => void): Promise<void> {
+  if (!micRecorder.isRecording()) return;
   post({ type: 'micState', state: 'transcribing' });
   try {
     const text = await micRecorder.stopAndTranscribe();
     post(text ? { type: 'sttTranscript', text } : { type: 'info', message: 'No speech detected.' });
   } catch (err) { failLoudly('STT', 'Speech-to-text failed', err, { postToWebview: post }); }
   finally { post({ type: 'micState', state: 'idle' }); }
+}
+
+export async function toggleMicRecording(micRecorder: NativeMicRecorder, post: (msg: unknown) => void): Promise<void> {
+  if (!micRecorder.isRecording()) await startMicRecording(micRecorder, post);
+  else await stopMicRecording(micRecorder, post);
 }

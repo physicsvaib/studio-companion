@@ -68,3 +68,9 @@ test('router detects online search prompts and Harness escalations offer Search 
   const host = read('src/ui/runners/harnessHost.ts');
   assert.match(host, /executeWebTool\('web_search'/);
 });
+
+test('all error, summary, and express escalation cards expose Search Online actions', () => {
+  assert.match(read('webview-ui/chatMessageDom.ts'), /Search Online & Fix/);
+  assert.match(read('webview-ui/summaryCards.ts'), /Search Online & Fix/);
+  assert.match(read('webview-ui/expressCards.ts'), /Search Online & Retry/);
+});

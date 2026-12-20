@@ -35,6 +35,7 @@ export async function recordSnapshotDeltas(
     });
     record.added = delta.added;
     record.removed = delta.removed;
+    if (delta.added === 0 && delta.removed === 0) pending.delete(snap.path);
   }
 
   await appendLastEdited(

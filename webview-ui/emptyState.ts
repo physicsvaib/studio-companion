@@ -61,7 +61,7 @@ export function renderEmptyState(
 
   const title = document.createElement('div');
   title.className = 'empty-title';
-  title.textContent = 'Studio Companion';
+  title.textContent = 'Aquarium';
 
   const sub = document.createElement('div');
   sub.className = 'empty-sub';

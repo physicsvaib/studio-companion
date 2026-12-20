@@ -18,7 +18,7 @@ function walkTs(dir) {
 
 test('UI and extension message contracts, DOM IDs, and package.json commands have zero drift', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
-  const extSrc = fs.readFileSync(path.join(root, 'src/extension.ts'), 'utf8');
+  const extSrc = fs.readFileSync(path.join(root, 'src/extension.ts'), 'utf8') + '\n' + fs.readFileSync(path.join(root, 'src/ui/workspace/shortcutActions.ts'), 'utf8');
   for (const c of pkg.contributes?.commands || []) {
     assert.ok(extSrc.includes(c.command), `Unregistered command: ${c.command}`);
   }

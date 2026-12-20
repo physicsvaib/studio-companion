@@ -13,12 +13,10 @@ import { getTerminalTimeoutMs, runStreamingTerminal } from './terminalExec';
 import { runTestTool } from './testTools';
 import { executeWebTool } from './webTools';
 import { commitFileWrite, readBeforeOrEmpty, replaceExactText, spliceLineRange, validateFileTarget } from './toolFileHelpers';
-
 export * from './toolSchemas';
 export * from '../core/permissions/terminalGuardrails';
 export * from './snapshotDiff';
 export * from './gitTools';
-
 export interface ToolExecutionResult {
   output: string;
   diff?: DiffSummary;
@@ -47,7 +45,8 @@ async function executeBuiltinTool(
   if (name === 'edit_file') {
     const err = validateFileTarget(relPath);
     if (err) return { output: err };
-    const before = await fs.promises.readFile(resolveWorkspacePath(relPath), 'utf8');
+    const before = await fs.promises.readFile(resolveWorkspacePath(relPath), 'utf8').catch(() => null);
+    if (before === null) return { output: `Tool error: File "${relPath}" does not exist (reverted or deleted). Use create_file instead of edit_file.` };
     const rawOld = String(args.oldText ?? args.old_text ?? '');
     if (!rawOld) return { output: 'Tool error: Missing required non-empty "oldText" argument for edit_file. Use create_file for new files or replace_lines for line ranges.' };
     const edited = replaceExactText(before, rawOld, String(args.newText ?? args.new_text ?? ''), relPath);
@@ -59,7 +58,8 @@ async function executeBuiltinTool(
   if (name === 'replace_lines') {
     const err = validateFileTarget(relPath);
     if (err) return { output: err };
-    const before = await fs.promises.readFile(resolveWorkspacePath(relPath), 'utf8');
+    const before = await fs.promises.readFile(resolveWorkspacePath(relPath), 'utf8').catch(() => null);
+    if (before === null) return { output: `Tool error: File "${relPath}" does not exist (reverted or deleted). Use create_file instead of edit_file.` };
     const spliced = spliceLineRange(before, args.startLine ?? args.start_line, args.endLine ?? args.end_line, String(args.newText ?? args.new_text ?? ''));
     const limitErr = checkFileLineLimit(relPath, spliced.after);
     if (limitErr) return { output: limitErr };

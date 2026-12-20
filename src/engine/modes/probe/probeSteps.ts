@@ -24,6 +24,21 @@ export interface RawAdaptDecision {
   done?: boolean;
 }
 
+export function isProbeActionError(summary: string): boolean {
+  return /^(Tool error:|Error:|Blocked:|Command failed|No valid single-step action)/i.test(summary.trim());
+}
+
+export function formatProbeOutcomeDetail(plan: RawProbePlan, verifyCmd: string | null, actionSummary: string, evidence: string): string {
+  const target = plan.action === 'command' ? `cmd: \`${plan.command || ''}\`` : `${plan.action || 'action'}: \`${plan.targetPath || 'unknown'}\``;
+  const parts = [`- **Action:** ${target} → ${actionSummary.trim().slice(0, 400)}`];
+  const ev = (evidence || '').trim();
+  if (ev && ev !== actionSummary.trim()) {
+    const label = verifyCmd ? `Verify (\`${verifyCmd}\`)` : 'Evidence';
+    parts.push(`- **${label}:**\n\`\`\`\n${ev.slice(-600)}\n\`\`\``);
+  }
+  return parts.join('\n');
+}
+
 export function parseJsonBlock<T>(raw: string): T | null {
   const cleaned = raw.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
   const match = cleaned.match(/```(?:json)?\s*([\s\S]*?)```/)?.[1] || cleaned.match(/\{[\s\S]*\}/)?.[0] || cleaned;
@@ -61,7 +76,7 @@ export async function executeProbeAction(
   if (plan.action === 'create' && plan.targetPath && plan.content !== undefined) {
     const snap = await captureSnapshot('create_file', { path: plan.targetPath });
     const res = await executeTool('create_file', { path: plan.targetPath, content: plan.content });
-    if (snap && !res.output.startsWith('Tool error') && !res.output.startsWith('Blocked')) {
+    if (snap && !isProbeActionError(res.output)) {
       touched.add(plan.targetPath);
       await recordSnapshots([snap]);
     }
@@ -70,7 +85,7 @@ export async function executeProbeAction(
   if (plan.action === 'edit' && plan.targetPath && plan.oldText && plan.newText !== undefined) {
     const snap = await captureSnapshot('edit_file', { path: plan.targetPath });
     const res = await executeTool('edit_file', { path: plan.targetPath, oldText: plan.oldText, newText: plan.newText });
-    if (snap && !res.output.startsWith('Tool error') && !res.output.startsWith('Error:')) {
+    if (snap && !isProbeActionError(res.output)) {
       touched.add(plan.targetPath);
       await recordSnapshots([snap]);
     }

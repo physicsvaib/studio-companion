@@ -39,11 +39,10 @@ export async function executeAutoStep(opts: {
   const code = stripThinkAndFences(rawCode);
   if (!code || !step.targetPath) { step.status = 'failed'; await writeAutoLedger(ledger); return; }
   const snap = await captureSnapshot('create_file', { path: step.targetPath });
-  if (snap) snapshots.push(snap);
   const res = await executeTool('create_file', { path: step.targetPath, content: code, overwrite: true });
-  if (!/^(Tool error:|Blocked:)/i.test(res.output)) {
+  if (res.diff && !/^(Tool error:|Blocked:|Error:)/i.test(res.output.trim())) {
     step.status = 'done';
-    if (snap) await opts.recordSnapshots([snap]);
+    if (snap) { snapshots.push(snap); await opts.recordSnapshots([snap]); }
     touched.add(step.targetPath);
     ledger.completedFiles = Array.from(touched);
     readMap[step.targetPath] = code.slice(0, 3500);
@@ -74,10 +73,13 @@ export async function runAutoFixStep(opts: {
     return false;
   }
   const snap = await captureSnapshot('create_file', { path: fix.targetPath });
-  if (snap) snapshots.push(snap);
   const content = stripThinkAndFences(fix.content);
-  await executeTool('create_file', { path: fix.targetPath, content, overwrite: true });
-  if (snap) await opts.recordSnapshots([snap]);
+  const res = await executeTool('create_file', { path: fix.targetPath, content, overwrite: true });
+  if (!res.diff || /^(Tool error:|Blocked:|Error:)/i.test(res.output.trim())) {
+    await writeAutoLedger(ledger);
+    return false;
+  }
+  if (snap) { snapshots.push(snap); await opts.recordSnapshots([snap]); }
   touched.add(fix.targetPath);
   readMap[fix.targetPath] = content.slice(0, 3500);
   await writeAutoLedger(ledger);

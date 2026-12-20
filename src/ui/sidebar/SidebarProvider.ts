@@ -15,6 +15,7 @@ import { buildSidebarProviderContext } from './sidebarContext';
 import { copySidebarDebugReport, createSidebarDebugReport } from './sidebarDebugReport';
 import { runSidebarCompaction, SidebarLifecycleDeps } from './sidebarLifecycle';
 import { attachActiveEditorSelection, mountSidebarWebview } from './sidebarWebviewMount';
+import { startMicRecording, stopMicRecording, toggleMicRecording } from '../workspace/workspaceActions';
 
 export class SidebarProvider implements vscode.WebviewViewProvider, vscode.Disposable {
   public static readonly viewType = 'studioCompanion.chatView';
@@ -63,6 +64,11 @@ export class SidebarProvider implements vscode.WebviewViewProvider, vscode.Dispo
   public copyDebugReport = (ver: string): Promise<void> => copySidebarDebugReport(this.modelsCtrl, this.currentMode, this.currentMethodology, ver);
   public createDebugReport = (ver: string): Promise<void> => createSidebarDebugReport(this.modelsCtrl, this.currentMode, this.currentMethodology, ver);
   public attachActiveSelection = (): void => attachActiveEditorSelection((m) => this.post(m));
+  public toggleMic = (): Promise<void> => toggleMicRecording(this.micRecorder, (m) => this.post(m));
+  public startMic = (): Promise<void> => startMicRecording(this.micRecorder, (m) => this.post(m));
+  public stopMic = (): Promise<void> => stopMicRecording(this.micRecorder, (m) => this.post(m));
+  public newChatSession = (): void => this.resetSession();
+  public stopActiveRun = (): void => { this.abortController?.abort(); };
 
   private getLifecycleDeps(): SidebarLifecycleDeps {
     return {

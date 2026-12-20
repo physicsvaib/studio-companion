@@ -1,3 +1,5 @@
+import { needsQueryExpansion } from './queryExpanderRules';
+
 export type UserIntent = 'conversational' | 'qa_inspect' | 'task';
 
 export interface PreprocessResult {
@@ -8,6 +10,7 @@ export interface PreprocessResult {
   skipMethodologyDiscovery: boolean;
   skipExpressPlanner: boolean;
   skipTargetFolderPrompt: boolean;
+  needsExpansion?: boolean;
   temperatureOverride?: number;
   maxTokensOverride?: number;
 }
@@ -59,21 +62,9 @@ export function classifyUserIntent(rawText: string, hasAttachments = false): Pre
   if (!hasTaskVerb && !hasWorkspaceRef && !isQuestion && !isGuidanceOrAdvice && normalized.length < 160) {
     return CONVERSATIONAL_RES('Short conversational or small-talk message');
   }
-
   if (isHowToQuestion && !hasAttachments) {
-    return {
-      intent: 'qa_inspect',
-      reason: 'General coding question (no workspace tools needed)',
-      useTools: false,
-      readOnlyTools: true,
-      skipMethodologyDiscovery: true,
-      skipExpressPlanner: true,
-      skipTargetFolderPrompt: true,
-      temperatureOverride: 0.2,
-      maxTokensOverride: 1024,
-    };
+    return { intent: 'qa_inspect', reason: 'General coding question (no workspace tools needed)', useTools: false, readOnlyTools: true, skipMethodologyDiscovery: true, skipExpressPlanner: true, skipTargetFolderPrompt: true, temperatureOverride: 0.2, maxTokensOverride: 1024 };
   }
-
   if (!hasExplicitAction && (isProjectQaQuestion || isGuidanceOrAdvice || (isQuestion && !hasTaskVerb))) {
     return {
       intent: 'qa_inspect',
@@ -86,7 +77,6 @@ export function classifyUserIntent(rawText: string, hasAttachments = false): Pre
       temperatureOverride: 0.15,
     };
   }
-
   return {
     intent: 'task',
     reason: 'Actionable coding or workspace task',
@@ -95,5 +85,6 @@ export function classifyUserIntent(rawText: string, hasAttachments = false): Pre
     skipMethodologyDiscovery: false,
     skipExpressPlanner: false,
     skipTargetFolderPrompt: false,
+    needsExpansion: needsQueryExpansion(normalized, hasAttachments),
   };
 }

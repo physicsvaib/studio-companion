@@ -1,6 +1,7 @@
 import { execFile } from 'child_process';
 import { promisify } from 'util';
 import { getRuntimeHost } from '../core/host/runtimeHost';
+import { ensureStudioCompanionGitignored, isStudioCompanionPath } from '../infra/storage/gitIgnoreGuard';
 
 export { commitExpressHandoff, createExpressBranch, getCurrentGitBranch, isGitRepo, pushGitBranch } from './gitWorkflow';
 
@@ -40,9 +41,10 @@ export async function executeGitTool(
     case 'git_commit': {
       const msg = String(args.message || '').trim();
       if (!msg) return { output: 'Error: Commit message is required.' };
-      const files = Array.isArray(args.files) ? args.files.map(String).filter(Boolean) : [];
+      await ensureStudioCompanionGitignored(cwd);
+      const files = Array.isArray(args.files) ? args.files.map(String).filter((f) => Boolean(f) && !isStudioCompanionPath(f)) : [];
       if (files.length > 0) await execFileAsync('git', ['add', '--', ...files], { cwd });
-      else await execFileAsync('git', ['add', '-A'], { cwd });
+      else await execFileAsync('git', ['add', '-A', '--', '.', ':!.studio_companion'], { cwd });
       const statusRes = await execFileAsync('git', ['status', '--porcelain'], { cwd });
       if (!statusRes.stdout.trim()) return { output: 'Nothing to commit (working tree clean).' };
       const { stdout, stderr } = await execFileAsync('git', ['commit', '-m', msg], { cwd });

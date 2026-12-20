@@ -45,8 +45,8 @@ export async function runLoopWrapSummary(opts: LoopWrapSummaryOptions): Promise<
     )
   );
   if (wrap.usage) opts.onUsage(wrap.usage);
-  if (wrap.content.trim()) {
-    history.push({ role: 'assistant', content: wrap.content });
-    opts.onAssistantTurnEnd(wrap.content);
-  }
+  const finalReply = wrap.content.trim() || 'The model finished running tools but returned an empty response. Click Retry or adjust Reasoning Effort and try again.';
+  if (!wrap.content.trim()) opts.onToken(finalReply);
+  history.push({ role: 'assistant', content: finalReply });
+  opts.onAssistantTurnEnd(finalReply);
 }

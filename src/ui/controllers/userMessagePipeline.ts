@@ -1,6 +1,7 @@
 import { AgentMode, MethodologyMode } from '../../infra/llm/types';
 import { resolveTurnRoute } from '../../engine/routing/intentRouter';
 import { clarifyIntentIfNeeded } from '../../engine/routing/intentClarifier';
+import { decomposeOrClarify } from '../../engine/routing/taskDecomposer';
 import { resolvePersonaFromPrompt } from '../../personas/personas';
 import { buildGroundingPack } from '../../engine/context/groundingPack';
 import { refreshProjectPadFast } from '../../infra/storage/projectPad';
@@ -19,14 +20,12 @@ import { tryExpandPromptTemplate } from '../../extensions/promptsLoader';
 import { withSpan } from '../../core/logging/tracer';
 import { assembleTurnContextBlocks, compactHistoryIfNearLimit, createDoubtWaiter, emitTurnLoadingPulse, runMethodologyDiscovery } from './turnContextBuilder';
 import { appendUserTurnToHistory, createAgentTurnHost } from './agentTurnHostFactory';
-
+import { clearOlderIntentIfDeviated } from './deviationGuard';
 export interface UserMessagePipelineState {
-  ctx: ProviderContext;
-  guidancePromptedThisSession: boolean;
+  ctx: ProviderContext; guidancePromptedThisSession: boolean;
   onMarkGuidancePrompted: () => void;
   setPendingEscalation: (fn?: (d: { action: 'retry' | 'skip' | 'stop'; guidance?: string }) => void) => void;
 }
-
 export async function runUserMessagePipeline(
   state: UserMessagePipelineState, modelId: string, mode: AgentMode, methodology: MethodologyMode,
   text: string, attachment?: { filePath: string; languageId: string; startLine: number; endLine: number; text: string }
@@ -49,9 +48,9 @@ export async function runUserMessagePipeline(
     const route = await withSpan('pipeline.route', { model: baseModelId }, () => resolveTurnRoute({ client: ctx.client, rawText: text, hasAttachments, turnModelId: baseModelId, routing: ctx.modelsCtrl.contextConfig.routing, fastModel: ctx.modelsCtrl.contextConfig.fast_model, availableModels: ctx.modelsCtrl.models, llmRouterTimeoutMs: ctx.modelsCtrl.contextConfig.llm_router_timeout_ms }));
     const preprocess = route.preprocess;
     const turnModelId = activePersona?.model ? baseModelId : route.targetModelId;
-    if (mode !== 'express' || preprocess.intent !== 'task') ctx.setAwaitingExpressPlanConfirm(false);
+    if (mode !== 'express' || preprocess.intent !== 'task') ctx.setAwaitingExpressPlanConfirm(false); const deviationNote = !continueRequested ? await clearOlderIntentIfDeviated(ctx, turnModelId, text) : '';
     turnSpan.setAttribute('intent', preprocess.intent); turnSpan.setAttribute('tier', route.tier); turnSpan.setAttribute('model', turnModelId); turnSpan.setAttribute('effort', route.reasoningEffort);
-    logInfo('Pipeline', `mode=${mode} intent=${preprocess.intent} tier=${route.tier} model=${turnModelId} effort=${route.reasoningEffort} continue=${continueRequested}`);
+    logInfo('Pipeline', `mode=${mode} intent=${preprocess.intent} tier=${route.tier} model=${turnModelId} effort=${route.reasoningEffort} expand=${Boolean(preprocess.needsExpansion)} continue=${continueRequested}`);
     let effectivePrompt = activePersona ? cleanedText : text;
     ensureBuiltinModesRegistered();
     const buildModeInput = (attachedContext = ''): UiModeInput => ({ mode, intent: preprocess.intent, skipExpressPlanner: preprocess.skipExpressPlanner, continueRequested, ctx, modelId, turnModelId, rawText: text, effectivePrompt, attachedContext, activePersona, continueNote });
@@ -70,28 +69,29 @@ export async function runUserMessagePipeline(
       const chatDigest = (mode === 'harness' || mode === 'express' || mode === 'auto' || mode === 'probe' || mode.startsWith('pipeline:')) ? buildRecentChatDigest(ctx.sessionCtrl.history) : '';
       attachedContext = await assembleTurnContextBlocks({ ctx, text, mode, skipTargetFolderPrompt: Boolean(preprocess.skipTargetFolderPrompt), attachment, grounding, chatDigest });
     }
-    if (preprocess.intent === 'task' && !continueRequested && mode !== 'readonly') {
+    if ((preprocess.intent === 'task' || preprocess.needsExpansion) && !continueRequested) {
       const clarifyAc = new AbortController(); ctx.setAbortController(clarifyAc);
-      try { effectivePrompt = await clarifyIntentIfNeeded({ client: ctx.client, modelId: turnModelId, rawText: effectivePrompt, attachedContext, signal: clarifyAc.signal, post: ctx.post, notifyUser: (l, m, lbl) => ctx.notifyUser(l, m, lbl, ctx.focusChatView), awaitDoubtAnswer: createDoubtWaiter(ctx) }); }
-      catch (e) { if (e instanceof Error && e.name === 'AbortError') { ctx.setAbortController(undefined); return; } }
+      try {
+        const io = { client: ctx.client, modelId: turnModelId, rawText: effectivePrompt, attachedContext, signal: clarifyAc.signal, post: ctx.post, notifyUser: (l: 'info' | 'warn', m: string, lbl?: string) => ctx.notifyUser(l, m, lbl, ctx.focusChatView), awaitDoubtAnswer: createDoubtWaiter(ctx) };
+        if (preprocess.needsExpansion) { const exp = await decomposeOrClarify({ ...io, autonomous: mode === 'harness' || mode === 'auto' }); effectivePrompt = exp.prompt; if (exp.cancelled) { ctx.setAbortController(undefined); return; } }
+        else if (mode !== 'readonly') effectivePrompt = await clarifyIntentIfNeeded(io);
+      } catch (e) { if (e instanceof Error && e.name === 'AbortError') { ctx.setAbortController(undefined); return; } }
       ctx.setAbortController(undefined);
     }
     if (await defaultModeRegistry.dispatch(buildModeInput(attachedContext))) return;
     await compactHistoryIfNearLimit(ctx, mode, attachedContext);
     const turnId = `turn_${Date.now()}`; ctx.sessionCtrl.markCheckpoint(turnId); ctx.sessionCtrl.uiMessages.push({ type: 'user', text });
     const abortController = new AbortController(); ctx.setAbortController(abortController);
-    const effectiveMode: AgentMode = mode;
-    ctx.post({ type: 'generationStart', turnId, phase: continueRequested ? 'RESUME' : preprocess.intent === 'conversational' ? 'CHAT' : effectiveMode.toUpperCase() });
-    emitTurnLoadingPulse(ctx, turnModelId, text, effectiveMode, methodology);
+    ctx.post({ type: 'generationStart', turnId, phase: continueRequested ? 'RESUME' : preprocess.intent === 'conversational' ? 'CHAT' : mode.toUpperCase() });
+    emitTurnLoadingPulse(ctx, turnModelId, text, mode, methodology);
     ctx.post({ type: 'agentStatus', status: `${route.tier === 'chat_no_think' ? 'Fast chat (no-think)' : `Effort: ${route.reasoningEffort}`} · ${turnModelId}`, phase: 'PREPROCESS' });
-    const discovery = await runMethodologyDiscovery({ ctx, modelId, text, attachedContext, effectiveMode, methodology, continueRequested, skipMethodologyDiscovery: preprocess.skipMethodologyDiscovery, turnId, signal: abortController.signal });
+    const discovery = await runMethodologyDiscovery({ ctx, modelId, text, attachedContext, effectiveMode: mode, methodology, continueRequested, skipMethodologyDiscovery: preprocess.skipMethodologyDiscovery, turnId, signal: abortController.signal });
     if (discovery.aborted) return;
-    const combined = [attachedContext, discovery.context].filter(Boolean).join('\n\n');
-    appendUserTurnToHistory(ctx, combined ? `${effectivePrompt}\n\n${combined}` : effectivePrompt);
+    appendUserTurnToHistory(ctx, [deviationNote, effectivePrompt, attachedContext, discovery.context].filter(Boolean).join('\n\n'));
     ctx.emitContextUsage();
     try {
-      ctx.sessionCtrl.history = await runNormalAgentTurn({ host: createAgentTurnHost({ ctx, mode, methodology, abortController, setPendingEscalation: state.setPendingEscalation }), turnId, rawText: text, turnModelId, effectiveMode, activePersona, preprocess, reasoningEffort: route.reasoningEffort, reasoningControl: route.reasoningControl, signal: abortController.signal });
-      if (effectiveMode !== 'readonly') await Promise.all([refreshProjectPadFast(), refreshProjectIndexFast()]);
+      ctx.sessionCtrl.history = await runNormalAgentTurn({ host: createAgentTurnHost({ ctx, mode, methodology, abortController, setPendingEscalation: state.setPendingEscalation }), turnId, rawText: text, turnModelId, effectiveMode: mode, activePersona, preprocess, reasoningEffort: route.reasoningEffort, reasoningControl: route.reasoningControl, signal: abortController.signal });
+      if (mode !== 'readonly') await Promise.all([refreshProjectPadFast(), refreshProjectIndexFast()]);
     } finally {
       ctx.setAbortController(undefined); ctx.setSteerInterrupt?.(undefined); ctx.steeringQueue.length = 0;
       ctx.post({ type: 'generationEnd', turnId }); ctx.emitContextUsage(); await ctx.persistSession(); logInfo('Pipeline', `Turn finished turnId=${turnId}`);

@@ -166,7 +166,7 @@
     badge.textContent = "LOCAL AI";
     const title = document.createElement("div");
     title.className = "empty-title";
-    title.textContent = "Studio Companion";
+    title.textContent = "Aquarium";
     const sub = document.createElement("div");
     sub.className = "empty-sub";
     sub.innerHTML = "Use <code>@file</code>, <code>#persona</code>, <code>/push</code>, or drop images.";
@@ -1038,8 +1038,17 @@
         guidance: action === "retry" ? input.value.trim() : void 0
       });
     };
+    const searchRetryBtn = document.createElement("button");
+    searchRetryBtn.className = "btn primary mini";
+    searchRetryBtn.textContent = "Search Online & Retry";
+    searchRetryBtn.onclick = () => {
+      const errText = String(msg.error || msg.taskTitle || "").replace(/\s+/g, " ").trim().slice(0, 200);
+      const note = input.value.trim();
+      input.value = `Search online first using web_search for "${errText}" and apply the fix.${note ? ` User note: ${note}` : ""}`;
+      respond("retry");
+    };
     const retryBtn = document.createElement("button");
-    retryBtn.className = "btn primary mini";
+    retryBtn.className = "btn secondary mini";
     retryBtn.textContent = "Try Input";
     retryBtn.onclick = () => respond("retry");
     const skipBtn = document.createElement("button");
@@ -1054,7 +1063,7 @@
     stopBtn.className = "btn ghost mini";
     stopBtn.textContent = "Stop";
     stopBtn.onclick = () => respond("stop");
-    actions.append(retryBtn, skipBtn, openBtn, stopBtn);
+    actions.append(searchRetryBtn, retryBtn, skipBtn, openBtn, stopBtn);
     ctx.registerAction(actions);
     card.append(...nodes, input, actions);
     ctx.chatLog.appendChild(card);
@@ -1188,16 +1197,21 @@
     nextRow.className = "empty-actions";
     const touched = Array.isArray(msg.touchedFiles) ? msg.touchedFiles : [];
     const nextSteps = [];
-    if (msg.hitMaxSteps) {
+    if (msg.hitMaxSteps || /\/continue|resume\s+fixing|failed\s+after/i.test(String(msg.summary || ""))) {
       nextSteps.push({
-        label: `\u25B6 Continue (+${msg.maxStepsLimit || 12} steps)`,
+        label: msg.hitMaxSteps ? `\u25B6 Continue (+${msg.maxStepsLimit || 12} steps)` : "\u25B6 Continue (/continue)",
         action: () => {
-          ctx.prefillAndFocus("Continue from where you stopped and finish the remaining steps.");
+          ctx.prefillAndFocus(msg.hitMaxSteps ? "Continue from where you stopped and finish the remaining steps." : "/continue");
           document.getElementById("sendBtn")?.click();
         }
       });
     }
+    const errSnippet = String(msg.summary || "").replace(/\s+/g, " ").trim().slice(0, 220);
     nextSteps.push(
+      { label: "Search Online & Fix", action: () => {
+        ctx.prefillAndFocus(errSnippet ? `Search online using web_search for this issue and fix it: ${errSnippet}` : "Search online using web_search for the latest error and fix it.");
+        document.getElementById("sendBtn")?.click();
+      } },
       { label: "Run tests", action: () => ctx.prefillAndFocus("Run the project tests and verify everything passes.") },
       { label: "Review & refine", action: () => ctx.prefillAndFocus("Review the recent changes for any edge cases or missing details.") }
     );
@@ -1325,7 +1339,7 @@
     }
     div.appendChild(bar);
   }
-  function buildErrorActions(hooks) {
+  function buildErrorActions(hooks, errorText) {
     const actions = document.createElement("div");
     actions.className = "error-actions";
     if (hooks.onRetryLast && (!hooks.canRetry || hooks.canRetry())) {
@@ -1336,6 +1350,34 @@
       retryBtn.addEventListener("click", () => hooks.onRetryLast?.());
       actions.appendChild(retryBtn);
     }
+    if (/\/continue|resume\s+fixing|fix\s+attempt/i.test(errorText)) {
+      const contBtn = document.createElement("button");
+      contBtn.type = "button";
+      contBtn.className = "btn mini primary";
+      contBtn.textContent = "\u25B6 Continue (/continue)";
+      contBtn.addEventListener("click", () => {
+        const i = document.getElementById("promptInput");
+        if (i) {
+          i.value = "/continue";
+          i.focus();
+          document.getElementById("sendBtn")?.click();
+        }
+      });
+      actions.appendChild(contBtn);
+    }
+    const searchBtn = document.createElement("button");
+    searchBtn.type = "button";
+    searchBtn.className = "btn mini secondary";
+    searchBtn.textContent = "Search Online & Fix";
+    searchBtn.addEventListener("click", () => {
+      const inp = document.getElementById("promptInput");
+      if (!inp) return;
+      inp.value = `Search online using web_search for this error and fix it:
+${errorText.replace(/\s+/g, " ").trim().slice(0, 260)}`;
+      inp.focus();
+      document.getElementById("sendBtn")?.click();
+    });
+    actions.appendChild(searchBtn);
     const logsBtn = document.createElement("button");
     logsBtn.type = "button";
     logsBtn.className = "btn mini secondary";
@@ -1351,10 +1393,12 @@
     if (role === "assistant") {
       renderMarkdown(div, text, hooks.mdHooks);
       if (text.trim()) attachMsgHoverActions(div, "assistant", text, hooks);
+    } else if (role === "info") {
+      renderMarkdown(div, text, hooks.mdHooks);
     } else if (role === "error") {
       const msgSpan = document.createElement("div");
-      msgSpan.textContent = text;
-      div.append(msgSpan, buildErrorActions(hooks));
+      renderMarkdown(msgSpan, text, hooks.mdHooks);
+      div.append(msgSpan, buildErrorActions(hooks, text));
     } else {
       div.textContent = text;
       if (role === "user" && text.trim()) attachMsgHoverActions(div, "user", text, hooks);
@@ -1897,6 +1941,21 @@
   }
 
   // webview-ui/webviewHandlers.ts
+  var micBaseText = null;
+  function applyTranscriptText(refs2, text, cb, finalize) {
+    const t = text.trim();
+    if (!t) return;
+    const base = micBaseText ?? refs2.promptInput.value.trimEnd();
+    refs2.promptInput.value = base ? `${base} ${t}` : t;
+    cb.onAutoResize();
+    const end = refs2.promptInput.value.length;
+    refs2.promptInput.setSelectionRange(end, end);
+    refs2.promptInput.scrollTop = refs2.promptInput.scrollHeight;
+    if (finalize) {
+      micBaseText = null;
+      refs2.promptInput.focus();
+    }
+  }
   function handleExtensionMessage(msg, cb) {
     const { refs: refs2 } = cb;
     switch (msg.type) {
@@ -1933,16 +1992,16 @@
         cb.onLoadingGamePack?.(msg.pack, typeof msg.requestId === "number" ? msg.requestId : void 0);
         break;
       case "micState":
+        if (msg.state === "recording" && micBaseText === null) micBaseText = refs2.promptInput.value.trimEnd();
+        else if (msg.state === "idle") micBaseText = null;
         applyMicState(msg, refs2.micBtn);
         break;
-      case "sttTranscript": {
-        const t = String(msg.text || "").trim();
-        if (!t) break;
-        refs2.promptInput.value = refs2.promptInput.value ? `${refs2.promptInput.value.trimEnd()} ${t}` : t;
-        cb.onAutoResize();
-        refs2.promptInput.focus();
+      case "sttPartial":
+        applyTranscriptText(refs2, String(msg.text || ""), cb, false);
         break;
-      }
+      case "sttTranscript":
+        applyTranscriptText(refs2, String(msg.text || ""), cb, true);
+        break;
       case "attachmentsUpdated":
         cb.onAttachments(msg);
         break;
@@ -2624,7 +2683,6 @@
     let refreshing = false;
     let refreshReqId = 0;
     let pendingReqId = null;
-    let refreshMode = null;
     const stopRotate = () => {
       if (rotateTimer !== null) {
         window.clearInterval(rotateTimer);
@@ -2673,11 +2731,7 @@
             render();
           } else if (act === "refresh" && !refreshing) {
             refreshing = true;
-            refreshMode = mode;
             pendingReqId = ++refreshReqId;
-            selectedOpt = null;
-            pack = { facts: [], quiz: [], insights: [] };
-            stopRotate();
             render();
             vscode2.postMessage({ type: "refreshLoadingGame", mode, requestId: pendingReqId });
           } else if (act === "toggleCollapse") {
@@ -2706,8 +2760,7 @@
         return;
       }
       host.classList.remove("hidden");
-      const target = refreshMode ?? mode;
-      const bodyHtml = refreshing ? `<div class="lg-empty">Re-ingesting workspace for fresh ${target === "interactive" ? "quiz questions" : target}...</div>` : mode === "facts" ? renderFactsBody(pack, factIdx) : mode === "interactive" ? renderQuizBody(pack, quizIdx, selectedOpt) : renderInsightsBody(pack, insightIdx);
+      const bodyHtml = mode === "facts" ? renderFactsBody(pack, factIdx) : mode === "interactive" ? renderQuizBody(pack, quizIdx, selectedOpt) : renderInsightsBody(pack, insightIdx);
       host.innerHTML = renderLoadingGameShell({ mode, collapsed, score, answered, bodyHtml, refreshing });
       bindEvents();
     };
@@ -2724,7 +2777,6 @@
         pack = next;
         refreshing = false;
         pendingReqId = null;
-        refreshMode = null;
         factIdx = 0;
         quizIdx = 0;
         insightIdx = 0;

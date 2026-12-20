@@ -9,12 +9,12 @@ export async function showStudioCompanionQuickMenu(): Promise<void> {
     const outcome =
       choice === 'all'
         ? await pickMenuEntry(
-            'Studio Companion — All Commands',
+            'Aquarium — All Commands',
             'Type to filter all commands (click ← to go back)...',
             buildAllCommandsItems(),
           )
         : await pickMenuEntry(
-            `Studio Companion — ${stripCodicon(choice.label)}`,
+            `Aquarium — ${stripCodicon(choice.label)}`,
             'Choose an action (click ← to go back)...',
             choice.items,
           );
@@ -25,8 +25,8 @@ export async function showStudioCompanionQuickMenu(): Promise<void> {
 
 export function createStudioCompanionStatusBar(): vscode.Disposable {
   const item = vscode.window.createStatusBarItem('studioCompanion.menu', vscode.StatusBarAlignment.Right, 100);
-  item.text = '$(sparkle) Studio Companion';
-  item.tooltip = 'Studio Companion — Click for categorized commands, models, config & diagnostics';
+  item.text = '$(diamond) Aquarium';
+  item.tooltip = 'Aquarium — Click for categorized commands, models, config & diagnostics';
   item.command = 'studioCompanion.openQuickMenu';
   item.show();
   return item;

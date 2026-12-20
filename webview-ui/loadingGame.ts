@@ -20,7 +20,6 @@ export function createLoadingGameController(host: HTMLElement, vscode: VsCodeApi
   let refreshing = false;
   let refreshReqId = 0;
   let pendingReqId: number | null = null;
-  let refreshMode: LoadingGameMode | null = null;
 
   const stopRotate = () => { if (rotateTimer !== null) { window.clearInterval(rotateTimer); rotateTimer = null; } };
   const startRotate = () => {
@@ -49,7 +48,7 @@ export function createLoadingGameController(host: HTMLElement, vscode: VsCodeApi
         else if (act === 'prevInsight' && insLen) { insightIdx = (insightIdx - 1 + insLen) % insLen; render(); }
         else if (act === 'nextInsight' && insLen) { insightIdx = (insightIdx + 1) % insLen; render(); }
         else if (act === 'nextQuiz' && pack.quiz.length) { quizIdx = (quizIdx + 1) % pack.quiz.length; selectedOpt = null; render(); }
-        else if (act === 'refresh' && !refreshing) { refreshing = true; refreshMode = mode; pendingReqId = ++refreshReqId; selectedOpt = null; pack = { facts: [], quiz: [], insights: [] }; stopRotate(); render(); vscode.postMessage({ type: 'refreshLoadingGame', mode, requestId: pendingReqId }); }
+        else if (act === 'refresh' && !refreshing) { refreshing = true; pendingReqId = ++refreshReqId; render(); vscode.postMessage({ type: 'refreshLoadingGame', mode, requestId: pendingReqId }); }
         else if (act === 'toggleCollapse') { if (collapse.toggle()) stopRotate(); else startRotate(); render(); }
       };
     });
@@ -69,8 +68,7 @@ export function createLoadingGameController(host: HTMLElement, vscode: VsCodeApi
     applyCollapsedState(host, collapsed);
     if (!enabled || !active || (!refreshing && !pack.facts.length && !pack.quiz.length && !(pack.insights?.length))) { host.classList.add('hidden'); stopRotate(); return; }
     host.classList.remove('hidden');
-    const target = refreshMode ?? mode;
-    const bodyHtml = refreshing ? `<div class="lg-empty">Re-ingesting workspace for fresh ${target === 'interactive' ? 'quiz questions' : target}...</div>` : mode === 'facts' ? renderFactsBody(pack, factIdx) : mode === 'interactive' ? renderQuizBody(pack, quizIdx, selectedOpt) : renderInsightsBody(pack, insightIdx);
+    const bodyHtml = mode === 'facts' ? renderFactsBody(pack, factIdx) : mode === 'interactive' ? renderQuizBody(pack, quizIdx, selectedOpt) : renderInsightsBody(pack, insightIdx);
     host.innerHTML = renderLoadingGameShell({ mode, collapsed, score, answered, bodyHtml, refreshing });
     bindEvents();
   };
@@ -84,7 +82,7 @@ export function createLoadingGameController(host: HTMLElement, vscode: VsCodeApi
     },
     setPack: (next: LoadingGamePack | undefined, requestId?: number) => {
       if (!next || (pendingReqId !== null && requestId !== pendingReqId)) return;
-      pack = next; refreshing = false; pendingReqId = null; refreshMode = null; factIdx = 0; quizIdx = 0; insightIdx = 0; selectedOpt = null; render(); startRotate();
+      pack = next; refreshing = false; pendingReqId = null; factIdx = 0; quizIdx = 0; insightIdx = 0; selectedOpt = null; render(); startRotate();
     },
     setGenerating: (isGen: boolean) => { active = isGen; if (!isGen) stopRotate(); else startRotate(); render(); },
   };

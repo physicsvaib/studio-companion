@@ -55,8 +55,18 @@ export function renderExpressEscalationCard(msg: any, ctx: CardContext) {
     });
   };
 
+  const searchRetryBtn = document.createElement('button');
+  searchRetryBtn.className = 'btn primary mini';
+  searchRetryBtn.textContent = 'Search Online & Retry';
+  searchRetryBtn.onclick = () => {
+    const errText = String(msg.error || msg.taskTitle || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+    const note = input.value.trim();
+    input.value = `Search online first using web_search for "${errText}" and apply the fix.${note ? ` User note: ${note}` : ''}`;
+    respond('retry');
+  };
+
   const retryBtn = document.createElement('button');
-  retryBtn.className = 'btn primary mini';
+  retryBtn.className = 'btn secondary mini';
   retryBtn.textContent = 'Try Input';
   retryBtn.onclick = () => respond('retry');
 
@@ -75,7 +85,7 @@ export function renderExpressEscalationCard(msg: any, ctx: CardContext) {
   stopBtn.textContent = 'Stop';
   stopBtn.onclick = () => respond('stop');
 
-  actions.append(retryBtn, skipBtn, openBtn, stopBtn);
+  actions.append(searchRetryBtn, retryBtn, skipBtn, openBtn, stopBtn);
   ctx.registerAction(actions);
   card.append(...nodes, input, actions);
   ctx.chatLog.appendChild(card);

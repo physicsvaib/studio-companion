@@ -1,8 +1,8 @@
 {
   "name": "studio-companion",
-  "displayName": "Studio Companion",
-  "description": "Local LM Studio chat, model manager, and Express coding agent in the VS Code Activity Bar.",
-  "version": "0.14.14",
+  "displayName": "Aquarium",
+  "description": "Aquarium local AI coding companion with chat, voice dictation, inline edits, and agent modes in the VS Code Activity Bar.",
+  "version": "0.15.4",
   "publisher": "studio-companion",
   "engines": {
     "vscode": "^1.90.0"
@@ -19,7 +19,7 @@
       "activitybar": [
         {
           "id": "studio-companion",
-          "title": "Studio Companion",
+          "title": "Aquarium",
           "icon": "media/icon.svg"
         }
       ]
@@ -36,99 +36,127 @@
     "commands": [
       {
         "command": "studioCompanion.openQuickMenu",
-        "title": "Studio Companion: Open Quick Menu"
+        "title": "Aquarium: Open Quick Menu"
       },
       {
         "command": "studioCompanion.openChat",
-        "title": "Studio Companion: Open Chat"
+        "title": "Aquarium: Open Chat"
       },
       {
         "command": "studioCompanion.attachSelection",
-        "title": "Studio Companion: Send Selection to Chat"
+        "title": "Aquarium: Send Selection to Chat"
       },
       {
         "command": "studioCompanion.refreshModels",
-        "title": "Studio Companion: Refresh Models"
+        "title": "Aquarium: Refresh Models"
       },
       {
         "command": "studioCompanion.askWithContext",
-        "title": "Studio Companion: Ask About Code"
+        "title": "Aquarium: Ask About Code"
       },
       {
         "command": "studioCompanion.openLogs",
-        "title": "Studio Companion: Open Logs"
+        "title": "Aquarium: Open Logs"
       },
       {
         "command": "studioCompanion.editSystemPrompt",
-        "title": "Studio Companion: Edit Project System Prompt"
+        "title": "Aquarium: Edit Project System Prompt"
       },
       {
         "command": "studioCompanion.editRuleset",
-        "title": "Studio Companion: Edit Project Ruleset"
+        "title": "Aquarium: Edit Project Ruleset"
       },
       {
         "command": "studioCompanion.createPersona",
-        "title": "Studio Companion: Create or Open Persona"
+        "title": "Aquarium: Create or Open Persona"
       },
       {
         "command": "studioCompanion.editThemeConfig",
-        "title": "Studio Companion: Edit Panel Theme Config"
+        "title": "Aquarium: Edit Panel Theme Config"
       },
       {
         "command": "studioCompanion.inlineEdit",
-        "title": "Studio Companion: Inline Quick Edit"
+        "title": "Aquarium: Inline Quick Edit"
       },
       {
         "command": "studioCompanion.copyDebugReport",
-        "title": "Studio Companion: Copy Debug Report"
+        "title": "Aquarium: Copy Debug Report"
       },
       {
         "command": "studioCompanion.createPipeline",
-        "title": "Studio Companion: Create or Open Pipeline"
+        "title": "Aquarium: Create or Open Pipeline"
       },
       {
         "command": "studioCompanion.troubleshootingGuide",
-        "title": "Studio Companion: Troubleshooting & Freeze Prevention Guide"
+        "title": "Aquarium: Troubleshooting & Freeze Prevention Guide"
       },
       {
         "command": "studioCompanion.selectFastModel",
-        "title": "Studio Companion: Select Fast / Small Model"
+        "title": "Aquarium: Select Fast / Small Model"
       },
       {
         "command": "studioCompanion.selectDefaultModel",
-        "title": "Studio Companion: Select Default Model"
+        "title": "Aquarium: Select Default Model"
       },
       {
         "command": "studioCompanion.reloadMcp",
-        "title": "Studio Companion: Reload MCP Servers"
+        "title": "Aquarium: Reload MCP Servers"
       },
       {
         "command": "studioCompanion.openDebugManual",
-        "title": "Studio Companion: Open Debug Manual"
+        "title": "Aquarium: Open Debug Manual"
       },
       {
         "command": "studioCompanion.createDebugReport",
-        "title": "Studio Companion: Create Debug Report"
+        "title": "Aquarium: Create Debug Report"
       },
       {
         "command": "studioCompanion.launchPhoenix",
-        "title": "Studio Companion: Start Arize Phoenix (Python Trace UI)"
+        "title": "Aquarium: Start Arize Phoenix (Python Trace UI)"
       },
       {
         "command": "studioCompanion.setupSearxng",
-        "title": "Studio Companion: Setup / Start SearXNG (Docker)"
+        "title": "Aquarium: Setup / Start SearXNG (Docker)"
       },
       {
         "command": "studioCompanion.editDesignRules",
-        "title": "Studio Companion: Edit Project Design Guide (rules.md)"
+        "title": "Aquarium: Edit Project Design Guide (rules.md)"
       },
       {
         "command": "studioCompanion.indexProject",
-        "title": "Studio Companion: Index Project (/project_read)"
+        "title": "Aquarium: Index Project (/project_read)"
       },
       {
         "command": "studioCompanion.buildProjectFileIndex",
-        "title": "Studio Companion: Build File Index (/project_index)"
+        "title": "Aquarium: Build File Index (/project_index)"
+      },
+      {
+        "command": "studioCompanion.toggleMic",
+        "title": "Aquarium: Toggle Microphone (Start / Stop)"
+      },
+      {
+        "command": "studioCompanion.startMic",
+        "title": "Aquarium: Start Microphone Dictation"
+      },
+      {
+        "command": "studioCompanion.stopMic",
+        "title": "Aquarium: Stop Microphone Dictation & Transcribe"
+      },
+      {
+        "command": "studioCompanion.newChat",
+        "title": "Aquarium: New Chat Session"
+      },
+      {
+        "command": "studioCompanion.stopGeneration",
+        "title": "Aquarium: Stop / Cancel Current Run"
+      },
+      {
+        "command": "studioCompanion.toggleInlineAutocomplete",
+        "title": "Aquarium: Toggle Inline Autocomplete"
+      },
+      {
+        "command": "studioCompanion.openShortcuts",
+        "title": "Aquarium: Open Keyboard Shortcuts"
       }
     ],
     "menus": {
@@ -141,6 +169,37 @@
       ]
     },
     "configuration": [
+      {
+        "title": "Inline Autocomplete",
+        "properties": {
+          "studioCompanion.enableInlineAutocomplete": {
+            "type": "boolean",
+            "default": false,
+            "description": "Enable ghost-text inline code autocomplete powered by your Small / Fast model (automatically pauses while chat or agent streaming is active)."
+          },
+          "studioCompanion.autocompleteDebounceMs": {
+            "type": "integer",
+            "default": 350,
+            "minimum": 50,
+            "maximum": 2000,
+            "description": "Debounce delay in milliseconds after typing stops before requesting an inline completion (50-2000ms)."
+          },
+          "studioCompanion.autocompleteMaxTokens": {
+            "type": "integer",
+            "default": 64,
+            "minimum": 16,
+            "maximum": 256,
+            "description": "Maximum tokens generated per inline autocomplete suggestion (16-256). Lower keeps completions fast and single-line."
+          },
+          "studioCompanion.autocompleteContextLines": {
+            "type": "integer",
+            "default": 40,
+            "minimum": 10,
+            "maximum": 150,
+            "description": "Number of code lines before the cursor sent as context for inline autocomplete (10-150). Lower values reduce prefill latency."
+          }
+        }
+      },
       {
         "title": "Connection & Provider",
         "properties": {
@@ -294,6 +353,13 @@
             },
             "default": [],
             "description": "Command prefixes auto-approved in Manual mode. Reduces approval prompts for safe commands, but any matching prefix runs without confirmation."
+          },
+          "studioCompanion.maxAutoFixAttempts": {
+            "type": "integer",
+            "default": 5,
+            "minimum": 1,
+            "maximum": 20,
+            "description": "Maximum automatic fix attempts in Auto mode after verification/test failures before pausing for your input (1-20). Resuming with /continue grants a fresh batch."
           }
         }
       },
@@ -426,37 +492,6 @@
             "minimum": 1,
             "maximum": 128,
             "description": "CPU thread count passed to LM Studio when loading a model (null = LM Studio auto). Useful when layers run on CPU to avoid thread thrashing or underutilization."
-          }
-        }
-      },
-      {
-        "title": "Inline Autocomplete",
-        "properties": {
-          "studioCompanion.enableInlineAutocomplete": {
-            "type": "boolean",
-            "default": false,
-            "description": "Enable ghost-text inline code autocomplete powered by your Small / Fast model (automatically pauses while chat or agent streaming is active)."
-          },
-          "studioCompanion.autocompleteDebounceMs": {
-            "type": "integer",
-            "default": 350,
-            "minimum": 50,
-            "maximum": 2000,
-            "description": "Debounce delay in milliseconds after typing stops before requesting an inline completion (50-2000ms)."
-          },
-          "studioCompanion.autocompleteMaxTokens": {
-            "type": "integer",
-            "default": 64,
-            "minimum": 16,
-            "maximum": 256,
-            "description": "Maximum tokens generated per inline autocomplete suggestion (16-256). Lower keeps completions fast and single-line."
-          },
-          "studioCompanion.autocompleteContextLines": {
-            "type": "integer",
-            "default": 40,
-            "minimum": 10,
-            "maximum": 150,
-            "description": "Number of code lines before the cursor sent as context for inline autocomplete (10-150). Lower values reduce prefill latency."
           }
         }
       },
@@ -655,6 +690,21 @@
       }
     ],
     "keybindings": [
+      {
+        "command": "studioCompanion.openChat",
+        "key": "ctrl+alt+a",
+        "mac": "cmd+alt+a"
+      },
+      {
+        "command": "studioCompanion.toggleMic",
+        "key": "ctrl+alt+m",
+        "mac": "cmd+alt+m"
+      },
+      {
+        "command": "studioCompanion.openQuickMenu",
+        "key": "ctrl+alt+o",
+        "mac": "cmd+alt+o"
+      },
       {
         "command": "studioCompanion.inlineEdit",
         "key": "ctrl+alt+k",

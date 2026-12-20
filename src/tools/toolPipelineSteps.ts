@@ -65,13 +65,16 @@ const executeAndSnapshotMw: ToolMiddleware = async (ctx, next) => {
   } else {
     ctx.callbacks.onStatus(`Applying ${ctx.tc.function.name}...`);
     const snap = await captureSnapshot(ctx.tc.function.name, ctx.parsedArgs);
-    if (snap) ctx.turnSnapshots.push(snap);
     const res = await executeTool(ctx.tc.function.name, ctx.parsedArgs, ctx.tc.id, (chunk) =>
       ctx.callbacks.onToolOutput?.(ctx.tc.id, chunk),
     );
     ctx.output = res.output;
     ctx.diff = res.diff;
-    if (snap && !/^(Tool error:|Command failed:|Error:)/i.test(res.output.trim())) await ctx.callbacks.onSnapshots([snap]);
+    const writeOk = Boolean(snap && res.diff && !/^(Tool error:|Command failed:|Error:|Blocked:)/i.test(res.output.trim()));
+    if (writeOk && snap) {
+      ctx.turnSnapshots.push(snap);
+      await ctx.callbacks.onSnapshots([snap]);
+    }
     if (res.diff) agentEventBus.emit('file:mutated', { filePath: res.diff.filePath, tool: ctx.tc.function.name });
   }
   const isErr = /^(Tool error:|Command failed:|Error:)/i.test(ctx.output.trim());

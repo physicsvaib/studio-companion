@@ -5,7 +5,7 @@ import { LMStudioClient } from '../../../infra/llm/client';
 import { FileSnapshot } from '../../../tools/tools';
 import { executeAutoStep, runAutoFixStep } from './autoStepExecutor';
 import { buildAutoPlanPrompt, buildLedgerSteps, parseJsonBlock, RawPlanJson, readFilesMap } from './autoSteps';
-import { runAutoVerifyCommand } from './autoVerify';
+import { getMaxAutoFixAttempts, runAutoVerifyCommand } from './autoVerify';
 import { AutoTaskLedger, clearAutoLedger, reconcileLedgerWithDisk, writeAutoLedger } from './taskLedger';
 import { buildWorkspaceIndex } from './workspaceIndex';
 
@@ -34,8 +34,9 @@ export async function runAutoStateMachine(
   let ledger: AutoTaskLedger;
   let readMap: Record<string, string> = { ...idx.preloadedFiles };
 
+  const maxFixAttempts = getMaxAutoFixAttempts();
   if (resumeLedger) {
-    ledger = reconcileLedgerWithDisk({ ...resumeLedger, workspaceFiles: idx.workspaceFiles }, root);
+    ledger = reconcileLedgerWithDisk({ ...resumeLedger, workspaceFiles: idx.workspaceFiles, fixAttempts: 0 }, root);
     readMap = { ...readMap, ...readFilesMap(root, ledger.filesToRead, validFiles) };
     postInfo(`Resuming task from **${ledger.phase}** (${ledger.steps.filter((s) => s.status === 'done').length}/${ledger.steps.length} steps complete).`);
   } else {
@@ -77,17 +78,19 @@ export async function runAutoStateMachine(
     }
     if (vr.missingRunner) {
       ledger.phase = 'DONE'; await clearAutoLedger(); if (snapshots.length > 0) await host.recordSnapshots(snapshots);
-      const msg = `⚠️ Test runner not found (\`${ledger.testCommand}\`). Files were created, but verification was skipped:\n${vr.output.slice(0, 500)}`;
-      host.post({ type: 'error', message: msg });
+      const noTests = /exit 5|no tests ran\b/i.test(vr.output);
+      const msg = noTests ? `ℹ️ No tests collected for \`${ledger.testCommand}\`. Changes were applied, verification skipped.` : `⚠️ Test runner not found (\`${ledger.testCommand}\`). Changes were applied, verification skipped.`;
+      postInfo(msg);
       return { handled: true, touchedFiles: Array.from(touched), summary: msg };
     }
-    if (ledger.fixAttempts >= 2) {
+    if (ledger.fixAttempts >= maxFixAttempts) {
       ledger.phase = 'BLOCKED'; await writeAutoLedger(ledger); if (snapshots.length > 0) await host.recordSnapshots(snapshots);
-      const msg = `⚠️ Tests failed after ${ledger.fixAttempts} fix attempt(s). Say **/continue** to resume fixing:\n${vr.output.slice(0, 800)}`;
+      const filesList = Array.from(touched).join(', ') || 'none recorded';
+      const msg = `⚠️ Verification failed after **${ledger.fixAttempts}** fix attempts.\n- **Command:** \`${ledger.testCommand}\`\n- **Touched files:** ${filesList}\n- **Error output:** ${vr.output.slice(-600)}\n- **How to help:** Reply with specific guidance (or expected behavior/test path), or click **▶ Continue (/continue)** for ${maxFixAttempts} more attempts.`;
       host.post({ type: 'error', message: msg });
       return { handled: true, touchedFiles: Array.from(touched), summary: msg };
     }
-    ledger.phase = 'FIX'; ledger.fixAttempts++; setStatus(`Fixing test failure (${ledger.fixAttempts}/2)...`, 'FIX');
+    ledger.phase = 'FIX'; ledger.fixAttempts++; setStatus(`Fixing test failure (${ledger.fixAttempts}/${maxFixAttempts})...`, 'FIX');
     if (!(await runAutoFixStep({ client, modelId, signal, maxLines, ledger, readMap, snapshots, touched, recordSnapshots: host.recordSnapshots }))) break;
   }
   ledger.phase = 'DONE'; await clearAutoLedger(); if (snapshots.length > 0) await host.recordSnapshots(snapshots);

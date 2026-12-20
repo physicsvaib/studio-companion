@@ -1,6 +1,7 @@
 import { readContextConfig, resolveDevelopmentGranularity, resolveMaxAgentSteps, resolveMaxToolRetries } from '../../core/config/contextConfig';
 import { DEFAULT_TOOL_OUTPUT_MAX_CHARS, MAX_AGENT_STEPS_CAP, resolveClampedInt } from '../../core/config/contextConfigTypes';
 import { getRuntimeHost } from '../../core/host/runtimeHost';
+import { logWarn } from '../../core/logging/logger';
 import { LMStudioClient } from '../../infra/llm/client';
 import { AgentMode, ChatMessage, ToolCall, ToolDefinition } from '../../infra/llm/types';
 import { ActivePersona } from '../../personas/personas';
@@ -69,7 +70,7 @@ export async function compactMidLoopIfNeeded(
   const estTokens = Math.max(promptTokens || 0, estimateHistoryTokens(messages));
   if (estTokens < effectiveMaxCtx * threshold || history.length < 4 || signal.aborted) return;
   callbacks.onStatus('Compacting context mid-loop...');
-  const compacted = await compactConversation(client, modelId, history, undefined, signal).catch(() => null);
+  const compacted = await compactConversation(client, modelId, history, undefined, signal).catch((err) => { logWarn('Compactor', `Mid-loop compaction failed; trimming locally: ${err instanceof Error ? err.message : String(err)}`); callbacks.onStatus('Compaction failed — trimming context locally...'); return null; });
   const next = compacted ? compacted.newHistory : emergencyTrimHistory(history);
   if (!compacted && next.length >= history.length) return;
   history.splice(0, history.length, ...next);

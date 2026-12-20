@@ -12,6 +12,20 @@ import type { HandlerCallbacks, WebviewUiRefs } from './webviewTypes';
 
 export type { HandlerCallbacks, WebviewUiRefs };
 
+let micBaseText: string | null = null;
+
+function applyTranscriptText(refs: WebviewUiRefs, text: string, cb: HandlerCallbacks, finalize: boolean) {
+  const t = text.trim();
+  if (!t) return;
+  const base = micBaseText ?? refs.promptInput.value.trimEnd();
+  refs.promptInput.value = base ? `${base} ${t}` : t;
+  cb.onAutoResize();
+  const end = refs.promptInput.value.length;
+  refs.promptInput.setSelectionRange(end, end);
+  refs.promptInput.scrollTop = refs.promptInput.scrollHeight;
+  if (finalize) { micBaseText = null; refs.promptInput.focus(); }
+}
+
 export function handleExtensionMessage(msg: any, cb: HandlerCallbacks) {
   const { refs } = cb;
   switch (msg.type) {
@@ -28,15 +42,13 @@ export function handleExtensionMessage(msg: any, cb: HandlerCallbacks) {
     case 'themeChanged': applyThemeMessage(msg); break;
     case 'uiSettings': applyUiSettings(msg.settings); cb.onUiSettings?.(msg.settings); break;
     case 'loadingGamePack': cb.onLoadingGamePack?.(msg.pack, typeof msg.requestId === 'number' ? msg.requestId : undefined); break;
-    case 'micState': applyMicState(msg, refs.micBtn); break;
-    case 'sttTranscript': {
-      const t = String(msg.text || '').trim();
-      if (!t) break;
-      refs.promptInput.value = refs.promptInput.value ? `${refs.promptInput.value.trimEnd()} ${t}` : t;
-      cb.onAutoResize();
-      refs.promptInput.focus();
+    case 'micState':
+      if (msg.state === 'recording' && micBaseText === null) micBaseText = refs.promptInput.value.trimEnd();
+      else if (msg.state === 'idle') micBaseText = null;
+      applyMicState(msg, refs.micBtn);
       break;
-    }
+    case 'sttPartial': applyTranscriptText(refs, String(msg.text || ''), cb, false); break;
+    case 'sttTranscript': applyTranscriptText(refs, String(msg.text || ''), cb, true); break;
     case 'attachmentsUpdated': cb.onAttachments(msg); break;
     case 'changedFilesUpdated': cb.onChangedFiles(msg.files || [], Boolean(msg.isExpress)); break;
     case 'selectionAttached': cb.onSelection(msg.selection); break;

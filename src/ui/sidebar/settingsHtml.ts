@@ -3,7 +3,17 @@ const h = (tip: string) =>
 
 export function renderSettingsPopoverHtml(): string {
   return `<div id="settingsPopover" class="settings-popover hidden">
-      <div class="sp-head"><span>Studio Companion Settings</span><button id="closeSettingsBtn" class="btn ghost mini">Close</button></div>
+      <div class="sp-head"><span>Aquarium Settings</span><button id="closeSettingsBtn" class="btn ghost mini">Close</button></div>
+
+      <div class="sp-section">
+        <div class="sp-cat">Inline Autocomplete (Fast Model)</div>
+        <label class="sp-check"><input id="settingEnableInlineAutocomplete" type="checkbox" /> Enable Inline Autocomplete (Ghost Text) ${h('Shows ghost-text line completions while typing using your Fast/Small model (pauses automatically when chat/agent is busy).')}</label>
+        <div class="sp-grid">
+          <label><span class="sp-lbl">Debounce (ms) ${h('Wait time after typing stops before requesting completion (50-2000ms). Higher = fewer GPU calls; lower = snappier.')}</span><input id="settingAutocompleteDebounceMs" type="number" min="50" max="2000" step="50" /></label>
+          <label><span class="sp-lbl">Max Tokens ${h('Maximum tokens generated per suggestion (16-256). Keep at 48-64 for fast single-line completions.')}</span><input id="settingAutocompleteMaxTokens" type="number" min="16" max="256" step="8" /></label>
+          <label><span class="sp-lbl">Context Lines ${h('Code lines before cursor sent to the model (10-150). Lower = faster prefill on small VRAM.')}</span><input id="settingAutocompleteContextLines" type="number" min="10" max="150" step="5" /></label>
+        </div>
+      </div>
 
       <div class="sp-section">
         <div class="sp-cat">LLM Models, Routing &amp; Connection</div>
@@ -59,16 +69,6 @@ export function renderSettingsPopoverHtml(): string {
           <label><span class="sp-lbl">Max Loop Steps ${h('Max model tool-call turns per request. Higher = deeper autonomous work; lower = stops earlier to avoid runaway loops.')}</span><input id="settingMaxAgentSteps" type="number" min="1" max="100" /></label>
           <label><span class="sp-lbl">Max Tool Retries ${h('Consecutive identical tool failures before pausing for human help. Higher = more retries; lower = faster escalation.')}</span><input id="settingMaxToolRetries" type="number" min="1" max="10" /></label>
           <label><span class="sp-lbl">Verify Command ${h('Optional shell command run automatically after file edits (e.g. npm test). Slows turns slightly when set.')}</span><input id="settingVerifyCommand" type="text" placeholder="e.g. npm test" /></label>
-        </div>
-      </div>
-
-      <div class="sp-section">
-        <div class="sp-cat">Inline Autocomplete (Fast Model)</div>
-        <label class="sp-check"><input id="settingEnableInlineAutocomplete" type="checkbox" /> Enable Inline Autocomplete (Ghost Text) ${h('Shows ghost-text line completions while typing using your Fast/Small model (pauses automatically when chat/agent is busy).')}</label>
-        <div class="sp-grid">
-          <label><span class="sp-lbl">Debounce (ms) ${h('Wait time after typing stops before requesting completion (50-2000ms). Higher = fewer GPU calls; lower = snappier.')}</span><input id="settingAutocompleteDebounceMs" type="number" min="50" max="2000" step="50" /></label>
-          <label><span class="sp-lbl">Max Tokens ${h('Maximum tokens generated per suggestion (16-256). Keep at 48-64 for fast single-line completions.')}</span><input id="settingAutocompleteMaxTokens" type="number" min="16" max="256" step="8" /></label>
-          <label><span class="sp-lbl">Context Lines ${h('Code lines before cursor sent to the model (10-150). Lower = faster prefill on small VRAM.')}</span><input id="settingAutocompleteContextLines" type="number" min="10" max="150" step="5" /></label>
         </div>
       </div>
 

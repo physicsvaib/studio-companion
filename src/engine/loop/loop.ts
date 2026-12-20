@@ -26,7 +26,7 @@ export async function runAgentLoop(client: LMStudioClient, diffProvider: DiffCon
   const turnSnapshots: FileSnapshot[] = [];
   const sameCallFailures = new Map<string, number>();
   const failedAttempts: EscalationAttempt[] = [];
-  let awaitingGuidanceVerification = false, lastUserGuidance = '', lastPhase = 'Thinking...', hitMaxSteps = false, hadToolErrorPrevStep = false;
+  let awaitingGuidanceVerification = false, lastUserGuidance = '', lastPhase = 'Thinking...', hitMaxSteps = false, hadToolErrorPrevStep = false, emptyReplyRetries = 0;
   const explore: ExploreState = { fullWorkspaceListed: false, listFilesCalls: 0, seenListFiles: new Set(), seenReads: new Set() };
   const pushSteering = (notes: string[]) => notes.forEach((n) => { const m: ChatMessage = { role: 'user', content: `[USER STEERING]: ${n}` }; messages.push(m); history.push(m); });
 
@@ -46,6 +46,7 @@ export async function runAgentLoop(client: LMStudioClient, diffProvider: DiffCon
     if (toolCalls.length === 0) {
       const pendingSteer = callbacks.consumeSteeringMessages?.() || [];
       if (pendingSteer.length > 0 && !signal.aborted) { pushSteering(pendingSteer); continue; }
+      if (!content.trim() && !signal.aborted && emptyReplyRetries < 1) { emptyReplyRetries++; callbacks.onStatus('Empty reply from model — retrying...'); const nudge: ChatMessage = { role: 'user', content: 'Your previous reply was empty. Answer the user directly using the tool results above.' }; messages.push(nudge); history.push(nudge); continue; }
       break;
     }
     const finishedCallIds = new Set<string>(), calledToolsThisStep: string[] = [];

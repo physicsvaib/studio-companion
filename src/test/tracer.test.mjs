@@ -33,8 +33,8 @@ test('openDebugManual command and Jaeger settings are registered in package.json
   const pkg = JSON.parse(read('package.json'));
   const cmd = pkg.contributes.commands.find((c) => c.command === 'studioCompanion.openDebugManual');
   assert.ok(cmd);
-  assert.equal(cmd.title, 'Studio Companion: Open Debug Manual');
-  const props = pkg.contributes.configuration[0].properties;
+  assert.equal(cmd.title, 'Aquarium: Open Debug Manual');
+  const props = Object.assign({}, ...pkg.contributes.configuration.map((c) => c.properties));
   assert.equal(props['studioCompanion.enableTracing'].default, true);
   assert.equal(props['studioCompanion.traceEndpoint'].default, 'http://localhost:6006/v1/traces');
   assert.match(read('src/extension.ts'), /studioCompanion\.openDebugManual/);
@@ -45,7 +45,7 @@ test('createDebugReport command and Jaeger UI JSON export are wired', () => {
   const pkg = JSON.parse(read('package.json'));
   const cmd = pkg.contributes.commands.find((c) => c.command === 'studioCompanion.createDebugReport');
   assert.ok(cmd);
-  assert.equal(cmd.title, 'Studio Companion: Create Debug Report');
+  assert.equal(cmd.title, 'Aquarium: Create Debug Report');
   assert.match(read('src/extension.ts'), /studioCompanion\.createDebugReport/);
   assert.match(read('src/core/logging/tracer.ts'), /export function buildJaegerUiTracesJson/);
   assert.match(read('src/infra/platform/debugReport.ts'), /export async function createJaegerDebugReportFiles/);

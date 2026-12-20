@@ -45,16 +45,18 @@ export function renderTurnCompleteCard(msg: any, ctx: CardContext) {
 
   const touched = Array.isArray(msg.touchedFiles) ? (msg.touchedFiles as string[]) : [];
   const nextSteps: Array<{ label: string; action: () => void }> = [];
-  if (msg.hitMaxSteps) {
+  if (msg.hitMaxSteps || /\/continue|resume\s+fixing|failed\s+after/i.test(String(msg.summary || ''))) {
     nextSteps.push({
-      label: `▶ Continue (+${msg.maxStepsLimit || 12} steps)`,
+      label: msg.hitMaxSteps ? `▶ Continue (+${msg.maxStepsLimit || 12} steps)` : '▶ Continue (/continue)',
       action: () => {
-        ctx.prefillAndFocus('Continue from where you stopped and finish the remaining steps.');
+        ctx.prefillAndFocus(msg.hitMaxSteps ? 'Continue from where you stopped and finish the remaining steps.' : '/continue');
         document.getElementById('sendBtn')?.click();
       },
     });
   }
+  const errSnippet = String(msg.summary || '').replace(/\s+/g, ' ').trim().slice(0, 220);
   nextSteps.push(
+    { label: 'Search Online & Fix', action: () => { ctx.prefillAndFocus(errSnippet ? `Search online using web_search for this issue and fix it: ${errSnippet}` : 'Search online using web_search for the latest error and fix it.'); document.getElementById('sendBtn')?.click(); } },
     { label: 'Run tests', action: () => ctx.prefillAndFocus('Run the project tests and verify everything passes.') },
     { label: 'Review & refine', action: () => ctx.prefillAndFocus('Review the recent changes for any edge cases or missing details.') }
   );

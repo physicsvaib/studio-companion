@@ -7,6 +7,7 @@ import { executeExpressPlan, handlePushSelfChanges } from '../runners/expressRun
 import { MessageRouterHost, showWebviewErrorToast } from '../sidebar/messageRouter';
 import { ProviderContext, createExpressHost } from './providerContext';
 import { applySelectedSession, clearActiveChat, steerActiveTurn } from './routerSessionActions';
+import { undoAllFilesAndRecordHistory, undoFileAndRecordHistory } from './revertTracking';
 import {
   emitPersonaList,
   emitWorkspaceFileList,
@@ -59,18 +60,9 @@ export function createRouterHost(ctx: ProviderContext, onReady: () => Promise<vo
     openHandoff: openHandoffDoc,
     diffChangedFile: (p) => ctx.sessionCtrl.diffChangedFile(p, openWorkspaceFilePath),
     keepChangedFile: (p) => { ctx.sessionCtrl.changedFiles.keep(p); ctx.sessionCtrl.emitChangedFiles(ctx.getMode()); void ctx.persistSession(); },
-    undoChangedFile: async (p) => {
-      if (await ctx.sessionCtrl.changedFiles.undo(p)) {
-        ctx.sessionCtrl.emitChangedFiles(ctx.getMode()); void ctx.persistSession();
-        ctx.post({ type: 'info', message: `Reverted ${p}.` });
-      }
-    },
+    undoChangedFile: (p) => undoFileAndRecordHistory(ctx, p),
     keepAllChangedFiles: () => { ctx.sessionCtrl.changedFiles.clear(); ctx.sessionCtrl.emitChangedFiles(ctx.getMode()); void markLastEditedCompleted(); void ctx.persistSession(); },
-    undoAllChangedFiles: async () => {
-      const count = await ctx.sessionCtrl.changedFiles.undoAll();
-      ctx.sessionCtrl.emitChangedFiles(ctx.getMode()); void ctx.persistSession();
-      ctx.post({ type: 'info', message: `Reverted ${count} file(s).` });
-    },
+    undoAllChangedFiles: () => undoAllFilesAndRecordHistory(ctx),
     approveExpressPlan: () => executeExpressPlan(createExpressHost(ctx)),
     cancelExpressPlan: () => { ctx.setAwaitingExpressPlanConfirm(false); ctx.post({ type: 'info', message: 'Express plan cancelled.' }); },
     pushExpressBranch: (b) => handlePushSelfChanges(createExpressHost(ctx), b),

@@ -1,7 +1,7 @@
-import { HarnessCheckpoint, readHarnessCheckpoint } from '../../engine/modes/harness/harnessPad';
+import { HarnessCheckpoint, clearHarnessFiles, readHarnessCheckpoint } from '../../engine/modes/harness/harnessPad';
 import { PipelineCheckpoint, readPipelineCheckpoint } from '../../pipelines/pipelineRunner';
-import { AutoTaskLedger, readAutoLedger } from '../../engine/modes/auto/taskLedger';
-import { ProbeLedger, readProbeLedger } from '../../engine/modes/probe/probeLedger';
+import { AutoTaskLedger, clearAutoLedger, readAutoLedger } from '../../engine/modes/auto/taskLedger';
+import { ProbeLedger, clearProbeLedger, readProbeLedger } from '../../engine/modes/probe/probeLedger';
 
 export interface StateStore<T> {
   read(): Promise<T | null>;
@@ -34,6 +34,12 @@ export class WorkspaceCheckpointStore {
     const aCp = await readAutoLedger();
     if (aCp && aCp.phase !== 'DONE') return { kind: 'auto', checkpoint: aCp };
     return null;
+  }
+
+  async clearCheckpoint(kind: ActiveCheckpoint['kind']): Promise<void> {
+    if (kind === 'harness') await clearHarnessFiles();
+    else if (kind === 'auto') await clearAutoLedger();
+    else if (kind === 'probe') await clearProbeLedger();
   }
 }
 

@@ -17,13 +17,15 @@ export const MENU_CATEGORIES: MenuCategory[] = [
   {
     id: 'chat',
     label: '$(comment-discussion) Chat & Code Actions',
-    description: '4 actions',
-    detail: 'Open chat, send selection, ask about code, inline quick edit',
+    description: '6 actions',
+    detail: 'Open chat, mic toggle, send selection, ask about code, inline edit, shortcuts',
     items: [
-      { label: '$(comment-discussion) Open Chat', description: 'Focus Studio Companion sidebar', commandId: 'studioCompanion.openChat' },
+      { label: '$(comment-discussion) Open Chat', description: 'Focus Aquarium sidebar', commandId: 'studioCompanion.openChat' },
       { label: '$(selection) Send Selection to Chat', description: 'Attach active editor selection', commandId: 'studioCompanion.attachSelection' },
       { label: '$(question) Ask About Code', description: 'Attach selection & ask a question', commandId: 'studioCompanion.askWithContext' },
       { label: '$(sparkle) Inline Quick Edit', description: 'Ctrl+Alt+K / Cmd+Alt+K', commandId: 'studioCompanion.inlineEdit' },
+      { label: '$(mic) Toggle Microphone', description: 'Ctrl+Alt+M / Cmd+Alt+M', commandId: 'studioCompanion.toggleMic' },
+      { label: '$(keyboard) Keyboard Shortcuts', description: 'Assign Aquarium shortcuts', commandId: 'studioCompanion.openShortcuts' },
     ],
   },
   {
@@ -52,7 +54,7 @@ export const MENU_CATEGORIES: MenuCategory[] = [
       { label: '$(person-add) Create or Open Persona', description: '.studio_companion/config/personas/', commandId: 'studioCompanion.createPersona' },
       { label: '$(workflow) Create or Open Pipeline', description: '.studio_companion/config/pipelines/', commandId: 'studioCompanion.createPipeline' },
       { label: '$(paintcan) Edit Panel Theme Config', description: '.studio_companion/config/theme_config.json', commandId: 'studioCompanion.editThemeConfig' },
-      { label: '$(gear) Open Studio Companion Settings', description: 'VS Code extension settings', commandId: 'workbench.action.openSettings', args: ['studioCompanion'] },
+      { label: '$(gear) Open Aquarium Settings', description: 'VS Code extension settings', commandId: 'workbench.action.openSettings', args: ['studioCompanion'] },
     ],
   },
   {
@@ -61,7 +63,7 @@ export const MENU_CATEGORIES: MenuCategory[] = [
     description: '7 actions',
     detail: 'Logs, Arize Phoenix Trace UI, debug manual, freeze guide, debug reports',
     items: [
-      { label: '$(output) Open Logs', description: 'Show Studio Companion output channel', commandId: 'studioCompanion.openLogs' },
+      { label: '$(output) Open Logs', description: 'Show Aquarium output channel', commandId: 'studioCompanion.openLogs' },
       { label: '$(pulse) Start Arize Phoenix (Trace UI)', description: 'Launch OTLP trace viewer on :6006', commandId: 'studioCompanion.launchPhoenix' },
       { label: '$(search) Setup / Start SearXNG (Docker)', description: 'Launch unlimited local metasearch on :8080', commandId: 'studioCompanion.setupSearxng' },
       { label: '$(book) Open Debug Manual', description: 'View debugging reference', commandId: 'studioCompanion.openDebugManual' },

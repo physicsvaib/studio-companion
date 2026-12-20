@@ -32,7 +32,9 @@ export async function revertSnapshots(snapshots: FileSnapshot[]): Promise<number
       if (snap.existed) {
         await fs.promises.writeFile(targetPath, snap.previousContent, 'utf8');
       } else {
-        await fs.promises.unlink(targetPath);
+        await fs.promises.unlink(targetPath).catch((err: NodeJS.ErrnoException) => {
+          if (err?.code !== 'ENOENT') throw err;
+        });
       }
       count++;
     } catch (err) {
@@ -64,6 +66,6 @@ export async function openSnapshotDiff(
     `snap_${snap.path.replace(/[^a-zA-Z0-9._-]/g, '_')}`,
     snap.existed ? snap.previousContent : '',
     snap.path,
-    `Studio Companion: ${snap.path} (Changes)`
+    `Aquarium: ${snap.path} (Changes)`
   );
 }

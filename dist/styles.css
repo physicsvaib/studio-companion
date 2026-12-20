@@ -407,10 +407,33 @@ select {
 }
 
 .msg.info {
-  font-size: 0.82em;
-  color: var(--vscode-descriptionForeground);
-  text-align: center;
-  padding: 2px 0;
+  font-size: 0.88em;
+  line-height: 1.45;
+  color: var(--vscode-editor-foreground);
+  text-align: left;
+  background: var(--vscode-editorWidget-background);
+  border: 1px solid var(--vscode-widget-border, var(--vscode-panel-border));
+  border-left: 3px solid var(--vscode-textLink-foreground);
+  border-radius: 6px;
+  padding: 8px 12px;
+  margin: 4px 0;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.16);
+}
+.msg.info p {
+  margin: 0 0 4px 0;
+}
+.msg.info p:last-child {
+  margin-bottom: 0;
+}
+.msg.info strong {
+  color: var(--vscode-textLink-activeForeground, var(--vscode-textLink-foreground));
+  font-weight: 600;
+}
+.msg.info code {
+  background: color-mix(in srgb, var(--vscode-textLink-foreground) 14%, transparent);
+  padding: 1px 4px;
+  border-radius: 3px;
+  font-size: 0.92em;
 }
 
 /* Express Plan & Escalation Cards */

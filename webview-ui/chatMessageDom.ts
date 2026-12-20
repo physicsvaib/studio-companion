@@ -38,7 +38,7 @@ export function attachMsgHoverActions(div: HTMLDivElement, role: 'user' | 'assis
   div.appendChild(bar);
 }
 
-function buildErrorActions(hooks: AppendHooks): HTMLDivElement {
+function buildErrorActions(hooks: AppendHooks, errorText: string): HTMLDivElement {
   const actions = document.createElement('div');
   actions.className = 'error-actions';
   if (hooks.onRetryLast && (!hooks.canRetry || hooks.canRetry())) {
@@ -49,10 +49,24 @@ function buildErrorActions(hooks: AppendHooks): HTMLDivElement {
     retryBtn.addEventListener('click', () => hooks.onRetryLast?.());
     actions.appendChild(retryBtn);
   }
-  const logsBtn = document.createElement('button');
-  logsBtn.type = 'button';
-  logsBtn.className = 'btn mini secondary';
-  logsBtn.textContent = 'Open Logs';
+  if (/\/continue|resume\s+fixing|fix\s+attempt/i.test(errorText)) {
+    const contBtn = document.createElement('button'); contBtn.type = 'button'; contBtn.className = 'btn mini primary'; contBtn.textContent = '▶ Continue (/continue)';
+    contBtn.addEventListener('click', () => { const i = document.getElementById('promptInput') as HTMLTextAreaElement | null; if (i) { i.value = '/continue'; i.focus(); document.getElementById('sendBtn')?.click(); } });
+    actions.appendChild(contBtn);
+  }
+  const searchBtn = document.createElement('button');
+  searchBtn.type = 'button';
+  searchBtn.className = 'btn mini secondary';
+  searchBtn.textContent = 'Search Online & Fix';
+  searchBtn.addEventListener('click', () => {
+    const inp = document.getElementById('promptInput') as HTMLTextAreaElement | null;
+    if (!inp) return;
+    inp.value = `Search online using web_search for this error and fix it:\n${errorText.replace(/\s+/g, ' ').trim().slice(0, 260)}`;
+    inp.focus();
+    document.getElementById('sendBtn')?.click();
+  });
+  actions.appendChild(searchBtn);
+  const logsBtn = document.createElement('button'); logsBtn.type = 'button'; logsBtn.className = 'btn mini secondary'; logsBtn.textContent = 'Open Logs';
   logsBtn.addEventListener('click', () => hooks.vscode.postMessage({ type: 'openLogs' }));
   actions.appendChild(logsBtn);
   return actions;
@@ -70,10 +84,12 @@ export function appendChatMessage(
   if (role === 'assistant') {
     renderMarkdown(div, text, hooks.mdHooks);
     if (text.trim()) attachMsgHoverActions(div, 'assistant', text, hooks);
+  } else if (role === 'info') {
+    renderMarkdown(div, text, hooks.mdHooks);
   } else if (role === 'error') {
     const msgSpan = document.createElement('div');
-    msgSpan.textContent = text;
-    div.append(msgSpan, buildErrorActions(hooks));
+    renderMarkdown(msgSpan, text, hooks.mdHooks);
+    div.append(msgSpan, buildErrorActions(hooks, text));
   } else {
     div.textContent = text;
     if (role === 'user' && text.trim()) attachMsgHoverActions(div, 'user', text, hooks);
