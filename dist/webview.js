@@ -504,6 +504,11 @@
     { cmd: "/compact", description: "Summarize & compact conversation" },
     { cmd: "/project_read", description: "Index codebase into .studio_companion/project_pad/" },
     { cmd: "/project_index", description: "Build file tree index into .studio_companion/scratch_pad/project_index/" },
+    { cmd: "/insights ", description: "Generate file insights for a directory (or workspace root)" },
+    { cmd: "/quiz ", description: "Generate a quiz for a directory (or workspace root)" },
+    { cmd: "/facts ", description: "Generate codebase facts for a directory (or workspace root)" },
+    { cmd: "/quality_check ", description: "Run isolated quality checks on current file or target path" },
+    { cmd: "/refactor ", description: "Run quality check and refactor current file or target path" },
     { cmd: "/persona ", description: "Pin sticky #persona (or /persona off)" },
     { cmd: "/theme ", description: "Switch theme (cyberpunk, aurora, sunset, oceanic, synthwave, default)" },
     { cmd: "/mcp", description: "MCP servers (/mcp, /mcp reload, /mcp init)" },
@@ -769,7 +774,7 @@
     queue.push(dataUrl);
     playNext();
   }
-  function stopTtsPlayback() {
+  function stopTtsPlayback2() {
     queue.length = 0;
     if (current) {
       current.pause();
@@ -785,19 +790,18 @@
     ttsEnabled = enabled;
     emitLog("state", `enabled=${enabled} speed=${speed ?? currentRate}`);
     refs2.ttsBtn.textContent = enabled ? "\u{1F50A}" : "\u{1F507}";
-    refs2.ttsBtn.title = enabled ? "Peer Programming voice ON (click to mute)" : "Peer Programming voice OFF (click to speak)";
+    refs2.ttsBtn.title = enabled ? "Voice ON (click to mute)" : "Voice OFF (click to speak)";
     refs2.ttsBtn.classList.toggle("active", enabled);
     if (typeof speed === "number" && Number.isFinite(speed)) {
       currentRate = speed;
       refs2.ttsSpeedSelect.value = String(speed);
     }
-    if (!enabled) stopTtsPlayback();
+    if (!enabled) stopTtsPlayback2();
   }
   function syncTtsControlsVisibility(refs2) {
-    const show = refs2.modeSelect.value === "udd";
-    refs2.ttsBtn.classList.toggle("hidden", !show);
-    refs2.ttsSpeedSelect.classList.toggle("hidden", !show);
-    if (!show) stopTtsPlayback();
+    refs2.ttsBtn.classList.remove("hidden");
+    refs2.ttsStopBtn.classList.remove("hidden");
+    refs2.ttsSpeedSelect.classList.remove("hidden");
   }
 
   // webview-ui/diffBox.ts
@@ -1205,7 +1209,9 @@
       assumpWrap.appendChild(ul);
       card.appendChild(assumpWrap);
     }
+    const multiSelect = d.multiSelect !== false;
     const selectedSet = /* @__PURE__ */ new Set();
+    const pills = [];
     const optsWrap = document.createElement("div");
     optsWrap.className = "doubt-options";
     for (const opt of d.options || []) {
@@ -1217,11 +1223,16 @@
         if (selectedSet.has(opt)) {
           selectedSet.delete(opt);
           pill.classList.remove("selected");
-        } else {
-          selectedSet.add(opt);
-          pill.classList.add("selected");
+          return;
         }
+        if (!multiSelect) {
+          selectedSet.clear();
+          for (const p of pills) p.classList.remove("selected");
+        }
+        selectedSet.add(opt);
+        pill.classList.add("selected");
       };
+      pills.push(pill);
       optsWrap.appendChild(pill);
     }
     const otherInput = document.createElement("input");
@@ -1241,12 +1252,7 @@
       const parts = [...selected, ...otherText ? [`Other: ${otherText}`] : []];
       summary.textContent = skipped ? "Skipped \u2014 proceeding with stated assumptions" : parts.length ? `Selected: ${parts.join(" \xB7 ")}` : "Proceeding with stated assumptions";
       card.appendChild(summary);
-      ctx.vscode.postMessage({
-        type: "doubtResponse",
-        skipped,
-        selected: skipped ? [] : selected,
-        otherText: skipped ? "" : otherText
-      });
+      ctx.vscode.postMessage({ type: "doubtResponse", skipped, selected: skipped ? [] : selected, otherText: skipped ? "" : otherText });
     };
     const submitBtn = document.createElement("button");
     submitBtn.className = "btn primary mini";
@@ -1500,9 +1506,7 @@ ${errorText.replace(/\s+/g, " ").trim().slice(0, 260)}`;
     if (role === "assistant") {
       renderMarkdown(div, text, hooks.mdHooks);
       if (text.trim()) attachMsgHoverActions(div, "assistant", text, hooks);
-    } else if (role === "info") {
-      if (/\b(warning|warn|offline|unavailable|skipped|paused|timeout|rate[- ]limit|caution)\b/i.test(text)) div.classList.add("warn");
-      else if (/\b(error|failed|failure|invalid|exception|crash)\b/i.test(text)) div.classList.add("error");
+    } else if (role === "info" || role === "warn") {
       renderMarkdown(div, text, hooks.mdHooks);
     } else if (role === "error") {
       const msgSpan = document.createElement("div");
@@ -2122,7 +2126,7 @@ ${errorText.replace(/\s+/g, " ").trim().slice(0, 260)}`;
         });
         break;
       case "ttsStop":
-        stopTtsPlayback();
+        stopTtsPlayback2();
         break;
       case "attachmentsUpdated":
         cb.onAttachments(msg);
@@ -2205,7 +2209,11 @@ ${errorText.replace(/\s+/g, " ").trim().slice(0, 260)}`;
         document.getElementById("attentionBanner")?.classList.add("hidden");
         break;
       case "info":
-        appendChatMessage(refs2.chatLog, "info", msg.message, cb.appendHooks);
+        appendChatMessage(refs2.chatLog, msg.level === "warn" ? "warn" : msg.level === "error" ? "error" : "info", msg.message, cb.appendHooks);
+        cb.cardCtx.scrollToBottomIfPinned();
+        break;
+      case "warn":
+        appendChatMessage(refs2.chatLog, "warn", msg.message, cb.appendHooks);
         cb.cardCtx.scrollToBottomIfPinned();
         break;
       case "error":
@@ -2449,6 +2457,10 @@ ${errorText.replace(/\s+/g, " ").trim().slice(0, 260)}`;
     document.addEventListener("pointerdown", unlockTtsAudio);
     document.addEventListener("keydown", unlockTtsAudio);
     refs2.ttsBtn.onclick = () => vscode2.postMessage({ type: "ttsToggle", enabled: !refs2.ttsBtn.classList.contains("active") });
+    refs2.ttsStopBtn.onclick = () => {
+      stopTtsPlayback();
+      vscode2.postMessage({ type: "ttsStop" });
+    };
     refs2.ttsSpeedSelect.onchange = () => {
       const r = Number(refs2.ttsSpeedSelect.value) || 1;
       setTtsPlaybackRate(r);
@@ -2672,6 +2684,7 @@ ${errorText.replace(/\s+/g, " ").trim().slice(0, 260)}`;
       epbFill: $("epbFill"),
       micBtn: $("micBtn"),
       ttsBtn: $("ttsBtn"),
+      ttsStopBtn: $("ttsStopBtn"),
       ttsSpeedSelect: $("ttsSpeedSelect"),
       sendBtn: $("sendBtn"),
       promptInput: $("promptInput"),

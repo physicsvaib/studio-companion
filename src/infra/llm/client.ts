@@ -4,6 +4,7 @@ import { fetchModelsList, postLoadModel, postUnloadModel } from './modelApi';
 import { getCachedProvider } from './providerDetect';
 import { ProviderCallContext, resolveProviderAdapter } from './providerAdapter';
 import { buildAuthHeaders, readClientConfig, safeFetchWithHint } from './clientNetwork';
+import { withHostLock } from './hostLock';
 
 export { applyProviderReasoning as applyReasoningControl } from './providerDetect';
 
@@ -63,14 +64,14 @@ export class LMStudioClient {
   completeInline(model: string, prefix: string, suffix: string, maxTokens: number, languageId: string, signal?: AbortSignal): Promise<string> {
     return this.enqueue(async () => {
       const ctx = this.buildCallContext();
-      return resolveProviderAdapter(ctx).completeInline(ctx, model, prefix, suffix, maxTokens, languageId, signal);
+      return withHostLock(ctx.baseUrl, signal, () => resolveProviderAdapter(ctx).completeInline(ctx, model, prefix, suffix, maxTokens, languageId, signal));
     }, 'low');
   }
 
   completeOnce(model: string, messages: ChatMessage[], signal?: AbortSignal, temperatureOverride = 0.1): Promise<string> {
     return this.enqueue(async () => {
       const ctx = this.buildCallContext();
-      return resolveProviderAdapter(ctx).completeOnce(ctx, model, messages, signal, temperatureOverride);
+      return withHostLock(ctx.baseUrl, signal, () => resolveProviderAdapter(ctx).completeOnce(ctx, model, messages, signal, temperatureOverride));
     }, 'low');
   }
 
@@ -83,10 +84,10 @@ export class LMStudioClient {
     return this.enqueue(async () => {
       const { temperature } = readClientConfig();
       const ctx = this.buildCallContext();
-      return resolveProviderAdapter(ctx).streamChat(ctx, {
+      return withHostLock(ctx.baseUrl, signal, () => resolveProviderAdapter(ctx).streamChat(ctx, {
         model, messages, tools, signal, onToken, onReasoning,
         temperature: temperatureOverride ?? temperature, maxTokens: maxTokensOverride, reasoningEffort, reasoningControl,
-      });
+      }));
     });
   }
 }

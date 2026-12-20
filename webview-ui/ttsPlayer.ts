@@ -75,16 +75,14 @@ export function applyTtsState(refs: WebviewUiRefs, enabled: boolean, speed?: num
   ttsEnabled = enabled;
   emitLog('state', `enabled=${enabled} speed=${speed ?? currentRate}`);
   refs.ttsBtn.textContent = enabled ? '🔊' : '🔇';
-  refs.ttsBtn.title = enabled ? 'Peer Programming voice ON (click to mute)' : 'Peer Programming voice OFF (click to speak)';
+  refs.ttsBtn.title = enabled ? 'Voice ON (click to mute)' : 'Voice OFF (click to speak)';
   refs.ttsBtn.classList.toggle('active', enabled);
   if (typeof speed === 'number' && Number.isFinite(speed)) { currentRate = speed; refs.ttsSpeedSelect.value = String(speed); }
   if (!enabled) stopTtsPlayback();
 }
 
 export function syncTtsControlsVisibility(refs: WebviewUiRefs): void {
-  const show = refs.modeSelect.value === 'udd';
-  refs.ttsBtn.classList.toggle('hidden', !show);
-  refs.ttsStopBtn.classList.toggle('hidden', !show);
-  refs.ttsSpeedSelect.classList.toggle('hidden', !show);
-  if (!show) stopTtsPlayback();
+  refs.ttsBtn.classList.remove('hidden');
+  refs.ttsStopBtn.classList.remove('hidden');
+  refs.ttsSpeedSelect.classList.remove('hidden');
 }

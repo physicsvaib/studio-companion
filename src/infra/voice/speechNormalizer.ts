@@ -1,3 +1,5 @@
+import { MdNode, parseMarkdown } from './markdownAst';
+
 const ABBREV_MAP: Array<[RegExp, string]> = [
   [/\be\.g\.,?/gi, 'for example,'],
   [/\bi\.e\.,?/gi, 'that is,'],
@@ -22,28 +24,49 @@ const SYMBOL_MAP: Array<[RegExp, string]> = [
   [/\s*\|\s*/g, ', '],
   [/\s*;\s*/g, '. '],
   [/\s+[—–-]{1,2}\s+/g, ', '],
+  [/%/g, ' percent'],
+  [/\s\+\s/g, ' plus '],
+  [/[\[\]{}<>\\^@]/g, ' '],
+  [/([A-Za-z0-9])\/([A-Za-z0-9])/g, '$1 or $2'],
 ];
 
-export function normalizeForSpeech(text: string): string {
-  let out = text
-    .replace(/```[\s\S]*?```/g, ' Code snippet shown in chat. ')
-    .replace(/`([^`]+)`/g, '$1')
-    .replace(/https?:\/\/\S+/g, '')
-    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
-    .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '')
-    .replace(/^\s{0,3}#{1,6}\s+(.+)$/gm, '$1. ')
-    .replace(/^\s*(?:[-*•+]|\d+[.)])\s+/gm, '')
-    .replace(/^\s*>\s?/gm, '')
-    .replace(/[*_~]+/g, '');
-
+function cleanTextLeaf(raw: string): string {
+  let out = raw.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '');
   for (const [re, rep] of ABBREV_MAP) out = out.replace(re, rep);
   for (const [re, rep] of SYMBOL_MAP) out = out.replace(re, rep);
+  return out.replace(/_/g, ' ').replace(/:\s+/g, ', ').replace(/:\s*$/g, '. ');
+}
 
-  out = out
-    .replace(/([A-Za-z0-9])\/([A-Za-z0-9])/g, '$1 or $2')
-    .replace(/:\s*$/gm, '. ')
-    .replace(/:\s+/g, ', ')
-    .replace(/\n+/g, '. ')
+function renderInline(nodes: MdNode[]): string {
+  return nodes.map((node) => {
+    switch (node.type) {
+      case 'text': return cleanTextLeaf(node.value);
+      case 'code_span': return node.value.replace(/_/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2');
+      case 'image': return node.alt;
+      case 'link':
+      case 'emphasis': return renderInline(node.children);
+      default: return '';
+    }
+  }).join('');
+}
+
+function renderBlocks(nodes: MdNode[]): string[] {
+  const parts: string[] = [];
+  for (const node of nodes) {
+    if (node.type === 'fenced_code') parts.push('Code snippet shown in chat.');
+    else if (node.type === 'blockquote') parts.push(...renderBlocks(node.children));
+    else if (node.type === 'heading' || node.type === 'list_item' || node.type === 'paragraph') {
+      const text = renderInline(node.children).trim();
+      if (text) parts.push(/[.!?]$/.test(text) ? text : `${text}.`);
+    }
+  }
+  return parts;
+}
+
+export function normalizeForSpeech(text: string): string {
+  const ast = parseMarkdown(text);
+  const out = renderBlocks(ast)
+    .join(' ')
     .replace(/\(\s*\)/g, '')
     .replace(/\s*,\s*\./g, '.')
     .replace(/\.{2,}/g, '.')
@@ -51,6 +74,5 @@ export function normalizeForSpeech(text: string): string {
     .replace(/\s+([,.!?])/g, '$1')
     .replace(/\s+/g, ' ')
     .trim();
-
   return out.slice(0, 700);
 }

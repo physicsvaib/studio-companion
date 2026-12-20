@@ -1,4 +1,3 @@
-import { speakPeerText } from '../controllers/ttsController';
 import { getRuntimeHost } from '../../core/host/runtimeHost';
 import { runUddStateMachine, UddAskAnswer } from '../../engine/modes/udd/uddStateMachine';
 import { executeWebTool } from '../../tools/webTools';
@@ -18,7 +17,7 @@ export async function runUddTurn(
   ctx.setAbortController(ac);
   ctx.post({ type: 'generationStart', turnId, phase: 'EXPLORE' });
 
-  const base = createRunnerPostWithHistory(ctx); const post = (m: unknown) => { base.post(m); const rec = m as Record<string, unknown>; if (rec?.type === 'info' && typeof rec.message === 'string') speakPeerText(rec.message, ctx.post); };
+  const base = createRunnerPostWithHistory(ctx); const post = (m: unknown) => base.post(m);
 
   const askDoubt = (title: string, question: string, options: string[], placeholder: string) =>
     new Promise<UddAskAnswer>((resolve, reject) => {

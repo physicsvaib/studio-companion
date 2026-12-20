@@ -1896,17 +1896,52 @@ textarea#promptInput {
   opacity: 0.6;
 }
 
+.mode-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+
 .mode-select {
   height: 26px;
   border-radius: 7px;
   font-size: 11.5px;
-  padding: 0 6px;
-  max-width: 82px;
+  padding: 0 8px;
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: none;
 }
 
 .methodology-select {
-  max-width: 58px;
-  opacity: 0.85;
+  flex: 0 0 auto;
+  max-width: 74px;
+  opacity: 0.88;
+}
+
+.voice-strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 6px;
+  margin-bottom: 5px;
+  border-radius: 9px;
+  border: 1px solid rgba(128, 128, 128, 0.2);
+  background: rgba(128, 128, 128, 0.05);
+  width: fit-content;
+}
+
+body[data-theme]:not([data-theme="default"]) .voice-strip {
+  background: var(--sc-surface);
+  border-color: var(--sc-border);
+}
+
+.tts-speed-select {
+  flex: 0 0 auto;
+  width: auto;
+  max-width: 68px;
+  height: 24px;
+  padding: 0 6px;
 }
 
 .context-pill,
@@ -1929,9 +1964,6 @@ textarea#promptInput {
   }
   .empty-actions {
     grid-template-columns: 1fr;
-  }
-  .methodology-select {
-    display: none;
   }
 }
 

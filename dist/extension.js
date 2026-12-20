@@ -243,17 +243,17 @@ function estimateTextTokens(text) {
 function getWorkspaceSummary() {
   const host = getRuntimeHost();
   const root = host.getWorkspaceRoot();
-  const folderName = root ? path6.basename(root) : "No workspace open";
+  const folderName = root ? path8.basename(root) : "No workspace open";
   const ed = host.editor?.getActiveEditorContext?.();
   const openTabs = ed?.openFiles?.slice(0, 12) ?? [];
   const activeLine = ed?.relPath ? ed.relPath : "none";
   return `Workspace: ${folderName}. Open tabs: ${openTabs.join(", ") || "none"}. Active editor: ${activeLine}.`;
 }
-var path6;
+var path8;
 var init_context = __esm({
   "src/engine/context/context.ts"() {
     "use strict";
-    path6 = __toESM(require("path"));
+    path8 = __toESM(require("path"));
     init_runtimeHost();
   }
 });
@@ -399,7 +399,7 @@ async function markLastEditedCompleted() {
 }
 async function clearLastEdited() {
   try {
-    await fs8.promises.unlink(getScratchFilePath("last_edited.md"));
+    await fs10.promises.unlink(getScratchFilePath("last_edited.md"));
   } catch (err) {
     logWarn("ScratchpadLogs", "last_edited.md reset skipped", err);
   }
@@ -451,11 +451,11 @@ ${lines.slice(-40).join("\n")}`);
     logWarn("ScratchpadLogs", "user_queries.md append skipped", err);
   }
 }
-var fs8;
+var fs10;
 var init_scratchpadLogs = __esm({
   "src/infra/storage/scratchpadLogs.ts"() {
     "use strict";
-    fs8 = __toESM(require("fs"));
+    fs10 = __toESM(require("fs"));
     init_scratchpad();
     init_logger();
     init_scratchpadReset();
@@ -466,21 +466,21 @@ var init_scratchpadLogs = __esm({
 function getScratchDirPath() {
   const root = getActiveWorkspaceRootPath();
   if (!root) throw new Error("Open a workspace folder to use Express Mode.");
-  return path8.join(root, ...SCRATCH_REL);
+  return path10.join(root, ...SCRATCH_REL);
 }
 function getScratchFilePath(file) {
-  return path8.join(getScratchDirPath(), file);
+  return path10.join(getScratchDirPath(), file);
 }
 async function ensureScratchPadDir() {
-  await fs9.promises.mkdir(getScratchDirPath(), { recursive: true });
+  await fs11.promises.mkdir(getScratchDirPath(), { recursive: true });
 }
 async function writeScratchFile(file, content) {
   await ensureScratchPadDir();
-  await fs9.promises.writeFile(getScratchFilePath(file), content.trim() + "\n", "utf8");
+  await fs11.promises.writeFile(getScratchFilePath(file), content.trim() + "\n", "utf8");
 }
 async function readScratchFile(file) {
   try {
-    return await fs9.promises.readFile(getScratchFilePath(file), "utf8");
+    return await fs11.promises.readFile(getScratchFilePath(file), "utf8");
   } catch {
     return "";
   }
@@ -511,12 +511,12 @@ async function markHandoffTaskDone(taskIndex, note) {
   }).join("\n");
   await writeScratchFile("handoff.md", updated);
 }
-var fs9, path8, SCRATCH_REL;
+var fs11, path10, SCRATCH_REL;
 var init_scratchpad = __esm({
   "src/infra/storage/scratchpad.ts"() {
     "use strict";
-    fs9 = __toESM(require("fs"));
-    path8 = __toESM(require("path"));
+    fs11 = __toESM(require("fs"));
+    path10 = __toESM(require("path"));
     init_workspaceRoot();
     init_scratchpadProblems();
     init_scratchpadLogs();
@@ -527,14 +527,14 @@ var init_scratchpad = __esm({
 // src/core/config/designRules.ts
 function getRulesPath() {
   const root = getRuntimeHost().getWorkspaceRoot();
-  return root ? path9.join(root, ...RULES_REL) : null;
+  return root ? path11.join(root, ...RULES_REL) : null;
 }
 async function ensureRulesFile(initialContent = DEFAULT_RULES_TEMPLATE) {
   const filePath = getRulesPath();
   if (!filePath) return null;
   try {
-    fs10.mkdirSync(path9.dirname(filePath), { recursive: true });
-    if (!fs10.existsSync(filePath)) fs10.writeFileSync(filePath, initialContent, "utf8");
+    fs12.mkdirSync(path11.dirname(filePath), { recursive: true });
+    if (!fs12.existsSync(filePath)) fs12.writeFileSync(filePath, initialContent, "utf8");
     return filePath;
   } catch (err) {
     logWarn("DesignRules", "Failed ensuring rules.md", err);
@@ -547,19 +547,19 @@ function readRulesTextSync() {
   const now = Date.now();
   if (rulesCache && rulesCache.path === filePath && now - rulesCache.at < 2e3) return rulesCache.text;
   try {
-    const text = fs10.existsSync(filePath) ? fs10.readFileSync(filePath, "utf8").trim() : "";
+    const text = fs12.existsSync(filePath) ? fs12.readFileSync(filePath, "utf8").trim() : "";
     rulesCache = { path: filePath, at: now, text };
     return text;
   } catch {
     return "";
   }
 }
-var fs10, path9, RULES_REL, DEFAULT_RULES_TEMPLATE, rulesCache;
+var fs12, path11, RULES_REL, DEFAULT_RULES_TEMPLATE, rulesCache;
 var init_designRules = __esm({
   "src/core/config/designRules.ts"() {
     "use strict";
-    fs10 = __toESM(require("fs"));
-    path9 = __toESM(require("path"));
+    fs12 = __toESM(require("fs"));
+    path11 = __toESM(require("path"));
     init_runtimeHost();
     init_logger();
     RULES_REL = [".studio_companion", "config", "rules.md"];
@@ -588,7 +588,7 @@ function detectWorkspaceStackSummary() {
   const root = getRuntimeHost().getWorkspaceRoot();
   if (!root) return "Unknown workspace stack";
   const markers = ["package.json", "tsconfig.json", "Cargo.toml", "pyproject.toml", "requirements.txt", "go.mod", "pom.xml", "build.gradle"];
-  const found = markers.filter((m) => fs11.existsSync(path10.join(root, m)));
+  const found = markers.filter((m) => fs13.existsSync(path12.join(root, m)));
   return found.length > 0 ? `Detected project files: ${found.join(", ")}` : "General workspace";
 }
 function buildGuidanceMessages(stackInfo, rulesetText) {
@@ -649,12 +649,12 @@ async function generateGuidanceFromRuleset(client, modelId, signal) {
   logInfo("Ruleset", "Generated .studio_companion/scratch_pad/guidance.md");
   return distilled;
 }
-var fs11, path10;
+var fs13, path12;
 var init_guidanceGenerator = __esm({
   "src/core/config/guidanceGenerator.ts"() {
     "use strict";
-    fs11 = __toESM(require("fs"));
-    path10 = __toESM(require("path"));
+    fs13 = __toESM(require("fs"));
+    path12 = __toESM(require("path"));
     init_scratchpad();
     init_runtimeHost();
     init_logger();
@@ -666,14 +666,14 @@ var init_guidanceGenerator = __esm({
 // src/core/config/ruleset.ts
 function getRulesetPath() {
   const root = getRuntimeHost().getWorkspaceRoot();
-  return root ? path11.join(root, ...RULESET_REL) : null;
+  return root ? path13.join(root, ...RULESET_REL) : null;
 }
 async function ensureRulesetFile(initialContent = DEFAULT_RULESET_TEMPLATE) {
   const filePath = getRulesetPath();
   if (!filePath) return null;
   try {
-    fs12.mkdirSync(path11.dirname(filePath), { recursive: true });
-    if (!fs12.existsSync(filePath)) fs12.writeFileSync(filePath, initialContent, "utf8");
+    fs14.mkdirSync(path13.dirname(filePath), { recursive: true });
+    if (!fs14.existsSync(filePath)) fs14.writeFileSync(filePath, initialContent, "utf8");
     return filePath;
   } catch (err) {
     logWarn("Ruleset", "Failed ensuring ruleset.md", err);
@@ -686,7 +686,7 @@ function readRulesetTextSync() {
   const now = Date.now();
   if (rulesetCache && rulesetCache.path === filePath && now - rulesetCache.at < 2e3) return rulesetCache.text;
   try {
-    const text = fs12.existsSync(filePath) ? fs12.readFileSync(filePath, "utf8").trim() : "";
+    const text = fs14.existsSync(filePath) ? fs14.readFileSync(filePath, "utf8").trim() : "";
     rulesetCache = { path: filePath, at: now, text };
     return text;
   } catch (err) {
@@ -699,11 +699,11 @@ function clearGuidanceCache() {
 function readGuidanceTextSync() {
   const root = getRuntimeHost().getWorkspaceRoot();
   if (!root) return "";
-  const filePath = path11.join(root, ".studio_companion", "scratch_pad", "guidance.md");
+  const filePath = path13.join(root, ".studio_companion", "scratch_pad", "guidance.md");
   const now = Date.now();
   if (guidanceCache && guidanceCache.path === filePath && now - guidanceCache.at < 2e3) return guidanceCache.text;
   try {
-    const text = fs12.existsSync(filePath) ? fs12.readFileSync(filePath, "utf8").trim() : "";
+    const text = fs14.existsSync(filePath) ? fs14.readFileSync(filePath, "utf8").trim() : "";
     guidanceCache = { path: filePath, at: now, text };
     return text;
   } catch (err) {
@@ -716,12 +716,12 @@ async function hasGuidanceOrRuleset() {
   if (readRulesetTextSync().trim()) return true;
   return false;
 }
-var fs12, path11, RULESET_REL, DEFAULT_RULESET_TEMPLATE, rulesetCache, guidanceCache;
+var fs14, path13, RULESET_REL, DEFAULT_RULESET_TEMPLATE, rulesetCache, guidanceCache;
 var init_ruleset = __esm({
   "src/core/config/ruleset.ts"() {
     "use strict";
-    fs12 = __toESM(require("fs"));
-    path11 = __toESM(require("path"));
+    fs14 = __toESM(require("fs"));
+    path13 = __toESM(require("path"));
     init_scratchpad();
     init_runtimeHost();
     init_logger();
@@ -1174,7 +1174,7 @@ __export(extension_exports, {
   deactivate: () => deactivate
 });
 module.exports = __toCommonJS(extension_exports);
-var vscode48 = __toESM(require("vscode"));
+var vscode49 = __toESM(require("vscode"));
 
 // src/infra/llm/modelApi.ts
 init_logger();
@@ -1227,6 +1227,9 @@ function formatJaegerUiTraces(spans, serviceName = "studio-companion") {
   }));
   return { data, spanCount: spans.length };
 }
+
+// src/core/logging/tracer.ts
+init_logger();
 
 // src/core/logging/protobufWire.ts
 var enc = new TextEncoder();
@@ -1369,25 +1372,112 @@ function getRecentSpans() {
   return [...recentSpans];
 }
 
+// src/core/logging/spanStore.ts
+var fs = __toESM(require("node:fs"));
+var path = __toESM(require("node:path"));
+init_runtimeHost();
+var MAX_PENDING_SPANS = 2e3;
+var MAX_HISTORY_SPANS = 2e3;
+function getLogsDir() {
+  const root = getRuntimeHost().getWorkspaceRoot();
+  if (!root) return null;
+  return path.join(root, ".studio_companion", "scratch_pad", "logs");
+}
+function getPendingPath() {
+  const dir = getLogsDir();
+  return dir ? path.join(dir, "pending_spans.jsonl") : null;
+}
+function getHistoryPath() {
+  const dir = getLogsDir();
+  return dir ? path.join(dir, "spans_history.jsonl") : null;
+}
+function appendJsonLine(filePath, entry, maxLines) {
+  try {
+    fs.mkdirSync(path.dirname(filePath), { recursive: true });
+    fs.appendFileSync(filePath, `${JSON.stringify(entry)}
+`, "utf8");
+    const stat = fs.statSync(filePath);
+    if (stat.size < 25e5) return;
+    const lines = fs.readFileSync(filePath, "utf8").split("\n").filter(Boolean);
+    if (lines.length > maxLines) {
+      fs.writeFileSync(filePath, `${lines.slice(-maxLines).join("\n")}
+`, "utf8");
+    }
+  } catch (err) {
+  }
+}
+function persistSpanToDisk(projectName, span) {
+  const entry = { projectName, span };
+  const pending2 = getPendingPath();
+  if (pending2) appendJsonLine(pending2, entry, MAX_PENDING_SPANS);
+  const history = getHistoryPath();
+  if (history) appendJsonLine(history, entry, MAX_HISTORY_SPANS);
+}
+function readPendingSpansFromDisk() {
+  const filePath = getPendingPath();
+  if (!filePath || !fs.existsSync(filePath)) return [];
+  try {
+    const raw = fs.readFileSync(filePath, "utf8");
+    const out = [];
+    for (const line of raw.split("\n")) {
+      const trimmed = line.trim();
+      if (!trimmed) continue;
+      try {
+        const parsed = JSON.parse(trimmed);
+        if (parsed?.projectName && parsed?.span?.traceId && parsed?.span?.spanId) out.push(parsed);
+      } catch (err) {
+      }
+    }
+    return out;
+  } catch (err) {
+    return [];
+  }
+}
+function writePendingSpansToDisk(entries) {
+  const filePath = getPendingPath();
+  if (!filePath) return;
+  try {
+    fs.mkdirSync(path.dirname(filePath), { recursive: true });
+    const trimmed = entries.slice(-MAX_PENDING_SPANS);
+    const body = trimmed.length ? `${trimmed.map((e) => JSON.stringify(e)).join("\n")}
+` : "";
+    fs.writeFileSync(filePath, body, "utf8");
+  } catch (err) {
+  }
+}
+function groupSpansByProject(entries) {
+  const byProject = /* @__PURE__ */ new Map();
+  for (const entry of entries) {
+    const list = byProject.get(entry.projectName) ?? [];
+    list.push(entry.span);
+    byProject.set(entry.projectName, list);
+  }
+  return byProject;
+}
+
 // src/core/logging/tracer.ts
 var spanStorage = new import_node_async_hooks.AsyncLocalStorage();
 var flushTimer;
 var configuredEnabled = true;
+var lastWarnAt = 0;
 var configuredEndpoint = "http://localhost:6006/v1/traces";
 var configuredProject = "studio-companion";
+function warnThrottled(msg, err) {
+  const now = Date.now();
+  if (now - lastWarnAt < 3e4) return;
+  lastWarnAt = now;
+  logWarn("Tracer", msg, err);
+}
 function configureTracer(opts) {
   if (typeof opts.enabled === "boolean") configuredEnabled = opts.enabled;
   if (typeof opts.endpoint === "string" && opts.endpoint.trim()) configuredEndpoint = opts.endpoint.trim();
   if (typeof opts.projectName === "string" && opts.projectName.trim()) configuredProject = opts.projectName.trim();
+  logInfo("Tracer", `configured enabled=${configuredEnabled} project=${configuredProject} endpoint=${configuredEndpoint}`);
+  if (configuredEnabled && configuredEndpoint) scheduleFlush(2e3);
 }
 var nowNano = () => (BigInt(Date.now()) * 1000000n).toString();
 function buildOtlpPayload(spans, serviceName = "studio-companion") {
-  return {
-    resourceSpans: [{
-      resource: { attributes: [{ key: "service.name", value: { stringValue: serviceName } }, { key: "openinference.project.name", value: { stringValue: configuredProject } }] },
-      scopeSpans: [{ scope: { name: "studio-companion.tracer", version: "1.0.0" }, spans }]
-    }]
-  };
+  return { resourceSpans: [{ resource: { attributes: [{ key: "service.name", value: { stringValue: serviceName } }, { key: "openinference.project.name", value: { stringValue: configuredProject } }] }, scopeSpans: [{ scope: { name: "studio-companion.tracer", version: "1.0.0" }, spans }] }] };
 }
 var buildRecentOtlpTracesJson = (serviceName = "studio-companion") => buildOtlpPayload(getRecentSpans(), serviceName);
 function buildJaegerUiTracesJson(serviceName = "studio-companion") {
@@ -1400,39 +1490,51 @@ function scheduleFlush(delayMs = 1200) {
   }, delayMs);
   flushTimer.unref?.();
 }
+async function sendProjectBatch(project, spans) {
+  try {
+    const res = await fetch(configuredEndpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-protobuf", "x-project-name": project },
+      body: Buffer.from(encodeOtlpTraceRequest(spans, "studio-companion", project)),
+      signal: AbortSignal.timeout(4e3)
+    });
+    if (!res.ok) {
+      const detail = (await res.text().catch(() => "")).slice(0, 200);
+      warnThrottled(`Collector ${configuredEndpoint} returned ${res.status} project=${project}${detail ? ` body=${detail}` : ""}`);
+      return false;
+    }
+    logInfo("Tracer", `exported ${spans.length} span(s) to ${configuredEndpoint} project=${project}`);
+    return true;
+  } catch (err) {
+    warnThrottled(`Export failed to ${configuredEndpoint} project=${project}`, err);
+    return false;
+  }
+}
 async function flushTraces() {
   if (flushTimer) {
     clearTimeout(flushTimer);
     flushTimer = void 0;
   }
-  if (!configuredEnabled || !configuredEndpoint || !hasPendingSpans()) {
+  if (!configuredEnabled || !configuredEndpoint) {
     clearPendingSpans();
     return;
   }
-  const batch = drainPendingSpans();
-  try {
-    const res = await fetch(configuredEndpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/x-protobuf" },
-      body: encodeOtlpTraceRequest(batch, "studio-companion", configuredProject),
-      signal: AbortSignal.timeout(2e3)
-    });
-    if (!res.ok) {
-      requeuePendingSpans(batch);
-      console.warn(`[Tracer] Collector ${configuredEndpoint} returned ${res.status}`);
-      scheduleFlush(15e3);
+  const diskPending = readPendingSpansFromDisk();
+  const memPending = hasPendingSpans() ? drainPendingSpans() : [];
+  if (!diskPending.length && !memPending.length) return;
+  const remainingDisk = [];
+  if (diskPending.length) {
+    for (const [project, spans] of groupSpansByProject(diskPending)) {
+      if (!await sendProjectBatch(project, spans)) remainingDisk.push(...spans.map((span) => ({ projectName: project, span })));
     }
-  } catch {
-    requeuePendingSpans(batch);
-    scheduleFlush(15e3);
-  }
+    writePendingSpansToDisk(remainingDisk);
+  } else if (memPending.length && !await sendProjectBatch(configuredProject, memPending)) requeuePendingSpans(memPending);
+  if (remainingDisk.length || hasPendingSpans()) scheduleFlush(15e3);
 }
 function startSpan(name, attrs, parentOverride) {
   const parent = parentOverride ?? spanStorage.getStore();
   const context = { traceId: parent?.traceId || (0, import_node_crypto.randomBytes)(16).toString("hex"), spanId: (0, import_node_crypto.randomBytes)(8).toString("hex") };
-  const startNano = nowNano();
-  const spanAttrs = { ...attrs || {} };
-  const events = [];
+  const startNano = nowNano(), spanAttrs = { ...attrs || {} }, events = [];
   let ended = false;
   return {
     context,
@@ -1445,19 +1547,9 @@ function startSpan(name, attrs, parentOverride) {
     end(status = "OK", errorMessage) {
       if (ended) return;
       ended = true;
-      const span = buildOtlpSpanRecord({
-        traceId: context.traceId,
-        spanId: context.spanId,
-        parentSpanId: parent?.spanId,
-        name,
-        startNano,
-        endNano: nowNano(),
-        attrs: spanAttrs,
-        events,
-        status,
-        errorMessage
-      });
+      const span = buildOtlpSpanRecord({ traceId: context.traceId, spanId: context.spanId, parentSpanId: parent?.spanId, name, startNano, endNano: nowNano(), attrs: spanAttrs, events, status, errorMessage });
       pushRecentSpan(span);
+      persistSpanToDisk(configuredProject, span);
       if (!configuredEnabled || !configuredEndpoint) return;
       pushPendingSpan(span);
       if (!parent) void flushTraces();
@@ -1787,7 +1879,7 @@ async function readSseChatStream(body, onToken, onReasoning, idleTimeoutMs = 18e
     return `chunks=${streamedChunks} contentChars=${splitter.getContent().length} reasoningChars=${splitter.getReasoningChars()} toolCalls=[${tcs}] finish=${finishReason || "none"} ms=${Date.now() - startedAt}`;
   };
   const timeoutSec = Math.round(idleTimeoutMs / 1e3);
-  const readWithWatchdog = () => new Promise((resolve7, reject) => {
+  const readWithWatchdog = () => new Promise((resolve9, reject) => {
     const t = setTimeout(() => {
       logWarn("LLM:SSE", `Idle timeout (${timeoutSec}s) ${summary()} firstByte=${firstByteAt ? `${firstByteAt - startedAt}ms` : "never"}`);
       void reader.cancel().catch(() => void 0);
@@ -1795,7 +1887,7 @@ async function readSseChatStream(body, onToken, onReasoning, idleTimeoutMs = 18e
     }, idleTimeoutMs);
     reader.read().then((r) => {
       clearTimeout(t);
-      resolve7(r);
+      resolve9(r);
     }, (e) => {
       clearTimeout(t);
       reject(e);
@@ -2013,14 +2105,14 @@ async function streamOllamaChat(opts) {
   let usage;
   const idleTimeoutMs = opts.idleTimeoutMs ?? 18e4;
   const timeoutSec = Math.round(idleTimeoutMs / 1e3);
-  const readWithWatchdog = () => new Promise((resolve7, reject) => {
+  const readWithWatchdog = () => new Promise((resolve9, reject) => {
     const t = setTimeout(() => {
       void reader.cancel().catch(() => void 0);
       reject(new Error(`Ollama stream idle timeout (${timeoutSec}s)`));
     }, idleTimeoutMs);
     reader.read().then((r) => {
       clearTimeout(t);
-      resolve7(r);
+      resolve9(r);
     }, (e) => {
       clearTimeout(t);
       reject(e);
@@ -2058,12 +2150,28 @@ async function completeOllamaOnce(opts) {
   const res = await opts.safeFetch(`${opts.baseUrl}/api/chat`, {
     method: "POST",
     headers: opts.headers,
-    body: JSON.stringify({ model: opts.model, messages: toOllamaMessages(opts.messages), stream: false, think: false, options }),
-    signal: opts.signal
+    signal: opts.signal,
+    body: JSON.stringify({ model: opts.model, messages: toOllamaMessages(opts.messages), stream: true, think: false, options })
   }, `Ollama completion (${opts.model})`);
-  if (!res.ok) throw new Error(`Ollama error (${res.status}): ${await res.text().catch(() => "")}`);
-  const json = await res.json();
-  return json.message?.content ?? "";
+  if (!res.ok || !res.body) throw new Error(`Ollama error (${res.status}): ${await res.text().catch(() => "")}`);
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder("utf-8");
+  let buffer = "", out = "";
+  for (; ; ) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const lines = buffer.split("\n");
+    buffer = lines.pop() ?? "";
+    for (const raw of lines) {
+      const line = raw.trim();
+      if (!line) continue;
+      const chunk = JSON.parse(line);
+      if (chunk.error) throw new Error(`Ollama error: ${chunk.error}`);
+      if (chunk.message?.content) out += chunk.message.content;
+    }
+  }
+  return out;
 }
 
 // src/infra/llm/providerRegistry.ts
@@ -2198,18 +2306,18 @@ function computeBackoffMs(attempt, baseDelayMs = 3e3, jitter = Math.random()) {
   return Math.round(exp * (1 + Math.min(1, Math.max(0, jitter)) * 0.3));
 }
 function abortableDelay(ms, signal) {
-  return new Promise((resolve7) => {
+  return new Promise((resolve9) => {
     if (signal.aborted) {
-      resolve7(false);
+      resolve9(false);
       return;
     }
     const timer = setTimeout(() => {
       signal.removeEventListener("abort", onAbort);
-      resolve7(true);
+      resolve9(true);
     }, ms);
     const onAbort = () => {
       clearTimeout(timer);
-      resolve7(false);
+      resolve9(false);
     };
     signal.addEventListener("abort", onAbort, { once: true });
   });
@@ -2246,6 +2354,109 @@ async function safeFetchWithHint(url, init, action) {
   }
 }
 
+// src/infra/llm/hostLock.ts
+var crypto = __toESM(require("node:crypto"));
+var fs2 = __toESM(require("node:fs"));
+var os = __toESM(require("node:os"));
+var path2 = __toESM(require("node:path"));
+var LOCK_DIR = path2.join(os.tmpdir(), "studio-companion-locks");
+var POLL_MS = 150;
+var HEARTBEAT_MS = 15e3;
+var STALE_MS = 45e3;
+function isLocalEndpoint(baseUrl) {
+  try {
+    const host = new URL(baseUrl).hostname.toLowerCase();
+    return host === "localhost" || host === "127.0.0.1" || host === "::1" || host === "[::1]" || host === "0.0.0.0" || host.endsWith(".local");
+  } catch (err) {
+    return false;
+  }
+}
+function getHostLockPath(baseUrl) {
+  let key = baseUrl.trim().toLowerCase();
+  try {
+    const u = new URL(baseUrl);
+    key = `${u.protocol}//${u.hostname.toLowerCase()}:${u.port || (u.protocol === "https:" ? "443" : "80")}`;
+  } catch (err) {
+  }
+  const hash = crypto.createHash("sha256").update(key).digest("hex").slice(0, 16);
+  return path2.join(LOCK_DIR, `${hash}.lock`);
+}
+function isPidAlive(pid) {
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (err) {
+    const code = err.code;
+    return code === "EPERM";
+  }
+}
+async function readLock(lockPath) {
+  try {
+    const parsed = JSON.parse(await fs2.promises.readFile(lockPath, "utf8"));
+    if (typeof parsed.pid === "number" && typeof parsed.ts === "number") return { pid: parsed.pid, ts: parsed.ts };
+    return null;
+  } catch (err) {
+    return null;
+  }
+}
+function waitAbortable(ms, signal) {
+  return new Promise((resolve9, reject) => {
+    if (signal?.aborted) {
+      const e = new Error("Aborted");
+      e.name = "AbortError";
+      reject(e);
+      return;
+    }
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve9();
+    }, ms);
+    const onAbort = () => {
+      clearTimeout(timer);
+      const e = new Error("Aborted");
+      e.name = "AbortError";
+      reject(e);
+    };
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
+}
+async function tryAcquire(lockPath) {
+  await fs2.promises.mkdir(LOCK_DIR, { recursive: true });
+  try {
+    const handle = await fs2.promises.open(lockPath, "wx");
+    try {
+      await handle.writeFile(JSON.stringify({ pid: process.pid, ts: Date.now() }), "utf8");
+    } finally {
+      await handle.close();
+    }
+    return true;
+  } catch (err) {
+    if (err.code !== "EEXIST") throw err;
+    const holder = await readLock(lockPath);
+    if (!holder || !isPidAlive(holder.pid) || Date.now() - holder.ts > STALE_MS) {
+      await fs2.promises.unlink(lockPath).catch(() => void 0);
+    }
+    return false;
+  }
+}
+async function withHostLock(baseUrl, signal, fn) {
+  if (!isLocalEndpoint(baseUrl)) return fn();
+  const lockPath = getHostLockPath(baseUrl);
+  while (!await tryAcquire(lockPath)) await waitAbortable(POLL_MS, signal);
+  const timer = setInterval(() => {
+    void fs2.promises.writeFile(lockPath, JSON.stringify({ pid: process.pid, ts: Date.now() }), "utf8").catch(() => void 0);
+  }, HEARTBEAT_MS);
+  timer.unref?.();
+  try {
+    return await fn();
+  } finally {
+    clearInterval(timer);
+    const holder = await readLock(lockPath);
+    if (!holder || holder.pid === process.pid) await fs2.promises.unlink(lockPath).catch(() => void 0);
+  }
+}
+
 // src/infra/llm/client.ts
 var LMStudioClient = class {
   highQueue = [];
@@ -2255,10 +2466,10 @@ var LMStudioClient = class {
     return this.activeReq || this.highQueue.length > 0;
   }
   enqueue(fn, priority = "high") {
-    return new Promise((resolve7, reject) => {
+    return new Promise((resolve9, reject) => {
       const task = () => {
         this.activeReq = true;
-        fn().then(resolve7, reject).finally(() => {
+        fn().then(resolve9, reject).finally(() => {
           this.activeReq = false;
           const next = this.highQueue.shift() || this.lowQueue.shift();
           if (next) next();
@@ -2296,20 +2507,20 @@ var LMStudioClient = class {
   completeInline(model, prefix, suffix, maxTokens, languageId, signal) {
     return this.enqueue(async () => {
       const ctx = this.buildCallContext();
-      return resolveProviderAdapter(ctx).completeInline(ctx, model, prefix, suffix, maxTokens, languageId, signal);
+      return withHostLock(ctx.baseUrl, signal, () => resolveProviderAdapter(ctx).completeInline(ctx, model, prefix, suffix, maxTokens, languageId, signal));
     }, "low");
   }
   completeOnce(model, messages, signal, temperatureOverride = 0.1) {
     return this.enqueue(async () => {
       const ctx = this.buildCallContext();
-      return resolveProviderAdapter(ctx).completeOnce(ctx, model, messages, signal, temperatureOverride);
+      return withHostLock(ctx.baseUrl, signal, () => resolveProviderAdapter(ctx).completeOnce(ctx, model, messages, signal, temperatureOverride));
     }, "low");
   }
   streamChat(model, messages, tools, signal, onToken, onReasoning, temperatureOverride, maxTokensOverride, reasoningEffort, reasoningControl) {
     return this.enqueue(async () => {
       const { temperature } = readClientConfig();
       const ctx = this.buildCallContext();
-      return resolveProviderAdapter(ctx).streamChat(ctx, {
+      return withHostLock(ctx.baseUrl, signal, () => resolveProviderAdapter(ctx).streamChat(ctx, {
         model,
         messages,
         tools,
@@ -2320,7 +2531,7 @@ var LMStudioClient = class {
         maxTokens: maxTokensOverride,
         reasoningEffort,
         reasoningControl
-      });
+      }));
     });
   }
 };
@@ -2436,35 +2647,35 @@ ${originalText}`
 }
 
 // src/infra/platform/stt.ts
-var fs6 = __toESM(require("fs"));
-var os4 = __toESM(require("os"));
-var path5 = __toESM(require("path"));
+var fs8 = __toESM(require("fs"));
+var os5 = __toESM(require("os"));
+var path7 = __toESM(require("path"));
 var import_child_process2 = require("child_process");
 init_logger();
 
 // src/infra/platform/whisperClient.ts
-var fs4 = __toESM(require("fs"));
-var os3 = __toESM(require("os"));
-var path4 = __toESM(require("path"));
+var fs6 = __toESM(require("fs"));
+var os4 = __toESM(require("os"));
+var path6 = __toESM(require("path"));
 init_runtimeHost();
 init_logger();
 
 // src/core/config/sttConfig.ts
-var fs2 = __toESM(require("fs"));
-var path2 = __toESM(require("path"));
+var fs4 = __toESM(require("fs"));
+var path4 = __toESM(require("path"));
 init_runtimeHost();
 init_logger();
 
 // src/core/config/binaryResolver.ts
-var fs = __toESM(require("fs"));
-var os = __toESM(require("os"));
-var path = __toESM(require("path"));
+var fs3 = __toESM(require("fs"));
+var os2 = __toESM(require("os"));
+var path3 = __toESM(require("path"));
 var import_child_process = require("child_process");
 var import_util = require("util");
 var execFileAsync = (0, import_util.promisify)(import_child_process.execFile);
 async function resolveBinaryPath(cmd) {
   if (!cmd) return null;
-  if (path.isAbsolute(cmd) && fs.existsSync(cmd)) return cmd;
+  if (path3.isAbsolute(cmd) && fs3.existsSync(cmd)) return cmd;
   const checker = process.platform === "win32" ? "where" : "which";
   try {
     const { stdout } = await execFileAsync(checker, [cmd]);
@@ -2472,23 +2683,23 @@ async function resolveBinaryPath(cmd) {
     if (first) return first;
   } catch (err) {
   }
-  const home = os.homedir();
+  const home = os2.homedir();
   const dirs = process.platform === "win32" ? [
-    path.join(home, ".local", "bin"),
-    path.join(home, "scoop", "shims"),
-    path.join(process.env.ProgramData || "C:\\ProgramData", "chocolatey", "bin")
+    path3.join(home, ".local", "bin"),
+    path3.join(home, "scoop", "shims"),
+    path3.join(process.env.ProgramData || "C:\\ProgramData", "chocolatey", "bin")
   ] : [
-    path.join(home, ".local", "bin"),
-    path.join(home, ".cargo", "bin"),
-    path.join(home, "bin"),
+    path3.join(home, ".local", "bin"),
+    path3.join(home, ".cargo", "bin"),
+    path3.join(home, "bin"),
     "/opt/homebrew/bin",
     "/usr/local/bin"
   ];
   const exts = process.platform === "win32" && !/\.(exe|cmd|bat)$/i.test(cmd) ? ["", ".exe", ".cmd", ".bat"] : [""];
   for (const dir of dirs) {
     for (const ext of exts) {
-      const full = path.join(dir, cmd + ext);
-      if (fs.existsSync(full)) return full;
+      const full = path3.join(dir, cmd + ext);
+      if (fs3.existsSync(full)) return full;
     }
   }
   return null;
@@ -2529,7 +2740,7 @@ async function readSttConfig() {
   const root = getRuntimeHost().getWorkspaceRoot();
   if (!root) return vsDef;
   try {
-    const raw = await fs2.promises.readFile(path2.join(root, ...STT_CONFIG_REL), "utf8");
+    const raw = await fs4.promises.readFile(path4.join(root, ...STT_CONFIG_REL), "utf8");
     const parsed = JSON.parse(raw);
     return {
       provider: parsed.provider || vsDef.provider,
@@ -2548,11 +2759,11 @@ async function readSttConfig() {
 async function ensureSttConfig() {
   const root = getRuntimeHost().getWorkspaceRoot();
   if (!root) return null;
-  const filePath = path2.join(root, ...STT_CONFIG_REL);
+  const filePath = path4.join(root, ...STT_CONFIG_REL);
   try {
-    fs2.mkdirSync(path2.dirname(filePath), { recursive: true });
-    if (!fs2.existsSync(filePath)) {
-      fs2.writeFileSync(filePath, JSON.stringify({ notes: DEFAULT_STT_CONFIG.notes }, null, 2) + "\n", "utf8");
+    fs4.mkdirSync(path4.dirname(filePath), { recursive: true });
+    if (!fs4.existsSync(filePath)) {
+      fs4.writeFileSync(filePath, JSON.stringify({ notes: DEFAULT_STT_CONFIG.notes }, null, 2) + "\n", "utf8");
     }
     return filePath;
   } catch (err) {
@@ -2562,13 +2773,13 @@ async function ensureSttConfig() {
 }
 
 // src/infra/platform/whisperTransports.ts
-var fs3 = __toESM(require("fs"));
-var os2 = __toESM(require("os"));
-var path3 = __toESM(require("path"));
+var fs5 = __toESM(require("fs"));
+var os3 = __toESM(require("os"));
+var path5 = __toESM(require("path"));
 async function transcribeViaHttp(wavPath, cfg) {
-  const bytes = fs3.readFileSync(wavPath);
+  const bytes = fs5.readFileSync(wavPath);
   const form = new FormData();
-  form.append("file", new Blob([bytes], { type: "audio/wav" }), path3.basename(wavPath));
+  form.append("file", new Blob([bytes], { type: "audio/wav" }), path5.basename(wavPath));
   form.append("model", cfg.httpModel || "whisper-1");
   if (cfg.language) form.append("language", cfg.language);
   const headers = {};
@@ -2589,24 +2800,24 @@ async function transcribeViaWhisperCli(wavPath, cfg, onNoBinary) {
     }
   }
   if (!binary) return onNoBinary();
-  const baseBin = path3.basename(binary);
+  const baseBin = path5.basename(binary);
   if (baseBin === "whisper" || baseBin === "faster-whisper" || baseBin === "whisper-ctranslate2") {
-    await execFileAsync(binary, [wavPath, "--model", cfg.whisperModelPath || "base", "--language", cfg.language || "en", "--output_format", "txt", "--output_dir", path3.dirname(wavPath)], { timeout: 18e4 });
+    await execFileAsync(binary, [wavPath, "--model", cfg.whisperModelPath || "base", "--language", cfg.language || "en", "--output_format", "txt", "--output_dir", path5.dirname(wavPath)], { timeout: 18e4 });
     const txtPath = wavPath.replace(/\.wav$/i, ".txt");
     try {
-      return fs3.existsSync(txtPath) ? fs3.readFileSync(txtPath, "utf8").trim() : "";
+      return fs5.existsSync(txtPath) ? fs5.readFileSync(txtPath, "utf8").trim() : "";
     } finally {
-      if (fs3.existsSync(txtPath)) fs3.unlinkSync(txtPath);
+      if (fs5.existsSync(txtPath)) fs5.unlinkSync(txtPath);
     }
   }
   let modelPath = cfg.whisperModelPath;
   if (!modelPath) {
-    const home = os2.homedir();
-    for (const d of [path3.join(home, ".local", "share", "whisper.cpp"), path3.join(home, ".cache", "whisper"), path3.join(home, "models")]) {
-      if (!fs3.existsSync(d)) continue;
-      const found = fs3.readdirSync(d).find((f) => /^ggml-.*\.bin$/i.test(f));
+    const home = os3.homedir();
+    for (const d of [path5.join(home, ".local", "share", "whisper.cpp"), path5.join(home, ".cache", "whisper"), path5.join(home, "models")]) {
+      if (!fs5.existsSync(d)) continue;
+      const found = fs5.readdirSync(d).find((f) => /^ggml-.*\.bin$/i.test(f));
       if (found) {
-        modelPath = path3.join(d, found);
+        modelPath = path5.join(d, found);
         break;
       }
     }
@@ -2635,21 +2846,21 @@ async function resolvePythonCandidates() {
   const seen = /* @__PURE__ */ new Set();
   const out = [];
   const add = (p) => {
-    if (p && !seen.has(p) && fs4.existsSync(p)) {
+    if (p && !seen.has(p) && fs6.existsSync(p)) {
       seen.add(p);
       out.push(p);
     }
   };
   const pySub = process.platform === "win32" ? ["Scripts", "python.exe"] : ["bin", "python"];
-  if (process.env.VIRTUAL_ENV) add(path4.join(process.env.VIRTUAL_ENV, ...pySub));
+  if (process.env.VIRTUAL_ENV) add(path6.join(process.env.VIRTUAL_ENV, ...pySub));
   const root = getRuntimeHost().getWorkspaceRoot();
   if (root) {
-    add(path4.join(root, ".venv", ...pySub));
-    add(path4.join(root, "venv", ...pySub));
+    add(path6.join(root, ".venv", ...pySub));
+    add(path6.join(root, "venv", ...pySub));
   }
-  const home = os3.homedir();
-  add(path4.join(home, ".local", "pipx", "venvs", "faster-whisper", ...pySub));
-  add(path4.join(home, ".local", "pipx", "venvs", "openai-whisper", ...pySub));
+  const home = os4.homedir();
+  add(path6.join(home, ".local", "pipx", "venvs", "faster-whisper", ...pySub));
+  add(path6.join(home, ".local", "pipx", "venvs", "openai-whisper", ...pySub));
   add(await resolveBinaryPath("python3"));
   add(await resolveBinaryPath("python"));
   return out;
@@ -2679,12 +2890,12 @@ async function tryPythonWhisper(py, wavPath, cfg) {
   }
   try {
     await execFileAsync(py, ["-c", "import whisper"], { timeout: 15e3 });
-    await execFileAsync(py, ["-m", "whisper", wavPath, "--model", modelArg, "--language", cfg.language || "en", "--output_format", "txt", "--output_dir", path4.dirname(wavPath)], { timeout: 18e4 });
+    await execFileAsync(py, ["-m", "whisper", wavPath, "--model", modelArg, "--language", cfg.language || "en", "--output_format", "txt", "--output_dir", path6.dirname(wavPath)], { timeout: 18e4 });
     const txtPath = wavPath.replace(/\.wav$/i, ".txt");
     try {
-      return fs4.existsSync(txtPath) ? fs4.readFileSync(txtPath, "utf8").trim() : "";
+      return fs6.existsSync(txtPath) ? fs6.readFileSync(txtPath, "utf8").trim() : "";
     } finally {
-      if (fs4.existsSync(txtPath)) fs4.unlinkSync(txtPath);
+      if (fs6.existsSync(txtPath)) fs6.unlinkSync(txtPath);
     }
   } catch (whisperErr) {
     throw Object.assign(new Error(formatWhisperExecError(fasterErr || whisperErr, py)), { rawErr: fasterErr || whisperErr });
@@ -2750,7 +2961,7 @@ async function resolveRecorderCommand(outWav) {
 }
 
 // src/infra/platform/sttLiveSnapshot.ts
-var fs5 = __toESM(require("fs"));
+var fs7 = __toESM(require("fs"));
 var WAV_HEADER_SIZE = 44;
 var SAMPLE_RATE = 16e3;
 var CHANNELS = 1;
@@ -2776,20 +2987,20 @@ function buildWavHeader(dataSize) {
   return header;
 }
 async function snapshotWavWithHeader(srcWav, dstWav) {
-  if (!fs5.existsSync(srcWav)) return false;
-  const stat = await fs5.promises.stat(srcWav);
+  if (!fs7.existsSync(srcWav)) return false;
+  const stat = await fs7.promises.stat(srcWav);
   const rawDataSize = stat.size - WAV_HEADER_SIZE;
   if (rawDataSize < MIN_PCM_BYTES) return false;
   const alignedSize = rawDataSize - rawDataSize % 2;
   if (alignedSize < MIN_PCM_BYTES) return false;
-  const fh = await fs5.promises.open(srcWav, "r");
+  const fh = await fs7.promises.open(srcWav, "r");
   try {
     const pcm = Buffer.allocUnsafe(alignedSize);
     const { bytesRead } = await fh.read(pcm, 0, alignedSize, WAV_HEADER_SIZE);
     const evenRead = bytesRead - bytesRead % 2;
     if (evenRead < MIN_PCM_BYTES) return false;
     const header = buildWavHeader(evenRead);
-    await fs5.promises.writeFile(dstWav, Buffer.concat([header, pcm.subarray(0, evenRead)]));
+    await fs7.promises.writeFile(dstWav, Buffer.concat([header, pcm.subarray(0, evenRead)]));
     return true;
   } finally {
     await fh.close();
@@ -2812,7 +3023,7 @@ var NativeMicRecorder = class {
   }
   async start(onPartial) {
     if (this.proc) return;
-    const outWav = path5.join(os4.tmpdir(), `studio-companion-stt-${Date.now()}.wav`);
+    const outWav = path7.join(os5.tmpdir(), `studio-companion-stt-${Date.now()}.wav`);
     const { cmd, args } = await resolveRecorderCommand(outWav);
     logInfo("STT", `Starting mic capture: ${cmd} ${args.join(" ")}`);
     const gen = ++this.recordingGen;
@@ -2830,7 +3041,7 @@ var NativeMicRecorder = class {
     this.pollTimer = setInterval(() => {
       if (this.liveInFlight || !this.proc || this.recordingGen !== gen) return;
       this.liveInFlight = true;
-      const tmpWav = path5.join(os4.tmpdir(), `studio-companion-stt-live-${gen}-${Date.now()}.wav`);
+      const tmpWav = path7.join(os5.tmpdir(), `studio-companion-stt-live-${gen}-${Date.now()}.wav`);
       void (async () => {
         try {
           if (!await snapshotWavWithHeader(wavPath, tmpWav)) return;
@@ -2844,7 +3055,7 @@ var NativeMicRecorder = class {
         } finally {
           this.liveInFlight = false;
           try {
-            if (fs6.existsSync(tmpWav)) fs6.unlinkSync(tmpWav);
+            if (fs8.existsSync(tmpWav)) fs8.unlinkSync(tmpWav);
           } catch (err) {
             logWarn("STT", "Temp live wav cleanup skipped", err);
           }
@@ -2866,12 +3077,12 @@ var NativeMicRecorder = class {
     this.wavPath = null;
     this.cmdName = "";
     if (!proc || !wavPath) return "";
-    await new Promise((resolve7) => {
+    await new Promise((resolve9) => {
       let settled = false;
       const done = () => {
         if (!settled) {
           settled = true;
-          resolve7();
+          resolve9();
         }
       };
       proc.once("close", done);
@@ -2893,14 +3104,14 @@ var NativeMicRecorder = class {
       }, 1500);
     });
     try {
-      if (!fs6.existsSync(wavPath) || fs6.statSync(wavPath).size < 128) {
+      if (!fs8.existsSync(wavPath) || fs8.statSync(wavPath).size < 128) {
         const stderr = this.stderrChunks.join("").trim();
         throw new Error(`No audio captured from microphone.${stderr ? ` Recorder output: ${stderr.slice(0, 200)}` : ""}`);
       }
       return await transcribeWavFile(wavPath);
     } finally {
       try {
-        if (fs6.existsSync(wavPath)) fs6.unlinkSync(wavPath);
+        if (fs8.existsSync(wavPath)) fs8.unlinkSync(wavPath);
       } catch (err) {
         logWarn("STT", "Temp wav cleanup skipped", err);
       }
@@ -2916,8 +3127,8 @@ var NativeMicRecorder = class {
     } catch (err) {
       logWarn("STT", "Recorder cancel kill skipped", err);
     }
-    if (wavPath && fs6.existsSync(wavPath)) try {
-      fs6.unlinkSync(wavPath);
+    if (wavPath && fs8.existsSync(wavPath)) try {
+      fs8.unlinkSync(wavPath);
     } catch (err) {
       logWarn("STT", "Temp wav cleanup skipped", err);
     }
@@ -3037,18 +3248,18 @@ async function readUriAsAttachment(uri) {
 }
 
 // src/core/permissions/secretGuard.ts
-var fs7 = __toESM(require("fs"));
-var path7 = __toESM(require("path"));
+var fs9 = __toESM(require("fs"));
+var path9 = __toESM(require("path"));
 init_workspaceRoot();
 var SECRET_BASENAME_RE = /^(?:\.env(?:\.(?!example$|sample$|template$).*)?|id_rsa(?:\..*)?|id_ed25519(?:\..*)?|id_ecdsa(?:\..*)?|\.npmrc|\.netrc|\.pypirc|credentials\.json|secrets?\.json|service[-_]?account.*\.json)$/i;
 var SECRET_EXT_RE = /\.(?:pem|key|p12|pfx|keystore|jks)$/i;
 function readExtraIgnorePatterns() {
   const root = getActiveWorkspaceRootPath();
   if (!root) return [];
-  const p = path7.join(root, ".studio_companion", "config", "ignore_paths");
-  if (!fs7.existsSync(p)) return [];
+  const p = path9.join(root, ".studio_companion", "config", "ignore_paths");
+  if (!fs9.existsSync(p)) return [];
   try {
-    return fs7.readFileSync(p, "utf8").split("\n").map((l) => l.trim()).filter((l) => l && !l.startsWith("#"));
+    return fs9.readFileSync(p, "utf8").split("\n").map((l) => l.trim()).filter((l) => l && !l.startsWith("#"));
   } catch {
     return [];
   }
@@ -3056,7 +3267,7 @@ function readExtraIgnorePatterns() {
 function isSensitiveFilePath(relPath) {
   const norm2 = String(relPath || "").replace(/\\/g, "/").replace(/^\.\//, "");
   if (!norm2) return false;
-  const base = path7.posix.basename(norm2);
+  const base = path9.posix.basename(norm2);
   if (norm2 === ".git/config" || norm2.startsWith(".git/")) return true;
   if (SECRET_BASENAME_RE.test(base) || SECRET_EXT_RE.test(base)) return true;
   for (const pat of readExtraIgnorePatterns()) {
@@ -3069,7 +3280,7 @@ function isSensitiveFilePath(relPath) {
 }
 
 // src/tools/tools.ts
-var fs31 = __toESM(require("fs"));
+var fs33 = __toESM(require("fs"));
 init_runtimeHost();
 init_fileLimitGuard();
 
@@ -3574,24 +3785,24 @@ var import_util3 = require("util");
 init_runtimeHost();
 
 // src/infra/storage/gitIgnoreGuard.ts
-var fs13 = __toESM(require("fs"));
-var path12 = __toESM(require("path"));
+var fs15 = __toESM(require("fs"));
+var path14 = __toESM(require("path"));
 var IGNORE_ENTRY = ".studio_companion/";
 async function ensureStudioCompanionGitignored(root) {
   if (!root) return false;
   try {
-    await fs13.promises.access(path12.join(root, ".git"));
+    await fs15.promises.access(path14.join(root, ".git"));
   } catch {
     return false;
   }
-  const giPath = path12.join(root, ".gitignore");
-  const existing = await fs13.promises.readFile(giPath, "utf8").catch(() => "");
+  const giPath = path14.join(root, ".gitignore");
+  const existing = await fs15.promises.readFile(giPath, "utf8").catch(() => "");
   const lines = existing.split(/\r?\n/).map((l) => l.trim());
   if (lines.some((l) => l === ".studio_companion" || l === ".studio_companion/" || l === "/.studio_companion" || l === "/.studio_companion/")) {
     return false;
   }
   const sep5 = existing.length === 0 || existing.endsWith("\n") ? "" : "\n";
-  await fs13.promises.writeFile(giPath, `${existing}${sep5}${IGNORE_ENTRY}
+  await fs15.promises.writeFile(giPath, `${existing}${sep5}${IGNORE_ENTRY}
 `, "utf8");
   return true;
 }
@@ -3719,14 +3930,14 @@ async function executeGitTool(name, args) {
 }
 
 // src/tools/lspTools.ts
-var fs14 = __toESM(require("fs"));
-var path13 = __toESM(require("path"));
+var fs16 = __toESM(require("fs"));
+var path15 = __toESM(require("path"));
 init_runtimeHost();
 function resolveWorkspaceFilePath(relPath) {
   const root = getRuntimeHost().getWorkspaceRoot();
   if (!root || !relPath) return null;
-  const resolved = path13.resolve(root, relPath);
-  if (resolved !== root && !resolved.startsWith(root + path13.sep)) return null;
+  const resolved = path15.resolve(root, relPath);
+  if (resolved !== root && !resolved.startsWith(root + path15.sep)) return null;
   return resolved;
 }
 async function runLspTool(name, args) {
@@ -3735,7 +3946,7 @@ async function runLspTool(name, args) {
   const fullPath = resolveWorkspaceFilePath(relPath);
   if (!fullPath) return `Tool error: Invalid workspace path "${relPath}".`;
   if (name === "read_range") {
-    const text = await fs14.promises.readFile(fullPath, "utf8");
+    const text = await fs16.promises.readFile(fullPath, "utf8");
     const lines = text.split("\n");
     const start = Math.max(1, Math.floor(Number(args.startLine || 1)));
     const end = Math.min(lines.length, Math.max(start, Math.floor(Number(args.endLine || start + 80))));
@@ -3759,21 +3970,21 @@ ${out.join("\n")}`;
 }
 
 // src/tools/readTools.ts
-var fs24 = __toESM(require("fs"));
+var fs26 = __toESM(require("fs"));
 init_runtimeHost();
 
 // src/infra/storage/projectIndex.ts
-var fs19 = __toESM(require("fs"));
-var path18 = __toESM(require("path"));
+var fs21 = __toESM(require("fs"));
+var path20 = __toESM(require("path"));
 init_workspaceRoot();
 
 // src/infra/storage/projectPadScanner.ts
-var fs16 = __toESM(require("fs"));
-var path15 = __toESM(require("path"));
+var fs18 = __toESM(require("fs"));
+var path17 = __toESM(require("path"));
 
 // src/infra/storage/projectPadExtractors.ts
-var fs15 = __toESM(require("fs"));
-var path14 = __toESM(require("path"));
+var fs17 = __toESM(require("fs"));
+var path16 = __toESM(require("path"));
 function extractImports(raw) {
   const found = /* @__PURE__ */ new Set();
   const patterns = [
@@ -3808,11 +4019,11 @@ function extractExports(raw) {
 }
 async function readScannedFileInfo(rootDir, fullPath, fileName) {
   try {
-    const stat = await fs15.promises.stat(fullPath);
+    const stat = await fs17.promises.stat(fullPath);
     if (stat.size > 256 * 1024) return null;
-    const raw = await fs15.promises.readFile(fullPath, "utf8");
-    const relPath = path14.relative(rootDir, fullPath).replace(/\\/g, "/");
-    const relDir = path14.dirname(relPath).replace(/\\/g, "/");
+    const raw = await fs17.promises.readFile(fullPath, "utf8");
+    const relPath = path16.relative(rootDir, fullPath).replace(/\\/g, "/");
+    const relDir = path16.dirname(relPath).replace(/\\/g, "/");
     return {
       relPath,
       relDir: relDir === "." ? "(root)" : relDir,
@@ -3880,7 +4091,7 @@ async function scanProjectCodeFiles(rootDir, maxFiles = 400, signal) {
     if (results.length >= maxFiles || signal?.aborted) return;
     let entries;
     try {
-      entries = await fs16.promises.readdir(dir, { withFileTypes: true });
+      entries = await fs18.promises.readdir(dir, { withFileTypes: true });
     } catch {
       return;
     }
@@ -3888,12 +4099,12 @@ async function scanProjectCodeFiles(rootDir, maxFiles = 400, signal) {
     for (const entry of entries) {
       if (results.length >= maxFiles || signal?.aborted) break;
       if (entry.isDirectory()) {
-        if (!IGNORED_DIRS.has(entry.name) && !entry.name.startsWith(".")) await walk(path15.join(dir, entry.name));
+        if (!IGNORED_DIRS.has(entry.name) && !entry.name.startsWith(".")) await walk(path17.join(dir, entry.name));
         continue;
       }
       if (!entry.isFile()) continue;
-      if (!CODE_EXTS.has(path15.extname(entry.name).toLowerCase())) continue;
-      const info = await readScannedFileInfo(rootDir, path15.join(dir, entry.name), entry.name);
+      if (!CODE_EXTS.has(path17.extname(entry.name).toLowerCase())) continue;
+      const info = await readScannedFileInfo(rootDir, path17.join(dir, entry.name), entry.name);
       if (!info) continue;
       results.push(info);
       if (results.length % 12 === 0) await yieldEventLoop();
@@ -3938,20 +4149,20 @@ function dirToPadSlug(relDir) {
 
 // src/infra/platform/workerBridge.ts
 var import_worker_threads = require("worker_threads");
-var fs17 = __toESM(require("fs"));
-var path16 = __toESM(require("path"));
+var fs19 = __toESM(require("fs"));
+var path18 = __toESM(require("path"));
 var nextReqId = 1;
 function resolveWorkerPath() {
   const candidates = [
-    path16.join(__dirname, "repoWorker.js"),
-    path16.join(__dirname, "..", "dist", "repoWorker.js")
+    path18.join(__dirname, "repoWorker.js"),
+    path18.join(__dirname, "..", "dist", "repoWorker.js")
   ];
-  return candidates.find((p) => fs17.existsSync(p)) || null;
+  return candidates.find((p) => fs19.existsSync(p)) || null;
 }
 async function runRepoWorkerTask(type, payload, timeoutMs = 2e4) {
   const workerPath = resolveWorkerPath();
   if (!workerPath) return null;
-  return new Promise((resolve7) => {
+  return new Promise((resolve9) => {
     let settled = false;
     const worker2 = new import_worker_threads.Worker(workerPath);
     const id = nextReqId++;
@@ -3960,7 +4171,7 @@ async function runRepoWorkerTask(type, payload, timeoutMs = 2e4) {
       settled = true;
       clearTimeout(timer);
       void worker2.terminate();
-      resolve7(val);
+      resolve9(val);
     };
     const timer = setTimeout(() => finish(null), timeoutMs);
     worker2.on("message", (msg) => {
@@ -3977,8 +4188,8 @@ async function runRepoWorkerTask(type, payload, timeoutMs = 2e4) {
 init_logger();
 
 // src/infra/storage/projectIndexStore.ts
-var fs18 = __toESM(require("fs"));
-var path17 = __toESM(require("path"));
+var fs20 = __toESM(require("fs"));
+var path19 = __toESM(require("path"));
 init_workspaceRoot();
 
 // src/infra/storage/projectIndexTree.ts
@@ -4015,7 +4226,7 @@ var INDEX_REL = [".studio_companion", "scratch_pad", "project_index"];
 var cachedIndex = null;
 function getIndexDirPath() {
   const root = getActiveWorkspaceRootPath();
-  return root ? path17.join(root, ...INDEX_REL) : null;
+  return root ? path19.join(root, ...INDEX_REL) : null;
 }
 function setCachedProjectIndex(root, entries) {
   cachedIndex = { root, at: Date.now(), entries };
@@ -4026,10 +4237,10 @@ function readProjectIndexEntriesSync() {
   if (!root || !dir) return [];
   const now = Date.now();
   if (cachedIndex && cachedIndex.root === root && now - cachedIndex.at < 2e3) return cachedIndex.entries;
-  const manifestPath = path17.join(dir, "files.json");
+  const manifestPath = path19.join(dir, "files.json");
   try {
-    if (!fs18.existsSync(manifestPath)) return [];
-    const parsed = JSON.parse(fs18.readFileSync(manifestPath, "utf8"));
+    if (!fs20.existsSync(manifestPath)) return [];
+    const parsed = JSON.parse(fs20.readFileSync(manifestPath, "utf8"));
     const entries = Object.values(parsed).sort((a, b) => a.relPath.localeCompare(b.relPath));
     cachedIndex = { root, at: now, entries };
     return entries;
@@ -4039,15 +4250,15 @@ function readProjectIndexEntriesSync() {
 }
 async function loadExistingIndexMap(manifestPath) {
   try {
-    if (fs18.existsSync(manifestPath)) return JSON.parse(await fs18.promises.readFile(manifestPath, "utf8"));
+    if (fs20.existsSync(manifestPath)) return JSON.parse(await fs20.promises.readFile(manifestPath, "utf8"));
   } catch {
     return {};
   }
   return {};
 }
 async function writeProjectIndexFiles(manifestPath, indexMdPath, existing, entries) {
-  await fs18.promises.writeFile(manifestPath, JSON.stringify(existing, null, 2), "utf8");
-  await fs18.promises.writeFile(indexMdPath, formatProjectIndexMarkdown(entries), "utf8");
+  await fs20.promises.writeFile(manifestPath, JSON.stringify(existing, null, 2), "utf8");
+  await fs20.promises.writeFile(indexMdPath, formatProjectIndexMarkdown(entries), "utf8");
 }
 
 // src/infra/storage/projectIndexQuery.ts
@@ -4119,10 +4330,10 @@ function scoreProjectIndexEntries(entries, queryText, limit = 25) {
 async function runProjectIndex(signal) {
   const root = getActiveWorkspaceRootPath();
   if (!root) throw new Error("Open a workspace folder to run /project_index.");
-  const dir = path18.join(root, ...INDEX_REL);
-  await fs19.promises.mkdir(dir, { recursive: true });
-  const manifestPath = path18.join(dir, "files.json");
-  const indexMdPath = path18.join(dir, "_index.md");
+  const dir = path20.join(root, ...INDEX_REL);
+  await fs21.promises.mkdir(dir, { recursive: true });
+  const manifestPath = path20.join(dir, "files.json");
+  const indexMdPath = path20.join(dir, "_index.md");
   const existing = await loadExistingIndexMap(manifestPath);
   const workerScanned = await runRepoWorkerTask("scanProject", { rootDir: root, maxFiles: 600 });
   const scanned = workerScanned ?? await scanProjectCodeFiles(root, 600, signal);
@@ -4152,7 +4363,7 @@ async function runProjectIndex(signal) {
     };
   }
   const entries = Object.values(existing).sort((a, b) => a.relPath.localeCompare(b.relPath));
-  if (added === 0 && updated === 0 && removed === 0 && fs19.existsSync(manifestPath) && fs19.existsSync(indexMdPath)) {
+  if (added === 0 && updated === 0 && removed === 0 && fs21.existsSync(manifestPath) && fs21.existsSync(indexMdPath)) {
     setCachedProjectIndex(root, entries);
     return { totalFiles: entries.length, added: 0, updated: 0, removed: 0, entries };
   }
@@ -4181,8 +4392,8 @@ function queryProjectIndex(queryText, limit = 25) {
 }
 
 // src/infra/storage/workspaceFiles.ts
-var fs20 = __toESM(require("fs"));
-var path19 = __toESM(require("path"));
+var fs22 = __toESM(require("fs"));
+var path21 = __toESM(require("path"));
 init_runtimeHost();
 var IGNORE_DIRS = /* @__PURE__ */ new Set(["node_modules", ".git", "dist", "__pycache__", ".venv", ".studio_companion"]);
 function globToRegex(glob) {
@@ -4208,18 +4419,18 @@ async function findWorkspaceFiles(glob = "**/*", limit = 200) {
     if (out.length >= limit) return;
     let entries;
     try {
-      entries = await fs20.promises.readdir(dir, { withFileTypes: true });
+      entries = await fs22.promises.readdir(dir, { withFileTypes: true });
     } catch {
       return;
     }
     for (const ent of entries) {
       if (out.length >= limit) break;
       if (IGNORE_DIRS.has(ent.name)) continue;
-      const full = path19.join(dir, ent.name);
+      const full = path21.join(dir, ent.name);
       if (ent.isDirectory()) {
         await walk(full);
       } else if (ent.isFile()) {
-        const rel = path19.relative(root, full).replace(/\\/g, "/");
+        const rel = path21.relative(root, full).replace(/\\/g, "/");
         if (re.test(rel)) out.push(rel);
       }
     }
@@ -4229,16 +4440,16 @@ async function findWorkspaceFiles(glob = "**/*", limit = 200) {
 }
 
 // src/tools/searchTextHelper.ts
-var fs23 = __toESM(require("fs"));
+var fs25 = __toESM(require("fs"));
 init_runtimeHost();
 
 // src/tools/snapshotDiff.ts
-var path21 = __toESM(require("path"));
+var path23 = __toESM(require("path"));
 init_runtimeHost();
 
 // src/tools/diffPreview.ts
-var fs21 = __toESM(require("fs"));
-var path20 = __toESM(require("path"));
+var fs23 = __toESM(require("fs"));
+var path22 = __toESM(require("path"));
 init_runtimeHost();
 async function openDiffPreview(_diffProvider, callId, name, args) {
   if (!["edit_file", "replace_lines", "create_file"].includes(name)) return void 0;
@@ -4249,7 +4460,7 @@ async function openDiffPreview(_diffProvider, callId, name, args) {
     let originalText = "";
     let fileExists = true;
     try {
-      originalText = await fs21.promises.readFile(targetPath, "utf8");
+      originalText = await fs23.promises.readFile(targetPath, "utf8");
     } catch (err) {
       fileExists = false;
     }
@@ -4272,7 +4483,7 @@ async function openDiffPreview(_diffProvider, callId, name, args) {
     }
     await getRuntimeHost().editor?.openDiffProposed?.(
       fileExists ? relPath : null,
-      `proposed_${callId}_${path20.basename(relPath)}`,
+      `proposed_${callId}_${path22.basename(relPath)}`,
       proposedText,
       `Studio Companion: Proposed ${relPath}`
     );
@@ -4283,7 +4494,7 @@ async function openDiffPreview(_diffProvider, callId, name, args) {
 }
 
 // src/tools/fileSnapshots.ts
-var fs22 = __toESM(require("fs"));
+var fs24 = __toESM(require("fs"));
 init_runtimeHost();
 async function captureSnapshot(name, args) {
   if (!["create_file", "edit_file", "replace_lines"].includes(name)) return null;
@@ -4291,7 +4502,7 @@ async function captureSnapshot(name, args) {
   if (!relPath) return null;
   try {
     const targetPath = resolveWorkspacePath(relPath);
-    const previousContent = await fs22.promises.readFile(targetPath, "utf8");
+    const previousContent = await fs24.promises.readFile(targetPath, "utf8");
     return { path: relPath, existed: true, previousContent };
   } catch {
     return { path: relPath, existed: false, previousContent: "" };
@@ -4303,9 +4514,9 @@ async function revertSnapshots(snapshots) {
     try {
       const targetPath = resolveWorkspacePath(snap.path);
       if (snap.existed) {
-        await fs22.promises.writeFile(targetPath, snap.previousContent, "utf8");
+        await fs24.promises.writeFile(targetPath, snap.previousContent, "utf8");
       } else {
-        await fs22.promises.unlink(targetPath).catch((err) => {
+        await fs24.promises.unlink(targetPath).catch((err) => {
           if (err?.code !== "ENOENT") throw err;
         });
       }
@@ -4320,7 +4531,7 @@ async function computeFileDiffFromSnapshot(snap) {
   let after = "";
   try {
     const targetPath = resolveWorkspacePath(snap.path);
-    after = await fs22.promises.readFile(targetPath, "utf8");
+    after = await fs24.promises.readFile(targetPath, "utf8");
   } catch {
     after = "";
   }
@@ -4342,9 +4553,9 @@ function resolveWorkspacePath(relPath) {
   if (!root) {
     throw new Error("No workspace folder is open.");
   }
-  const normalized = path21.normalize(relPath).replace(/^(\.\.[/\\])+/, "");
-  const resolved = path21.resolve(root, normalized);
-  if (resolved !== root && !resolved.startsWith(root + path21.sep)) {
+  const normalized = path23.normalize(relPath).replace(/^(\.\.[/\\])+/, "");
+  const resolved = path23.resolve(root, normalized);
+  if (resolved !== root && !resolved.startsWith(root + path23.sep)) {
     throw new Error(`Invalid workspace path: ${relPath}`);
   }
   return resolved;
@@ -4398,9 +4609,9 @@ async function searchWorkspaceText(query, glob, queryRe, indexedHits) {
     if (isSensitiveFilePath(rel)) continue;
     try {
       const fullPath = resolveWorkspacePath(rel);
-      const stat = await fs23.promises.stat(fullPath);
+      const stat = await fs25.promises.stat(fullPath);
       if (stat.size > 512 * 1024) continue;
-      const text = await fs23.promises.readFile(fullPath, "utf8");
+      const text = await fs25.promises.readFile(fullPath, "utf8");
       const matched = queryRe ? queryRe.test(text) : text.includes(query);
       if (!matched) continue;
       text.split("\n").forEach((line, i) => {
@@ -4443,9 +4654,9 @@ async function executeReadTool(name, args) {
       if (!relPath) return { output: 'Tool error: Missing required "path" argument.' };
       if (isSensitiveFilePath(relPath)) return { output: `Blocked: "${relPath}" is a protected secret/sensitive file.` };
       const fullPath = resolveWorkspacePath(relPath);
-      const stat = await fs24.promises.stat(fullPath);
+      const stat = await fs26.promises.stat(fullPath);
       if (stat.size > 1024 * 1024) return { output: `File too large (${Math.round(stat.size / 1024)} KB). Use search_text or smaller target files.` };
-      const text = await fs24.promises.readFile(fullPath, "utf8");
+      const text = await fs26.promises.readFile(fullPath, "utf8");
       const lines = text.split("\n");
       const start = Math.max(1, Number(args.startLine ?? args.start_line) || 1);
       const end = Math.max(start, Math.min(lines.length, Number(args.endLine ?? args.end_line) || lines.length));
@@ -4488,19 +4699,19 @@ async function executeReadTool(name, args) {
 }
 
 // src/tools/terminalCwd.ts
-var fs25 = __toESM(require("fs"));
-var path22 = __toESM(require("path"));
-var isInsideRoot = (root, target) => target === root || target.startsWith(root + path22.sep);
+var fs27 = __toESM(require("fs"));
+var path24 = __toESM(require("path"));
+var isInsideRoot = (root, target) => target === root || target.startsWith(root + path24.sep);
 function resolveTerminalCommandAndCwd(workspaceRoot, rawCwd, rawCommand) {
-  const root = path22.resolve(workspaceRoot);
+  const root = path24.resolve(workspaceRoot);
   let targetCwd = root;
   if (typeof rawCwd === "string" && rawCwd.trim()) {
     const sub = rawCwd.trim();
-    const resolved = path22.resolve(root, sub);
+    const resolved = path24.resolve(root, sub);
     if (!isInsideRoot(root, resolved)) {
       return { error: `Tool error: cwd "${sub}" must stay inside the open VS Code workspace.` };
     }
-    if (!fs25.existsSync(resolved) || !fs25.statSync(resolved).isDirectory()) {
+    if (!fs27.existsSync(resolved) || !fs27.statSync(resolved).isDirectory()) {
       return { error: `Tool error: cwd directory "${sub}" does not exist in workspace.` };
     }
     targetCwd = resolved;
@@ -4510,18 +4721,18 @@ function resolveTerminalCommandAndCwd(workspaceRoot, rawCwd, rawCommand) {
   if (cdMatch) {
     const cdArg = (cdMatch[1] || cdMatch[2] || cdMatch[3] || "").trim();
     const rest = (cdMatch[4] || "").trim();
-    if (cdArg && path22.isAbsolute(cdArg)) {
-      const absTarget = path22.resolve(cdArg);
+    if (cdArg && path24.isAbsolute(cdArg)) {
+      const absTarget = path24.resolve(cdArg);
       if (isInsideRoot(root, absTarget)) {
-        if (!fs25.existsSync(absTarget) || !fs25.statSync(absTarget).isDirectory()) {
-          const rel = path22.relative(root, absTarget) || ".";
+        if (!fs27.existsSync(absTarget) || !fs27.statSync(absTarget).isDirectory()) {
+          const rel = path24.relative(root, absTarget) || ".";
           return { error: `Tool error: Subdirectory "${rel}" does not exist in workspace.` };
         }
         targetCwd = absTarget;
         command = rest;
       } else {
         return {
-          error: `Tool error: Do not use absolute path "${cdArg}". Workspace root is "${path22.basename(root)}". Use cwd: "<subdir>" or "cd <subdir> && ..." instead.`
+          error: `Tool error: Do not use absolute path "${cdArg}". Workspace root is "${path24.basename(root)}". Use cwd: "<subdir>" or "cd <subdir> && ..." instead.`
         };
       }
     }
@@ -4532,17 +4743,17 @@ function resolveTerminalCommandAndCwd(workspaceRoot, rawCwd, rawCommand) {
 
 // src/tools/terminalExec.ts
 var import_child_process6 = require("child_process");
-var fs27 = __toESM(require("fs"));
-var os5 = __toESM(require("os"));
-var path24 = __toESM(require("path"));
+var fs29 = __toESM(require("fs"));
+var os6 = __toESM(require("os"));
+var path26 = __toESM(require("path"));
 init_logger();
 
 // src/tools/terminalProcessRegistry.ts
 var import_child_process5 = require("child_process");
 
 // src/core/config/contextConfig.ts
-var fs26 = __toESM(require("fs"));
-var path23 = __toESM(require("path"));
+var fs28 = __toESM(require("fs"));
+var path25 = __toESM(require("path"));
 init_runtimeHost();
 
 // src/core/config/contextConfigLoader.ts
@@ -4637,23 +4848,23 @@ var CONFIG_REL = [".studio_companion", "config", "context_config.json"];
 var LEGACY_CONFIG_REL = [".studio_companion", "context_config.json"];
 function getContextConfigPath() {
   const root = getRuntimeHost().getWorkspaceRoot();
-  return root ? path23.join(root, ...CONFIG_REL) : null;
+  return root ? path25.join(root, ...CONFIG_REL) : null;
 }
 async function ensureContextConfigPath() {
   const root = getRuntimeHost().getWorkspaceRoot();
   if (!root) return null;
-  const dirPath = path23.join(root, ".studio_companion", "config");
-  const filePath = path23.join(root, ...CONFIG_REL);
-  const legacyPath = path23.join(root, ...LEGACY_CONFIG_REL);
+  const dirPath = path25.join(root, ".studio_companion", "config");
+  const filePath = path25.join(root, ...CONFIG_REL);
+  const legacyPath = path25.join(root, ...LEGACY_CONFIG_REL);
   try {
-    fs26.mkdirSync(dirPath, { recursive: true });
-    if (!fs26.existsSync(filePath)) {
-      if (fs26.existsSync(legacyPath)) {
-        fs26.writeFileSync(filePath, fs26.readFileSync(legacyPath));
-        fs26.unlinkSync(legacyPath);
+    fs28.mkdirSync(dirPath, { recursive: true });
+    if (!fs28.existsSync(filePath)) {
+      if (fs28.existsSync(legacyPath)) {
+        fs28.writeFileSync(filePath, fs28.readFileSync(legacyPath));
+        fs28.unlinkSync(legacyPath);
       } else {
         const seed = { model_context_limits: {}, notes: DEFAULT_CONTEXT_CONFIG.notes };
-        fs26.writeFileSync(filePath, JSON.stringify(seed, null, 2) + "\n", "utf8");
+        fs28.writeFileSync(filePath, JSON.stringify(seed, null, 2) + "\n", "utf8");
       }
     }
     return filePath;
@@ -4666,7 +4877,7 @@ async function readContextConfig() {
   const vsDef = readHostDefaults();
   if (!filePath) return vsDef;
   try {
-    const parsed = JSON.parse(fs26.readFileSync(filePath, "utf8"));
+    const parsed = JSON.parse(fs28.readFileSync(filePath, "utf8"));
     return mergeParsedContextConfig(parsed, vsDef);
   } catch (err) {
     return vsDef;
@@ -4685,9 +4896,9 @@ async function syncModelsInContextConfig(models) {
   }
   if (changed) {
     try {
-      const disk = JSON.parse(fs26.readFileSync(filePath, "utf8"));
+      const disk = JSON.parse(fs28.readFileSync(filePath, "utf8"));
       disk.model_context_limits = cfg.model_context_limits;
-      fs26.writeFileSync(filePath, JSON.stringify(disk, null, 2) + "\n", "utf8");
+      fs28.writeFileSync(filePath, JSON.stringify(disk, null, 2) + "\n", "utf8");
     } catch (err) {
     }
   }
@@ -4771,23 +4982,23 @@ function buildTerminalEnv(cwd) {
   const env5 = { ...process.env };
   const extraBins = [];
   for (const vName of [".venv", "venv"]) {
-    const vDir = path24.join(cwd, vName);
-    const binDir = path24.join(vDir, process.platform === "win32" ? "Scripts" : "bin");
-    if (fs27.existsSync(binDir)) {
+    const vDir = path26.join(cwd, vName);
+    const binDir = path26.join(vDir, process.platform === "win32" ? "Scripts" : "bin");
+    if (fs29.existsSync(binDir)) {
       extraBins.push(binDir);
       env5.VIRTUAL_ENV = vDir;
       break;
     }
   }
-  const nmBin = path24.join(cwd, "node_modules", ".bin");
-  if (fs27.existsSync(nmBin)) extraBins.push(nmBin);
-  const localBin = path24.join(os5.homedir(), ".local", "bin");
-  if (fs27.existsSync(localBin)) extraBins.push(localBin);
-  if (extraBins.length > 0) env5.PATH = `${extraBins.join(path24.delimiter)}${path24.delimiter}${env5.PATH || ""}`;
+  const nmBin = path26.join(cwd, "node_modules", ".bin");
+  if (fs29.existsSync(nmBin)) extraBins.push(nmBin);
+  const localBin = path26.join(os6.homedir(), ".local", "bin");
+  if (fs29.existsSync(localBin)) extraBins.push(localBin);
+  if (extraBins.length > 0) env5.PATH = `${extraBins.join(path26.delimiter)}${path26.delimiter}${env5.PATH || ""}`;
   return env5;
 }
 function runStreamingTerminal(callId, command, cwd, onChunk, timeoutMs = 45e3) {
-  return new Promise((resolve7) => {
+  return new Promise((resolve9) => {
     const env5 = buildTerminalEnv(cwd);
     logInfo("Terminal", `Exec cmd="${command}" cwd="${cwd}" venv=${env5.VIRTUAL_ENV || "none"}`);
     const child = (0, import_child_process6.spawn)(command, { cwd, shell: true, env: env5, detached: process.platform !== "win32", stdio: ["ignore", "pipe", "pipe"] });
@@ -4819,7 +5030,7 @@ function runStreamingTerminal(callId, command, cwd, onChunk, timeoutMs = 45e3) {
       }
       flushChunk();
       unregisterTerminalProcess(callId);
-      resolve7(formatTerminalResult(command, out, err, killedByTimeout, timeoutMs, signal, code));
+      resolve9(formatTerminalResult(command, out, err, killedByTimeout, timeoutMs, signal, code));
     };
     registerTerminalProcess(callId, child, () => finish(null, "SIGTERM"));
     const timer = setTimeout(() => {
@@ -4849,8 +5060,8 @@ function runStreamingTerminal(callId, command, cwd, onChunk, timeoutMs = 45e3) {
 }
 
 // src/tools/testTools.ts
-var fs28 = __toESM(require("fs"));
-var path25 = __toESM(require("path"));
+var fs30 = __toESM(require("fs"));
+var path27 = __toESM(require("path"));
 
 // src/tools/testOutputParser.ts
 function parseTestOutput(stack, raw) {
@@ -4895,25 +5106,25 @@ ${tail}`
 
 // src/tools/testTools.ts
 function detectRunnerInDir(cwd) {
-  if (fs28.existsSync(path25.join(cwd, "Cargo.toml"))) {
+  if (fs30.existsSync(path27.join(cwd, "Cargo.toml"))) {
     return { stack: "rust", runner: "cargo test", testCommand: "cargo test", checkCommand: "cargo check --message-format=short", cwd };
   }
-  const pkgPath = path25.join(cwd, "package.json");
-  if (fs28.existsSync(pkgPath)) {
+  const pkgPath = path27.join(cwd, "package.json");
+  if (fs30.existsSync(pkgPath)) {
     try {
-      const pkg = JSON.parse(fs28.readFileSync(pkgPath, "utf8"));
-      const hasTsc = fs28.existsSync(path25.join(cwd, "tsconfig.json")) || Boolean(pkg.devDependencies?.typescript);
+      const pkg = JSON.parse(fs30.readFileSync(pkgPath, "utf8"));
+      const hasTsc = fs30.existsSync(path27.join(cwd, "tsconfig.json")) || Boolean(pkg.devDependencies?.typescript);
       const testCmd = pkg.scripts?.test ? "npm test" : null;
       return { stack: "node", runner: testCmd || "node --test", testCommand: testCmd, checkCommand: hasTsc ? "npx tsc --noEmit" : null, cwd };
     } catch (err) {
       return { stack: "node", runner: "npm test", testCommand: "npm test", checkCommand: null, cwd };
     }
   }
-  if (fs28.existsSync(path25.join(cwd, "pyproject.toml")) || fs28.existsSync(path25.join(cwd, "pytest.ini")) || fs28.existsSync(path25.join(cwd, "uv.lock"))) {
-    const useUv = fs28.existsSync(path25.join(cwd, "uv.lock"));
+  if (fs30.existsSync(path27.join(cwd, "pyproject.toml")) || fs30.existsSync(path27.join(cwd, "pytest.ini")) || fs30.existsSync(path27.join(cwd, "uv.lock"))) {
+    const useUv = fs30.existsSync(path27.join(cwd, "uv.lock"));
     return { stack: "python", runner: useUv ? "uv run pytest" : "pytest", testCommand: useUv ? "uv run pytest -q" : "pytest -q", checkCommand: "python3 -m compileall -q .", cwd };
   }
-  if (fs28.existsSync(path25.join(cwd, "go.mod"))) {
+  if (fs30.existsSync(path27.join(cwd, "go.mod"))) {
     return { stack: "go", runner: "go test", testCommand: "go test ./...", checkCommand: "go vet ./...", cwd };
   }
   return { stack: "unknown", runner: "none", testCommand: null, checkCommand: null, cwd };
@@ -5095,8 +5306,8 @@ async function executeWebTool(name, args) {
 }
 
 // src/tools/toolFileHelpers.ts
-var fs29 = __toESM(require("fs"));
-var path26 = __toESM(require("path"));
+var fs31 = __toESM(require("fs"));
+var path28 = __toESM(require("path"));
 
 // src/core/permissions/codeQualityGuard.ts
 var CODE_EXT_RE = /\.(ts|tsx|js|jsx|mjs|cjs|py|rs|go|java|cpp|c|h|cs|rb|php|swift|kt)$/i;
@@ -5134,7 +5345,7 @@ function validateFileTarget(relPath) {
 }
 async function readBeforeOrEmpty(fullPath) {
   try {
-    return await fs29.promises.readFile(fullPath, "utf8");
+    return await fs31.promises.readFile(fullPath, "utf8");
   } catch (err) {
     return "";
   }
@@ -5162,8 +5373,8 @@ async function commitFileWrite(relPath, before, after, verb, checkFake = false) 
     if (fakeErr) return { output: fakeErr };
   }
   const fullPath = resolveWorkspacePath(relPath);
-  await fs29.promises.mkdir(path26.dirname(fullPath), { recursive: true });
-  await fs29.promises.writeFile(fullPath, after, "utf8");
+  await fs31.promises.mkdir(path28.dirname(fullPath), { recursive: true });
+  await fs31.promises.writeFile(fullPath, after, "utf8");
   return {
     output: `${verb} ${relPath}${commentPolicyNote(relPath, after)}`,
     diff: buildDiffSummary(relPath, before, after)
@@ -5171,11 +5382,11 @@ async function commitFileWrite(relPath, before, after, verb, checkFake = false) 
 }
 
 // src/core/permissions/terminalGuardrails.ts
-var path28 = __toESM(require("path"));
+var path30 = __toESM(require("path"));
 
 // src/core/permissions/terminalConfig.ts
-var fs30 = __toESM(require("fs"));
-var path27 = __toESM(require("path"));
+var fs32 = __toESM(require("fs"));
+var path29 = __toESM(require("path"));
 init_runtimeHost();
 var SAFE_PROJECT_PREFIXES = [
   "npm test",
@@ -5216,12 +5427,12 @@ var SAFE_PROJECT_PREFIXES = [
 ];
 function readProjectSafePrefixes(workspaceRoot) {
   if (!workspaceRoot) return [];
-  const cfgPath = path27.join(workspaceRoot, ".studio_companion", "config", "terminal_config.json");
-  const legacyPath = path27.join(workspaceRoot, ".studio_companion", "terminal_config.json");
-  const targetPath = fs30.existsSync(cfgPath) ? cfgPath : legacyPath;
+  const cfgPath = path29.join(workspaceRoot, ".studio_companion", "config", "terminal_config.json");
+  const legacyPath = path29.join(workspaceRoot, ".studio_companion", "terminal_config.json");
+  const targetPath = fs32.existsSync(cfgPath) ? cfgPath : legacyPath;
   try {
-    if (!fs30.existsSync(targetPath)) return [];
-    const raw = JSON.parse(fs30.readFileSync(targetPath, "utf8"));
+    if (!fs32.existsSync(targetPath)) return [];
+    const raw = JSON.parse(fs32.readFileSync(targetPath, "utf8"));
     if (!Array.isArray(raw.extra_safe_prefixes)) return [];
     return raw.extra_safe_prefixes.map((s) => String(s).trim().toLowerCase()).filter((s) => s.length > 0 && !/[;&|`$<>\n]/.test(s));
   } catch (err) {
@@ -5231,17 +5442,17 @@ function readProjectSafePrefixes(workspaceRoot) {
 function ensureTerminalConfig() {
   const root = getRuntimeHost().getWorkspaceRoot();
   if (!root) return;
-  const legacyPath = path27.join(root, ".studio_companion", "terminal_config.json");
-  const dir = path27.join(root, ".studio_companion", "config");
-  const cfgPath = path27.join(dir, "terminal_config.json");
+  const legacyPath = path29.join(root, ".studio_companion", "terminal_config.json");
+  const dir = path29.join(root, ".studio_companion", "config");
+  const cfgPath = path29.join(dir, "terminal_config.json");
   try {
-    if (!fs30.existsSync(dir)) fs30.mkdirSync(dir, { recursive: true });
-    if (!fs30.existsSync(cfgPath)) {
-      if (fs30.existsSync(legacyPath)) {
-        fs30.renameSync(legacyPath, cfgPath);
+    if (!fs32.existsSync(dir)) fs32.mkdirSync(dir, { recursive: true });
+    if (!fs32.existsSync(cfgPath)) {
+      if (fs32.existsSync(legacyPath)) {
+        fs32.renameSync(legacyPath, cfgPath);
         return;
       }
-      fs30.writeFileSync(
+      fs32.writeFileSync(
         cfgPath,
         JSON.stringify(
           {
@@ -5289,8 +5500,8 @@ function evaluateTerminalCommand(command, workspaceRoot) {
         reason: `Absolute path (${candidate}) requires human verification`
       };
     }
-    const normalizedRoot = path28.resolve(workspaceRoot);
-    const normalizedCand = path28.resolve(candidate);
+    const normalizedRoot = path30.resolve(workspaceRoot);
+    const normalizedCand = path30.resolve(candidate);
     if (!normalizedCand.startsWith(normalizedRoot)) {
       return {
         tier: "outside_project_escalate",
@@ -5319,7 +5530,7 @@ async function executeBuiltinTool(name, args, callId = "", onOutput) {
   if (name === "edit_file") {
     const err = validateFileTarget(relPath);
     if (err) return { output: err };
-    const before = await fs31.promises.readFile(resolveWorkspacePath(relPath), "utf8").catch(() => null);
+    const before = await fs33.promises.readFile(resolveWorkspacePath(relPath), "utf8").catch(() => null);
     if (before === null) return { output: `Tool error: File "${relPath}" does not exist (reverted or deleted). Use create_file instead of edit_file.` };
     const rawOld = String(args.oldText ?? args.old_text ?? "");
     if (!rawOld) return { output: 'Tool error: Missing required non-empty "oldText" argument for edit_file. Use create_file for new files or replace_lines for line ranges.' };
@@ -5332,7 +5543,7 @@ async function executeBuiltinTool(name, args, callId = "", onOutput) {
   if (name === "replace_lines") {
     const err = validateFileTarget(relPath);
     if (err) return { output: err };
-    const before = await fs31.promises.readFile(resolveWorkspacePath(relPath), "utf8").catch(() => null);
+    const before = await fs33.promises.readFile(resolveWorkspacePath(relPath), "utf8").catch(() => null);
     if (before === null) return { output: `Tool error: File "${relPath}" does not exist (reverted or deleted). Use create_file instead of edit_file.` };
     const spliced = spliceLineRange(before, args.startLine ?? args.start_line, args.endLine ?? args.end_line, String(args.newText ?? args.new_text ?? ""));
     const limitErr = checkFileLineLimit(relPath, spliced.after);
@@ -5597,8 +5808,8 @@ init_logger();
 var vscode9 = __toESM(require("vscode"));
 
 // src/core/config/themeConfig.ts
-var fs32 = __toESM(require("fs"));
-var path29 = __toESM(require("path"));
+var fs34 = __toESM(require("fs"));
+var path31 = __toESM(require("path"));
 init_runtimeHost();
 init_logger();
 var AVAILABLE_THEMES = ["default", "cyberpunk", "aurora", "sunset", "oceanic", "synthwave"];
@@ -5611,7 +5822,7 @@ var DEFAULT_THEME_CONFIG = {
 };
 function getThemeConfigPath() {
   const root = getRuntimeHost().getWorkspaceRoot();
-  return root ? path29.join(root, ".studio_companion", "config", "theme_config.json") : null;
+  return root ? path31.join(root, ".studio_companion", "config", "theme_config.json") : null;
 }
 function normalizeThemeName(raw) {
   const val = String(raw || "").trim().toLowerCase();
@@ -5621,9 +5832,9 @@ async function ensureThemeConfig() {
   const filePath = getThemeConfigPath();
   if (!filePath) return null;
   try {
-    fs32.mkdirSync(path29.dirname(filePath), { recursive: true });
-    if (!fs32.existsSync(filePath)) {
-      fs32.writeFileSync(filePath, JSON.stringify({ available_themes: [...AVAILABLE_THEMES], overrides: {} }, null, 2) + "\n", "utf8");
+    fs34.mkdirSync(path31.dirname(filePath), { recursive: true });
+    if (!fs34.existsSync(filePath)) {
+      fs34.writeFileSync(filePath, JSON.stringify({ available_themes: [...AVAILABLE_THEMES], overrides: {} }, null, 2) + "\n", "utf8");
     }
     return filePath;
   } catch (err) {
@@ -5642,7 +5853,7 @@ async function readThemeConfig() {
   if (!filePath) return { ...DEFAULT_THEME_CONFIG, ...vsDef };
   try {
     await ensureThemeConfig();
-    const raw = await fs32.promises.readFile(filePath, "utf8");
+    const raw = await fs34.promises.readFile(filePath, "utf8");
     const parsed = JSON.parse(raw);
     const overrides = {};
     if (parsed.overrides && typeof parsed.overrides === "object") {
@@ -5665,7 +5876,7 @@ async function writeThemeSelection(theme) {
   const current = await readThemeConfig();
   const next = { ...current, theme: normalizeThemeName(theme), available_themes: [...AVAILABLE_THEMES] };
   const filePath = await ensureThemeConfig();
-  if (filePath) fs32.writeFileSync(filePath, JSON.stringify(next, null, 2) + "\n", "utf8");
+  if (filePath) fs34.writeFileSync(filePath, JSON.stringify(next, null, 2) + "\n", "utf8");
   return next;
 }
 
@@ -5677,6 +5888,7 @@ var SETTINGS_SCHEMA = [
   { key: "maxToolRetries", kind: "integer", defaultValue: 3, min: 1, max: 10, label: "Max Tool Retries", category: "Development & Granularity" },
   { key: "temperature", kind: "number", defaultValue: 0.2, min: 0, max: 2, step: 0.1, label: "Temperature", category: "Development & Granularity" },
   { key: "verifyCommand", kind: "string", defaultValue: "", label: "Verify Command", category: "Development & Granularity" },
+  { key: "qualityCheckMode", kind: "select", defaultValue: "combined", label: "Quality Check Mode", category: "Development & Granularity" },
   { key: "performanceProfile", kind: "select", defaultValue: "medium", label: "Performance Profile", category: "Performance & Model Resources" },
   { key: "defaultContextLimit", kind: "integer", defaultValue: 8192, min: 512, step: 512, isPerfPresetKey: true, label: "Context Limit", category: "Performance & Model Resources" },
   { key: "lmstudioLoadEvalBatchSize", kind: "integer", defaultValue: 512, min: 1, step: 32, isPerfPresetKey: true, label: "Eval Batch Size", category: "Performance & Model Resources" },
@@ -6069,23 +6281,23 @@ async function compactOrTrimInPlace(client, modelId, history, messages, signal, 
 }
 
 // src/tools/toolStepExecutor.ts
-var path32 = __toESM(require("path"));
+var path34 = __toESM(require("path"));
 
 // src/core/permissions/decisionEngine.ts
 init_runtimeHost();
-var fs34 = __toESM(require("fs"));
-var path31 = __toESM(require("path"));
+var fs36 = __toESM(require("fs"));
+var path33 = __toESM(require("path"));
 
 // src/core/permissions/permissions.ts
 init_runtimeHost();
 init_workspaceRoot();
-var fs33 = __toESM(require("fs"));
-var path30 = __toESM(require("path"));
+var fs35 = __toESM(require("fs"));
+var path32 = __toESM(require("path"));
 var cachedPrefixes = null;
 var cachedAt = 0;
 function getPermissionsPath() {
   const root = getActiveWorkspaceRootPath();
-  return root ? path30.join(root, ".studio_companion", "config", "permissions.json") : null;
+  return root ? path32.join(root, ".studio_companion", "config", "permissions.json") : null;
 }
 function extractCommandPrefix(command) {
   const cleaned = String(command || "").trim().replace(/\s+/g, " ");
@@ -6102,9 +6314,9 @@ function readAllowedSync() {
   const fromSettings = (getRuntimeHost().getSetting("allowedTerminalCommands") || []).map((s) => String(s).trim()).filter(Boolean);
   const p = getPermissionsPath();
   let fromFile = [];
-  if (p && fs33.existsSync(p)) {
+  if (p && fs35.existsSync(p)) {
     try {
-      const parsed = JSON.parse(fs33.readFileSync(p, "utf8"));
+      const parsed = JSON.parse(fs35.readFileSync(p, "utf8"));
       if (Array.isArray(parsed.allowedCommands)) {
         fromFile = parsed.allowedCommands.map((s) => String(s).trim()).filter(Boolean);
       }
@@ -6131,8 +6343,8 @@ async function allowCommandPrefix(command) {
   cachedPrefixes = next;
   cachedAt = Date.now();
   try {
-    fs33.mkdirSync(path30.dirname(p), { recursive: true });
-    await fs33.promises.writeFile(p, JSON.stringify({ allowedCommands: next }, null, 2) + "\n", "utf8");
+    fs35.mkdirSync(path32.dirname(p), { recursive: true });
+    await fs35.promises.writeFile(p, JSON.stringify({ allowedCommands: next }, null, 2) + "\n", "utf8");
   } catch (err) {
     console.warn("[permissions] write failed:", err);
   }
@@ -6142,10 +6354,10 @@ async function allowCommandPrefix(command) {
 // src/core/permissions/decisionEngine.ts
 function readPolicyRuleOutcome(root, keys) {
   if (!root) return null;
-  const full = path31.join(root, ".studio_companion", "config", "permissions.json");
+  const full = path33.join(root, ".studio_companion", "config", "permissions.json");
   try {
-    if (!fs34.existsSync(full)) return null;
-    const parsed = JSON.parse(fs34.readFileSync(full, "utf8"));
+    if (!fs36.existsSync(full)) return null;
+    const parsed = JSON.parse(fs36.readFileSync(full, "utf8"));
     const match = (list) => Array.isArray(list) && keys.some((k) => list.includes(k));
     if (match(parsed.deny)) return "deny";
     if (match(parsed.escalate)) return "escalate";
@@ -6419,10 +6631,10 @@ function isOutsideProjectPath(rawPath, workspaceRoot) {
   const p = rawPath.trim();
   if (!p) return false;
   if (p.startsWith("~/") || /(^|[\\/])\.\.([\\/]|$)/.test(p)) return true;
-  if (path32.isAbsolute(p)) {
+  if (path34.isAbsolute(p)) {
     if (!workspaceRoot) return true;
-    const rel = path32.relative(path32.resolve(workspaceRoot), path32.resolve(p));
-    return rel.startsWith("..") || path32.isAbsolute(rel);
+    const rel = path34.relative(path34.resolve(workspaceRoot), path34.resolve(p));
+    return rel.startsWith("..") || path34.isAbsolute(rel);
   }
   return false;
 }
@@ -6447,39 +6659,39 @@ init_ruleset();
 init_fileLimitGuard();
 
 // src/infra/storage/projectPad.ts
-var fs38 = __toESM(require("fs"));
-var path35 = __toESM(require("path"));
+var fs40 = __toESM(require("fs"));
+var path37 = __toESM(require("path"));
 init_workspaceRoot();
 init_logger();
 
 // src/infra/storage/projectRunInfo.ts
-var fs35 = __toESM(require("fs"));
-var path33 = __toESM(require("path"));
+var fs37 = __toESM(require("fs"));
+var path35 = __toESM(require("path"));
 function extractProjectRunSection(root, scanned) {
   const cmds = [];
-  const pkgPath = path33.join(root, "package.json");
-  if (fs35.existsSync(pkgPath)) {
+  const pkgPath = path35.join(root, "package.json");
+  if (fs37.existsSync(pkgPath)) {
     try {
-      const pkg = JSON.parse(fs35.readFileSync(pkgPath, "utf8"));
+      const pkg = JSON.parse(fs37.readFileSync(pkgPath, "utf8"));
       for (const k of ["dev", "start", "build", "test", "package"]) {
         if (pkg.scripts?.[k]) cmds.push(`- **${k}:** \`npm run ${k}\` (\`${pkg.scripts[k]}\`)`);
       }
     } catch {
     }
   }
-  if (fs35.existsSync(path33.join(root, "pyproject.toml")) || fs35.existsSync(path33.join(root, "uv.lock"))) {
-    const useUv = fs35.existsSync(path33.join(root, "uv.lock"));
+  if (fs37.existsSync(path35.join(root, "pyproject.toml")) || fs37.existsSync(path35.join(root, "uv.lock"))) {
+    const useUv = fs37.existsSync(path35.join(root, "uv.lock"));
     cmds.push(`- **test:** \`${useUv ? "uv run pytest -q" : "python3 -m pytest -q"}\``);
   }
-  if (fs35.existsSync(path33.join(root, "Cargo.toml"))) cmds.push("- **run / test:** `cargo run` / `cargo test`");
-  if (fs35.existsSync(path33.join(root, "go.mod"))) cmds.push("- **run / test:** `go run .` / `go test ./...`");
+  if (fs37.existsSync(path35.join(root, "Cargo.toml"))) cmds.push("- **run / test:** `cargo run` / `cargo test`");
+  if (fs37.existsSync(path35.join(root, "go.mod"))) cmds.push("- **run / test:** `go run .` / `go test ./...`");
   const entries = scanned.map((f) => f.relPath).filter((p) => /^(src\/)?(main|app|server|index|manage)\.(py|ts|js|go|rs)$/i.test(p)).slice(0, 4);
   if (entries.length) cmds.push(`- **entry points:** ${entries.map((e) => `\`${e}\``).join(", ")}`);
   let completedTail = "";
   try {
-    const compPath = path33.join(root, ".studio_companion", "scratch_pad", "completed.md");
-    if (fs35.existsSync(compPath)) {
-      const lines = fs35.readFileSync(compPath, "utf8").split(/\r?\n/).filter((l) => l.startsWith("- "));
+    const compPath = path35.join(root, ".studio_companion", "scratch_pad", "completed.md");
+    if (fs37.existsSync(compPath)) {
+      const lines = fs37.readFileSync(compPath, "utf8").split(/\r?\n/).filter((l) => l.startsWith("- "));
       if (lines.length) completedTail = lines.slice(-6).join("\n");
     }
   } catch {
@@ -6491,11 +6703,11 @@ function extractProjectRunSection(root, scanned) {
 }
 
 // src/infra/storage/projectPadSummarizer.ts
-var fs36 = __toESM(require("fs"));
+var fs38 = __toESM(require("fs"));
 init_logger();
 async function loadManifest(manifestPath) {
   try {
-    if (fs36.existsSync(manifestPath)) return JSON.parse(await fs36.promises.readFile(manifestPath, "utf8"));
+    if (fs38.existsSync(manifestPath)) return JSON.parse(await fs38.promises.readFile(manifestPath, "utf8"));
   } catch (err) {
     logWarn("ProjectPad", "Corrupt manifest; starting fresh", err);
   }
@@ -6551,8 +6763,8 @@ async function populateManifestSummaries(manifest, changed, client, modelId, ski
 }
 
 // src/infra/storage/projectPadWriter.ts
-var fs37 = __toESM(require("fs"));
-var path34 = __toESM(require("path"));
+var fs39 = __toESM(require("fs"));
+var path36 = __toESM(require("path"));
 init_workspaceRoot();
 var PAD_REL = [".studio_companion", "scratch_pad", "project_pad"];
 var cachedPadIdx = null;
@@ -6562,11 +6774,11 @@ function setCachedPadIndex(idxPath, text) {
 function readProjectPadIndexSync() {
   const root = getActiveWorkspaceRootPath();
   if (!root) return "";
-  const idxPath = path34.join(root, ...PAD_REL, "_index.md");
+  const idxPath = path36.join(root, ...PAD_REL, "_index.md");
   const now = Date.now();
   if (cachedPadIdx && cachedPadIdx.path === idxPath && now - cachedPadIdx.at < 2e3) return cachedPadIdx.text;
   try {
-    const text = fs37.existsSync(idxPath) ? fs37.readFileSync(idxPath, "utf8").trim() : "";
+    const text = fs39.existsSync(idxPath) ? fs39.readFileSync(idxPath, "utf8").trim() : "";
     cachedPadIdx = { path: idxPath, at: now, text };
     return text;
   } catch {
@@ -6603,9 +6815,9 @@ async function writeDirectoryPads(padDir, scanned, manifest, dirtyDirs, isFirstI
         if (f.exports.length) lines.push(`  - Exports: \`${f.exports.slice(0, 6).join("`, `")}\``);
         if (f.imports.length) lines.push(`  - Calls: \`${f.imports.slice(0, 6).join("`, `")}\``);
       }
-      const padOutPath = path34.join(padDir, padFile);
-      if (isFirstInit || dirtyDirs.has(relDir) || !fs37.existsSync(padOutPath)) {
-        await fs37.promises.writeFile(padOutPath, lines.join("\n") + "\n", "utf8");
+      const padOutPath = path36.join(padDir, padFile);
+      if (isFirstInit || dirtyDirs.has(relDir) || !fs39.existsSync(padOutPath)) {
+        await fs39.promises.writeFile(padOutPath, lines.join("\n") + "\n", "utf8");
       }
     }
     const padRefs = clusters.map((c) => `\`${slug}${c.suffix}.md\``).join(", ");
@@ -6632,9 +6844,9 @@ async function refreshProjectPadFast() {
 async function runProjectRead(client, modelId, onStatus, signal, skipLlm = false) {
   const root = getActiveWorkspaceRootPath();
   if (!root) throw new Error("Open a workspace folder to run /project_read.");
-  const padDir = path35.join(root, ...PAD_REL);
-  await fs38.promises.mkdir(padDir, { recursive: true });
-  const manifestPath = path35.join(padDir, ".manifest.json");
+  const padDir = path37.join(root, ...PAD_REL);
+  await fs40.promises.mkdir(padDir, { recursive: true });
+  const manifestPath = path37.join(padDir, ".manifest.json");
   const manifest = await loadManifest(manifestPath);
   onStatus?.("Scanning workspace files for project_pad...");
   const workerScanned = await runRepoWorkerTask("scanProject", { rootDir: root, maxFiles: 400 });
@@ -6645,7 +6857,7 @@ async function runProjectRead(client, modelId, onStatus, signal, skipLlm = false
   let removedCount = 0;
   for (const key of Object.keys(manifest)) {
     if (activeSet.has(key)) continue;
-    const norm2 = path35.dirname(key).replace(/\\/g, "/");
+    const norm2 = path37.dirname(key).replace(/\\/g, "/");
     dirtyDirs.add(norm2 === "." ? "." : norm2);
     delete manifest[key];
     removedCount++;
@@ -6655,17 +6867,17 @@ async function runProjectRead(client, modelId, onStatus, signal, skipLlm = false
     return !prev || prev.mtimeMs !== f.mtimeMs || prev.size !== f.size || !prev.summary;
   });
   for (const f of changed) dirtyDirs.add(f.relDir);
-  if (!isFirstInit && changed.length === 0 && removedCount === 0 && fs38.existsSync(path35.join(padDir, "_index.md"))) {
+  if (!isFirstInit && changed.length === 0 && removedCount === 0 && fs40.existsSync(path37.join(padDir, "_index.md"))) {
     return { totalFiles: scanned.length, updatedFiles: 0, padFiles: 0, indexContent: readProjectPadIndexSync() };
   }
   await populateManifestSummaries(manifest, changed, client, modelId, skipLlm, onStatus, signal);
   const { indexRows, writtenPads, dirCount } = await writeDirectoryPads(padDir, scanned, manifest, dirtyDirs, isFirstInit);
   const runLines = extractProjectRunSection(root, scanned);
   const indexContent = ["# Project Pad Index (.studio_companion/scratch_pad/project_pad)", "", `Indexed ${scanned.length} file(s) across ${dirCount} directory(s).`, "Read a directory pad below with `read_file` before opening raw source files.", "", ...runLines, "## Directories", ...indexRows].join("\n");
-  const idxPath = path35.join(padDir, "_index.md");
-  await fs38.promises.writeFile(idxPath, indexContent + "\n", "utf8");
+  const idxPath = path37.join(padDir, "_index.md");
+  await fs40.promises.writeFile(idxPath, indexContent + "\n", "utf8");
   setCachedPadIndex(idxPath, indexContent.trim());
-  await fs38.promises.writeFile(manifestPath, JSON.stringify(manifest, null, 2), "utf8");
+  await fs40.promises.writeFile(manifestPath, JSON.stringify(manifest, null, 2), "utf8");
   logInfo("ProjectPad", `Indexed ${scanned.length} files (${changed.length} updated) into ${writtenPads.size} pad file(s)`);
   return { totalFiles: scanned.length, updatedFiles: changed.length, padFiles: writtenPads.size, indexContent };
 }
@@ -6716,15 +6928,15 @@ init_methodology();
 init_context();
 
 // src/engine/context/systemPromptContext.ts
-var fs39 = __toESM(require("fs"));
-var path36 = __toESM(require("path"));
+var fs41 = __toESM(require("fs"));
+var path38 = __toESM(require("path"));
 init_runtimeHost();
 init_logger();
 function readScratchTail(root, rel, limit) {
   try {
-    const filePath = path36.join(root, ".studio_companion", "scratch_pad", rel);
-    if (!fs39.existsSync(filePath)) return "";
-    const text = fs39.readFileSync(filePath, "utf8").trim();
+    const filePath = path38.join(root, ".studio_companion", "scratch_pad", rel);
+    if (!fs41.existsSync(filePath)) return "";
+    const text = fs41.readFileSync(filePath, "utf8").trim();
     if (!text || /^#[^\n]+\n+_(None yet|No pending tasks|Not selected)\._$/i.test(text)) return "";
     return text.length > limit ? text.slice(-limit) : text;
   } catch (err) {
@@ -6767,12 +6979,12 @@ function readCustomSystemInstructions() {
 ${globalCustom}`);
   const root = getRuntimeHost().getWorkspaceRoot();
   if (!root) return parts.join("\n\n");
-  const cfgPath = path36.join(root, ".studio_companion", "config", "system_prompt.md");
-  const legacyPath = path36.join(root, ".studio_companion", "system_prompt.md");
-  const target = fs39.existsSync(cfgPath) ? cfgPath : legacyPath;
+  const cfgPath = path38.join(root, ".studio_companion", "config", "system_prompt.md");
+  const legacyPath = path38.join(root, ".studio_companion", "system_prompt.md");
+  const target = fs41.existsSync(cfgPath) ? cfgPath : legacyPath;
   try {
-    if (fs39.existsSync(target)) {
-      const text = fs39.readFileSync(target, "utf8").trim();
+    if (fs41.existsSync(target)) {
+      const text = fs41.readFileSync(target, "utf8").trim();
       if (text) parts.push(`Project Instructions (.studio_companion/config/system_prompt.md):
 ${text}`);
     }
@@ -7470,14 +7682,14 @@ var vscode14 = __toESM(require("vscode"));
 init_scratchpad();
 
 // src/infra/storage/sessions.ts
-var fs41 = __toESM(require("fs"));
-var path38 = __toESM(require("path"));
+var fs43 = __toESM(require("fs"));
+var path40 = __toESM(require("path"));
 init_types();
 init_logger();
 
 // src/infra/storage/sessionStore.ts
-var fs40 = __toESM(require("fs"));
-var path37 = __toESM(require("path"));
+var fs42 = __toESM(require("fs"));
+var path39 = __toESM(require("path"));
 init_workspaceRoot();
 init_logger();
 
@@ -7515,15 +7727,15 @@ function normalizeLoadedSession(parsed) {
 // src/infra/storage/sessionStore.ts
 function getSessionsDirPath() {
   const root = getActiveWorkspaceRootPath();
-  return root ? path37.join(root, ...SESSIONS_REL) : null;
+  return root ? path39.join(root, ...SESSIONS_REL) : null;
 }
 async function saveSession(session) {
   const dir = getSessionsDirPath();
   if (!dir) return;
   try {
-    await fs40.promises.mkdir(dir, { recursive: true });
-    const filePath = path37.join(dir, `${session.id}.json`);
-    await fs40.promises.writeFile(filePath, JSON.stringify(compactSessionForStorage(session)), "utf8");
+    await fs42.promises.mkdir(dir, { recursive: true });
+    const filePath = path39.join(dir, `${session.id}.json`);
+    await fs42.promises.writeFile(filePath, JSON.stringify(compactSessionForStorage(session)), "utf8");
   } catch (err) {
     logWarn("Sessions", `Failed saving session ${session.id}`, err);
   }
@@ -7532,7 +7744,7 @@ async function loadSession(sessionId) {
   const dir = getSessionsDirPath();
   if (!dir) return null;
   try {
-    const raw = await fs40.promises.readFile(path37.join(dir, `${sessionId}.json`), "utf8");
+    const raw = await fs42.promises.readFile(path39.join(dir, `${sessionId}.json`), "utf8");
     return normalizeLoadedSession(JSON.parse(raw));
   } catch (err) {
     logWarn("Sessions", `Failed loading session ${sessionId}`, err);
@@ -7543,12 +7755,12 @@ async function listSessionIdsByMtime(limit = 25) {
   const dir = getSessionsDirPath();
   if (!dir) return [];
   try {
-    const entries = await fs40.promises.readdir(dir, { withFileTypes: true });
+    const entries = await fs42.promises.readdir(dir, { withFileTypes: true });
     const stats = [];
     for (const ent of entries) {
       if (!ent.isFile() || !ent.name.startsWith("session_") || !ent.name.endsWith(".json")) continue;
       try {
-        const st = await fs40.promises.stat(path37.join(dir, ent.name));
+        const st = await fs42.promises.stat(path39.join(dir, ent.name));
         stats.push({ id: ent.name.slice(0, -".json".length), mtime: st.mtimeMs });
       } catch (err) {
         logWarn("Sessions", `Skipping unreadable session ${ent.name}`, err);
@@ -7600,7 +7812,7 @@ async function deleteSession(sessionId) {
   const dir = getSessionsDirPath();
   if (!dir) return false;
   try {
-    await fs41.promises.unlink(path38.join(dir, `${sessionId}.json`));
+    await fs43.promises.unlink(path40.join(dir, `${sessionId}.json`));
     return true;
   } catch (err) {
     logWarn("Sessions", `Failed deleting session ${sessionId}`, err);
@@ -7965,8 +8177,8 @@ var SessionController = class {
 var vscode16 = __toESM(require("vscode"));
 
 // src/personas/personas.ts
-var fs44 = __toESM(require("fs"));
-var path40 = __toESM(require("path"));
+var fs46 = __toESM(require("fs"));
+var path42 = __toESM(require("path"));
 init_runtimeHost();
 init_logger();
 
@@ -8133,26 +8345,26 @@ function parsePersonaMetadata(id, raw, filePath) {
 }
 
 // src/personas/personaDir.ts
-var fs42 = __toESM(require("fs"));
-var path39 = __toESM(require("path"));
+var fs44 = __toESM(require("fs"));
+var path41 = __toESM(require("path"));
 init_logger();
 async function syncStarterPersonaFile(filePath, content) {
-  if (!fs42.existsSync(filePath)) {
-    await fs42.promises.writeFile(filePath, content, "utf8");
+  if (!fs44.existsSync(filePath)) {
+    await fs44.promises.writeFile(filePath, content, "utf8");
     return;
   }
-  const existing = await fs42.promises.readFile(filePath, "utf8");
+  const existing = await fs44.promises.readFile(filePath, "utf8");
   if (existing.includes("only use one as a last resort") || !existing.includes("NEVER write comments")) {
-    await fs42.promises.writeFile(filePath, content, "utf8");
+    await fs44.promises.writeFile(filePath, content, "utf8");
   }
 }
 async function ensurePersonasDir() {
   const dirPath = getPersonasDirPath();
   if (!dirPath) return null;
   try {
-    await fs42.promises.mkdir(dirPath, { recursive: true });
+    await fs44.promises.mkdir(dirPath, { recursive: true });
     for (const [filename, content] of Object.entries(STARTER_PERSONAS)) {
-      await syncStarterPersonaFile(path39.join(dirPath, filename), content);
+      await syncStarterPersonaFile(path41.join(dirPath, filename), content);
     }
     return dirPath;
   } catch (err) {
@@ -8163,17 +8375,17 @@ async function ensurePersonasDir() {
 async function refreshStarterPersonas() {
   const dirPath = getPersonasDirPath();
   if (!dirPath) return 0;
-  await fs42.promises.mkdir(dirPath, { recursive: true });
+  await fs44.promises.mkdir(dirPath, { recursive: true });
   let count = 0;
   for (const [filename, content] of Object.entries(STARTER_PERSONAS)) {
-    await fs42.promises.writeFile(path39.join(dirPath, filename), content, "utf8");
+    await fs44.promises.writeFile(path41.join(dirPath, filename), content, "utf8");
     count++;
   }
   return count;
 }
 
 // src/personas/personaResolver.ts
-var fs43 = __toESM(require("fs"));
+var fs45 = __toESM(require("fs"));
 init_logger();
 function matchPersonaTokens(text, personas, stickyPersonaId) {
   const hashRe = /(?:^|\s)#([^\s#]+)/g;
@@ -8224,7 +8436,7 @@ async function resolvePersonaFromPrompt(text, personas, stickyPersonaId) {
     const loaded = [];
     let cleaned = text;
     for (const m of matched) {
-      const prompt = (await fs43.promises.readFile(m.info.filePath, "utf8")).trim();
+      const prompt = (await fs45.promises.readFile(m.info.filePath, "utf8")).trim();
       if (!prompt) continue;
       loaded.push({ info: m.info, prompt });
       cleaned = stripPersonaToken(cleaned, m.token);
@@ -8241,21 +8453,21 @@ async function resolvePersonaFromPrompt(text, personas, stickyPersonaId) {
 var PERSONAS_REL = [".studio_companion", "config", "personas"];
 function getPersonasDirPath() {
   const root = getRuntimeHost().getWorkspaceRoot();
-  return root ? path40.join(root, ...PERSONAS_REL) : null;
+  return root ? path42.join(root, ...PERSONAS_REL) : null;
 }
 function isPersonaFilePath(filePath) {
   const dir = getPersonasDirPath();
   if (!dir) return false;
-  const rel = path40.relative(dir, filePath);
-  return Boolean(rel) && !rel.startsWith("..") && !path40.isAbsolute(rel) && rel.toLowerCase().endsWith(".md");
+  const rel = path42.relative(dir, filePath);
+  return Boolean(rel) && !rel.startsWith("..") && !path42.isAbsolute(rel) && rel.toLowerCase().endsWith(".md");
 }
 async function readPersonaEntry(dirPath, name) {
   if (!name.toLowerCase().endsWith(".md")) return null;
   const id = name.slice(0, -3).trim();
   if (!id) return null;
-  const fullPath = path40.join(dirPath, name);
+  const fullPath = path42.join(dirPath, name);
   try {
-    return parsePersonaMetadata(id, await fs44.promises.readFile(fullPath, "utf8"), fullPath);
+    return parsePersonaMetadata(id, await fs46.promises.readFile(fullPath, "utf8"), fullPath);
   } catch {
     return { id, name: id, description: "", filePath: fullPath };
   }
@@ -8264,7 +8476,7 @@ async function listPersonas() {
   const dirPath = await ensurePersonasDir();
   if (!dirPath) return [];
   try {
-    const entries = await fs44.promises.readdir(dirPath, { withFileTypes: true });
+    const entries = await fs46.promises.readdir(dirPath, { withFileTypes: true });
     const personas = [];
     for (const entry of entries) {
       if (!entry.isFile()) continue;
@@ -8282,7 +8494,7 @@ async function getPersonaById(personaId) {
   const found = personas.find((p) => p.id.toLowerCase() === personaId.toLowerCase());
   if (!found) return null;
   try {
-    const prompt = (await fs44.promises.readFile(found.filePath, "utf8")).trim();
+    const prompt = (await fs46.promises.readFile(found.filePath, "utf8")).trim();
     return { id: found.id, name: found.name, prompt, model: found.model, policy: found.policy };
   } catch {
     return null;
@@ -8294,8 +8506,8 @@ async function resolvePersonaFromPrompt2(text, stickyPersonaId) {
 }
 
 // src/pipelines/pipelines.ts
-var fs45 = __toESM(require("fs"));
-var path41 = __toESM(require("path"));
+var fs47 = __toESM(require("fs"));
+var path43 = __toESM(require("path"));
 init_logger();
 init_workspaceRoot();
 
@@ -8435,23 +8647,23 @@ var STARTER_PIPELINES = {
 var PIPELINES_REL = [".studio_companion", "config", "pipelines"];
 function getPipelinesDirPath() {
   const root = getActiveWorkspaceRootPath();
-  return root ? path41.join(root, ...PIPELINES_REL) : null;
+  return root ? path43.join(root, ...PIPELINES_REL) : null;
 }
 function isPipelineFilePath(filePath) {
   const dir = getPipelinesDirPath();
   if (!dir) return false;
-  const rel = path41.relative(dir, filePath);
-  return Boolean(rel) && !rel.startsWith("..") && !path41.isAbsolute(rel) && rel.toLowerCase().endsWith(".json");
+  const rel = path43.relative(dir, filePath);
+  return Boolean(rel) && !rel.startsWith("..") && !path43.isAbsolute(rel) && rel.toLowerCase().endsWith(".json");
 }
 async function ensurePipelinesDir() {
   const dirPath = getPipelinesDirPath();
   if (!dirPath) return null;
   try {
-    await fs45.promises.mkdir(dirPath, { recursive: true });
+    await fs47.promises.mkdir(dirPath, { recursive: true });
     for (const [filename, def] of Object.entries(STARTER_PIPELINES)) {
-      const filePath = path41.join(dirPath, filename);
-      if (!fs45.existsSync(filePath)) {
-        await fs45.promises.writeFile(filePath, JSON.stringify(def, null, 2) + "\n", "utf8");
+      const filePath = path43.join(dirPath, filename);
+      if (!fs47.existsSync(filePath)) {
+        await fs47.promises.writeFile(filePath, JSON.stringify(def, null, 2) + "\n", "utf8");
       }
     }
     return dirPath;
@@ -8464,13 +8676,13 @@ async function listPipelines() {
   const dirPath = await ensurePipelinesDir();
   if (!dirPath) return [];
   try {
-    const entries = await fs45.promises.readdir(dirPath, { withFileTypes: true });
+    const entries = await fs47.promises.readdir(dirPath, { withFileTypes: true });
     const out = [];
     for (const entry of entries) {
       if (!entry.isFile() || !entry.name.toLowerCase().endsWith(".json")) continue;
       const id = entry.name.slice(0, -5).trim();
-      const fullPath = path41.join(dirPath, entry.name);
-      const raw = await fs45.promises.readFile(fullPath, "utf8").catch(() => "");
+      const fullPath = path43.join(dirPath, entry.name);
+      const raw = await fs47.promises.readFile(fullPath, "utf8").catch(() => "");
       const def = parsePipelineFile(id, raw);
       if (!def) continue;
       const phases = def.stateMachine?.states ?? def.stages.map((s) => s.state || s.id.toUpperCase());
@@ -8485,11 +8697,11 @@ async function listPipelines() {
 async function getPipelineById(pipelineId) {
   const dirPath = await ensurePipelinesDir();
   if (!dirPath) return null;
-  const entries = await fs45.promises.readdir(dirPath, { withFileTypes: true }).catch(() => []);
+  const entries = await fs47.promises.readdir(dirPath, { withFileTypes: true }).catch(() => []);
   for (const entry of entries) {
     if (!entry.isFile() || !entry.name.toLowerCase().endsWith(".json")) continue;
     const fileId = entry.name.slice(0, -5).trim();
-    const raw = await fs45.promises.readFile(path41.join(dirPath, entry.name), "utf8").catch(() => "");
+    const raw = await fs47.promises.readFile(path43.join(dirPath, entry.name), "utf8").catch(() => "");
     const def = parsePipelineFile(fileId, raw);
     if (def && (def.id.toLowerCase() === pipelineId.toLowerCase() || fileId.toLowerCase() === pipelineId.toLowerCase())) {
       return def;
@@ -8656,7 +8868,7 @@ function registerWorkspaceWatchers(opts) {
 }
 
 // src/ui/sidebar/sidebarContext.ts
-var vscode28 = __toESM(require("vscode"));
+var vscode29 = __toESM(require("vscode"));
 
 // src/engine/routing/intentRouter.ts
 init_contextConfigTypes();
@@ -9136,15 +9348,15 @@ Original request: ${opts.rawText}`,
 
 // src/engine/context/groundingPack.ts
 init_runtimeHost();
-var fs46 = __toESM(require("fs"));
-var path42 = __toESM(require("path"));
+var fs48 = __toESM(require("fs"));
+var path44 = __toESM(require("path"));
 function detectManifestSummary(root) {
   const lines = [];
   const readSafe2 = (rel, max = 1800) => {
     try {
-      const p = path42.join(root, rel);
-      if (!fs46.existsSync(p) || fs46.statSync(p).isDirectory()) return "";
-      return fs46.readFileSync(p, "utf8").slice(0, max);
+      const p = path44.join(root, rel);
+      if (!fs48.existsSync(p) || fs48.statSync(p).isDirectory()) return "";
+      return fs48.readFileSync(p, "utf8").slice(0, max);
     } catch {
       return "";
     }
@@ -9166,15 +9378,15 @@ function detectManifestSummary(root) {
     lines.push(`- pyproject.toml (runner: ${runner}):
 ${depMatch.trim()}`);
   }
-  const hasUv = fs46.existsSync(path42.join(root, "uv.lock"));
-  const hasVenv = fs46.existsSync(path42.join(root, ".venv")) || fs46.existsSync(path42.join(root, "venv"));
+  const hasUv = fs48.existsSync(path44.join(root, "uv.lock"));
+  const hasVenv = fs48.existsSync(path44.join(root, ".venv")) || fs48.existsSync(path44.join(root, "venv"));
   if (hasUv || hasVenv) {
     lines.push(`- Python Env: ${hasUv ? "uv (uv.lock) + " : ""}${hasVenv ? ".venv" : "managed env"} active. run_terminal auto-activates .venv; use \`uv run pytest\` or \`pytest\` \u2014 NEVER run pip install --break-system-packages.`);
   }
-  if (fs46.existsSync(path42.join(root, "pytest.ini"))) lines.push("- pytest.ini present (runner: pytest)");
-  if (fs46.existsSync(path42.join(root, "conftest.py"))) lines.push("- root conftest.py present");
-  if (fs46.existsSync(path42.join(root, "Cargo.toml"))) lines.push("- Cargo.toml present (run: cargo run \xB7 test: cargo test)");
-  if (fs46.existsSync(path42.join(root, "go.mod"))) lines.push("- go.mod present (runner: go test ./...)");
+  if (fs48.existsSync(path44.join(root, "pytest.ini"))) lines.push("- pytest.ini present (runner: pytest)");
+  if (fs48.existsSync(path44.join(root, "conftest.py"))) lines.push("- root conftest.py present");
+  if (fs48.existsSync(path44.join(root, "Cargo.toml"))) lines.push("- Cargo.toml present (run: cargo run \xB7 test: cargo test)");
+  if (fs48.existsSync(path44.join(root, "go.mod"))) lines.push("- go.mod present (runner: go test ./...)");
   return lines;
 }
 async function buildGroundingPack(rawText, intent) {
@@ -9195,10 +9407,10 @@ async function buildGroundingPack(rawText, intent) {
   for (const rel of preloadCandidates) {
     if (totalPreloadChars >= 3200) break;
     try {
-      const full = path42.join(root, rel);
-      const stat = fs46.statSync(full);
+      const full = path44.join(root, rel);
+      const stat = fs48.statSync(full);
       if (stat.isDirectory() || stat.size > 40 * 1024) continue;
-      const numbered = fs46.readFileSync(full, "utf8").split("\n").slice(0, 90).map((l, i) => `${i + 1}: ${l}`).join("\n").slice(0, 1300);
+      const numbered = fs48.readFileSync(full, "utf8").split("\n").slice(0, 90).map((l, i) => `${i + 1}: ${l}`).join("\n").slice(0, 1300);
       totalPreloadChars += numbered.length;
       preloaded.push(`--- ${rel} ---
 ${numbered}`);
@@ -9290,24 +9502,24 @@ var vscode17 = __toESM(require("vscode"));
 init_ruleset();
 
 // src/extensions/promptsLoader.ts
-var fs47 = __toESM(require("fs"));
-var path44 = __toESM(require("path"));
+var fs49 = __toESM(require("fs"));
+var path46 = __toESM(require("path"));
 init_workspaceRoot();
 
 // src/infra/storage/companionPaths.ts
-var path43 = __toESM(require("path"));
+var path45 = __toESM(require("path"));
 init_runtimeHost();
 function getMcpsDirPath(root) {
-  return path43.join(root, ".studio_companion", "extensions", "mcps");
+  return path45.join(root, ".studio_companion", "extensions", "mcps");
 }
 function getMcpConfigPath(root) {
-  return path43.join(root, ".studio_companion", "extensions", "mcps", "mcp.json");
+  return path45.join(root, ".studio_companion", "extensions", "mcps", "mcp.json");
 }
 function getSkillsDirPath(root) {
-  return path43.join(root, ".studio_companion", "extensions", "skills");
+  return path45.join(root, ".studio_companion", "extensions", "skills");
 }
 function getPromptsDirPath(root) {
-  return path43.join(root, ".studio_companion", "extensions", "prompts");
+  return path45.join(root, ".studio_companion", "extensions", "prompts");
 }
 
 // src/extensions/promptsLoader.ts
@@ -9338,24 +9550,24 @@ async function ensureStarterPrompt() {
   const root = getActiveWorkspaceRootPath();
   if (!root) return null;
   const dir = getPromptsDirPath(root);
-  const file = path44.join(dir, "review.md");
-  await fs47.promises.mkdir(dir, { recursive: true });
-  if (!fs47.existsSync(file)) await fs47.promises.writeFile(file, STARTER_PROMPT, "utf8");
+  const file = path46.join(dir, "review.md");
+  await fs49.promises.mkdir(dir, { recursive: true });
+  if (!fs49.existsSync(file)) await fs49.promises.writeFile(file, STARTER_PROMPT, "utf8");
   return file;
 }
 async function listPromptTemplates() {
   const root = getActiveWorkspaceRootPath();
   if (!root) return [];
   const dir = getPromptsDirPath(root);
-  if (!fs47.existsSync(dir)) return [];
-  const entries = await fs47.promises.readdir(dir, { withFileTypes: true });
+  if (!fs49.existsSync(dir)) return [];
+  const entries = await fs49.promises.readdir(dir, { withFileTypes: true });
   const out = [];
   for (const ent of entries) {
     if (!ent.isFile() || !ent.name.toLowerCase().endsWith(".md")) continue;
     const id = ent.name.slice(0, -3);
-    const full = path44.join(dir, ent.name);
+    const full = path46.join(dir, ent.name);
     try {
-      const raw = await fs47.promises.readFile(full, "utf8");
+      const raw = await fs49.promises.readFile(full, "utf8");
       out.push(parseTemplate(id, raw, full));
     } catch {
     }
@@ -9378,13 +9590,13 @@ ${arg}` : found.body;
 }
 
 // src/extensions/skillsLoader.ts
-var fs49 = __toESM(require("fs"));
-var path46 = __toESM(require("path"));
+var fs51 = __toESM(require("fs"));
+var path48 = __toESM(require("path"));
 init_workspaceRoot();
 
 // src/extensions/skillParser.ts
-var fs48 = __toESM(require("fs"));
-var path45 = __toESM(require("path"));
+var fs50 = __toESM(require("fs"));
+var path47 = __toESM(require("path"));
 function parseFrontmatter(raw) {
   const m = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
   if (!m) return { meta: {}, body: raw.trim() };
@@ -9399,15 +9611,15 @@ async function readSkillFromEntry(skillsDir, ent) {
   let id = ent.name;
   let filePath = "";
   if (ent.isDirectory()) {
-    const candidate = path45.join(skillsDir, ent.name, "SKILL.md");
-    if (fs48.existsSync(candidate)) filePath = candidate;
+    const candidate = path47.join(skillsDir, ent.name, "SKILL.md");
+    if (fs50.existsSync(candidate)) filePath = candidate;
   } else if (ent.isFile() && ent.name.toLowerCase().endsWith(".md")) {
     id = ent.name.slice(0, -3);
-    filePath = path45.join(skillsDir, ent.name);
+    filePath = path47.join(skillsDir, ent.name);
   }
   if (!filePath) return null;
   try {
-    const raw = await fs48.promises.readFile(filePath, "utf8");
+    const raw = await fs50.promises.readFile(filePath, "utf8");
     const { meta, body } = parseFrontmatter(raw);
     const triggers = (meta.triggers || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
     return {
@@ -9453,10 +9665,10 @@ async function ensureStarterSkill() {
   if (!root) return null;
   let firstFile = null;
   for (const starter of STARTER_SKILLS) {
-    const dir = path46.join(getSkillsDirPath(root), starter.id);
-    const file = path46.join(dir, "SKILL.md");
-    await fs49.promises.mkdir(dir, { recursive: true });
-    if (!fs49.existsSync(file)) await fs49.promises.writeFile(file, starter.content, "utf8");
+    const dir = path48.join(getSkillsDirPath(root), starter.id);
+    const file = path48.join(dir, "SKILL.md");
+    await fs51.promises.mkdir(dir, { recursive: true });
+    if (!fs51.existsSync(file)) await fs51.promises.writeFile(file, starter.content, "utf8");
     if (!firstFile) firstFile = file;
   }
   return firstFile;
@@ -9465,8 +9677,8 @@ async function listSkills() {
   const root = getActiveWorkspaceRootPath();
   if (!root) return [];
   const skillsDir = getSkillsDirPath(root);
-  if (!fs49.existsSync(skillsDir)) return [];
-  const entries = await fs49.promises.readdir(skillsDir, { withFileTypes: true });
+  if (!fs51.existsSync(skillsDir)) return [];
+  const entries = await fs51.promises.readdir(skillsDir, { withFileTypes: true });
   const out = [];
   for (const ent of entries) {
     const parsed = await readSkillFromEntry(skillsDir, ent);
@@ -9495,8 +9707,8 @@ ${s.body.slice(0, 2400)}`).join("\n\n");
 init_workspaceRoot();
 
 // src/infra/mcp/mcpStarterTemplates.ts
-var fs50 = __toESM(require("fs"));
-var path47 = __toESM(require("path"));
+var fs52 = __toESM(require("fs"));
+var path49 = __toESM(require("path"));
 init_logger();
 var LEGACY_MCP_REL = [".studio_companion", "config", "mcp.json"];
 var STARTER_HELLO_SERVER = `import * as readline from 'node:readline';
@@ -9526,24 +9738,24 @@ rl.on('line', (line) => {
 `;
 function resolveMcpConfigPath(root) {
   const primary = getMcpConfigPath(root);
-  if (fs50.existsSync(primary)) return primary;
-  const legacy = path47.join(root, ...LEGACY_MCP_REL);
-  return fs50.existsSync(legacy) ? legacy : primary;
+  if (fs52.existsSync(primary)) return primary;
+  const legacy = path49.join(root, ...LEGACY_MCP_REL);
+  return fs52.existsSync(legacy) ? legacy : primary;
 }
 async function ensureMcpConfigFiles(root, starterConfig) {
   const dir = getMcpsDirPath(root);
   const full = getMcpConfigPath(root);
-  const helloScript = path47.join(dir, "hello-server.mjs");
-  await fs50.promises.mkdir(dir, { recursive: true });
-  if (!fs50.existsSync(helloScript)) await fs50.promises.writeFile(helloScript, STARTER_HELLO_SERVER, "utf8");
-  if (!fs50.existsSync(full)) await fs50.promises.writeFile(full, JSON.stringify(starterConfig, null, 2) + "\n", "utf8");
+  const helloScript = path49.join(dir, "hello-server.mjs");
+  await fs52.promises.mkdir(dir, { recursive: true });
+  if (!fs52.existsSync(helloScript)) await fs52.promises.writeFile(helloScript, STARTER_HELLO_SERVER, "utf8");
+  if (!fs52.existsSync(full)) await fs52.promises.writeFile(full, JSON.stringify(starterConfig, null, 2) + "\n", "utf8");
   return full;
 }
 function readMcpConfigFile(root) {
   const full = resolveMcpConfigPath(root);
   try {
-    if (!fs50.existsSync(full)) return {};
-    return JSON.parse(fs50.readFileSync(full, "utf8"));
+    if (!fs52.existsSync(full)) return {};
+    return JSON.parse(fs52.readFileSync(full, "utf8"));
   } catch (err) {
     logWarn("MCP", "Invalid mcp.json", err);
     return {};
@@ -9656,13 +9868,13 @@ async function createStdioRpcTransport(cfg, cwd) {
   });
   proc.on("error", (err) => rejectAll(`MCP process error: ${err.message}`));
   proc.on("close", (code) => rejectAll(`MCP process exited (${code ?? "null"})`));
-  const request = (method, params, timeoutMs = 2e4) => new Promise((resolve7, reject) => {
+  const request = (method, params, timeoutMs = 2e4) => new Promise((resolve9, reject) => {
     const id = nextId++;
     const timer = setTimeout(() => {
       pending2.delete(id);
       reject(new Error(`MCP request "${method}" timed out`));
     }, timeoutMs);
-    pending2.set(id, { resolve: resolve7, reject, timer });
+    pending2.set(id, { resolve: resolve9, reject, timer });
     proc.stdin.write(JSON.stringify({ jsonrpc: "2.0", id, method, params: params ?? {} }) + "\n");
   });
   await request("initialize", { protocolVersion: "2024-11-05", capabilities: {}, clientInfo: { name: "studio-companion", version: "0.13.8" } }, 15e3);
@@ -9930,6 +10142,676 @@ async function handleRulesetSlash() {
   await openFileIfPresent(await ensureRulesetFile());
 }
 
+// src/engine/context/loadingCompanionTarget.ts
+var fs55 = __toESM(require("node:fs"));
+var path52 = __toESM(require("node:path"));
+
+// src/engine/context/loadingCompanionFiles.ts
+var fs53 = __toESM(require("node:fs"));
+var path50 = __toESM(require("node:path"));
+var SKIP_DIRS = /* @__PURE__ */ new Set(["node_modules", ".git", "dist", "out", "build", "target", ".studio_companion", ".venv", "venv", "__pycache__"]);
+var CODE_EXTS2 = /* @__PURE__ */ new Set([".ts", ".tsx", ".js", ".jsx", ".mjs", ".py", ".rs", ".go", ".java", ".c", ".cpp", ".cs"]);
+function collectCodeFiles(root, dir, out, limit = 200) {
+  if (out.length >= limit) return;
+  let entries;
+  try {
+    entries = fs53.readdirSync(dir, { withFileTypes: true });
+  } catch {
+    return;
+  }
+  for (const e of entries) {
+    if (out.length >= limit) break;
+    if (e.isDirectory()) {
+      if (!e.name.startsWith(".") && !SKIP_DIRS.has(e.name)) collectCodeFiles(root, path50.join(dir, e.name), out, limit);
+    } else if (e.isFile() && CODE_EXTS2.has(path50.extname(e.name).toLowerCase())) {
+      out.push(path50.relative(root, path50.join(dir, e.name)).replace(/\\/g, "/"));
+    }
+  }
+}
+function extractFileSymbols(raw) {
+  const found = [];
+  const patterns = [
+    /(?:pub\s+)?(?:async\s+)?fn\s+([A-Za-z_][A-Za-z0-9_]*)/g,
+    /(?:pub\s+)?(?:struct|enum|trait|type)\s+([A-Za-z_][A-Za-z0-9_]*)/g,
+    /export\s+(?:async\s+)?(?:function|const|class|interface|type)\s+([A-Za-z_$][A-Za-z0-9_$]*)/g,
+    /^(?:async\s+)?def\s+([A-Za-z_][A-Za-z0-9_]*)/gm,
+    /^class\s+([A-Za-z_][A-Za-z0-9_]*)/gm,
+    /^func\s+(?:\([^)]*\)\s+)?([A-Za-z_][A-Za-z0-9_]*)/gm
+  ];
+  for (const re of patterns) {
+    for (const m of raw.matchAll(re)) {
+      if (m[1] && !found.includes(m[1])) found.push(m[1]);
+      if (found.length >= 8) return found;
+    }
+  }
+  return found;
+}
+function sampleRandomSourceFiles(root, count = 3, avoidPaths = []) {
+  const all = [];
+  collectCodeFiles(root, root, all);
+  if (!all.length) return [];
+  const avoid = new Set(avoidPaths);
+  const fresh = all.filter((p) => !avoid.has(p));
+  const pool = [...fresh.length ? fresh : all];
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  return pool.slice(0, Math.min(count, pool.length)).map((rel) => {
+    try {
+      const raw = fs53.readFileSync(path50.join(root, rel), "utf8");
+      return { filePath: rel, snippet: raw.slice(0, 1400), symbols: extractFileSymbols(raw), lineCount: raw.split(/\r?\n/).length };
+    } catch {
+      return { filePath: rel, snippet: "", symbols: [], lineCount: 0 };
+    }
+  });
+}
+function inferPattern(snippet) {
+  if (/\.swap\(|pivot|partition|merge\s*\(|bucket|radix|counting/i.test(snippet)) return { label: "Sorting / Partitioning", algo: "Comparison or distribution sorting operating on slices/arrays.", alt: "Standard library sort (timsort/pdqsort) for production reliability and fewer edge-case bugs." };
+  if (/HashMap|HashSet|BTreeMap|Map<|new Set\(|Record</.test(snippet)) return { label: "Associative Lookup", algo: "Hash map or set lookup for fast membership and key-value state tracking.", alt: "Sorted vector binary search or linear scan for very small collections." };
+  if (/Result<|Option<|match\s+\w+|unwrap_or|\?;/s.test(snippet)) return { label: "Explicit Error/Option Handling", algo: "Algebraic Result/Option types with exhaustive pattern matching.", alt: "Exception throwing or sentinel return values (less compiler-checked)." };
+  if (/for\s+.*in\s+|while\s+|\.iter\(|\.map\(|\.filter\(/.test(snippet)) return { label: "Iterative Traversal", algo: "Single-pass or nested loop / iterator pipeline over collection elements.", alt: "Recursive divide-and-conquer or vectorized batch processing where applicable." };
+  if (/spawn\(|execFile|child_process/.test(snippet)) return { label: "Subprocess Execution", algo: "Subprocess spawning with async stream capture and timeouts.", alt: "In-process worker threads or native bindings for lower IPC overhead." };
+  if (/new RegExp|match\(|replace\(/.test(snippet)) return { label: "Pattern Matching", algo: "Regex-driven pattern matching and text normalization.", alt: "Structured parser or state machine for stricter grammar rules." };
+  if (/async\s+function|Promise\.all|await\s+/.test(snippet)) return { label: "Async Control Flow", algo: "Async/await control flow with non-blocking I/O.", alt: "Synchronous blocking calls for simple scripts with low concurrency." };
+  return { label: "Modular Logic", algo: "Small, focused functions with explicit inputs and outputs.", alt: "A single cohesive module if call overhead or cross-file jumping becomes noisy." };
+}
+function buildLocalInsights(root, avoidPaths = []) {
+  return sampleRandomSourceFiles(root, 3, avoidPaths).map((s) => {
+    const { algo, alt } = inferPattern(s.snippet);
+    const dir = path50.dirname(s.filePath);
+    const syms = s.symbols.length ? `Defines ${s.symbols.slice(0, 5).join(", ")}` : `Contains ${s.lineCount} lines of implementation`;
+    return {
+      filePath: s.filePath,
+      whyPicked: `Fresh random sample from ${dir === "." ? "workspace root" : dir} (${s.lineCount} lines).`,
+      whatItDoes: `${syms}.`,
+      algorithm: algo,
+      alternatives: alt
+    };
+  });
+}
+
+// src/engine/context/loadingCompanion.ts
+var fs54 = __toESM(require("node:fs"));
+var path51 = __toESM(require("node:path"));
+init_workspaceRoot();
+function readSafe(filePath, maxChars = 4e3) {
+  try {
+    return fs54.existsSync(filePath) ? fs54.readFileSync(filePath, "utf8").slice(0, maxChars) : "";
+  } catch {
+    return "";
+  }
+}
+function listShallowFiles(root) {
+  try {
+    const entries = fs54.readdirSync(root, { withFileTypes: true });
+    const files = entries.filter((e) => e.isFile()).map((e) => e.name);
+    const topDirs = entries.filter((e) => e.isDirectory() && !e.name.startsWith(".") && e.name !== "node_modules" && e.name !== "target").map((e) => e.name).slice(0, 8);
+    return { files, topDirs };
+  } catch {
+    return { files: [], topDirs: [] };
+  }
+}
+function detectStack(files, pkg) {
+  if (files.includes("Cargo.toml")) return "Rust (Cargo)";
+  if (files.includes("pyproject.toml") || files.includes("requirements.txt")) return "Python";
+  if (files.includes("go.mod")) return "Go";
+  if (pkg) {
+    const deps = Object.keys({ ...pkg.dependencies || {}, ...pkg.devDependencies || {} });
+    return deps.includes("typescript") || files.some((f) => f.endsWith(".ts")) ? "TypeScript / Node.js" : "JavaScript / Node.js";
+  }
+  return "General Workspace";
+}
+function detectManifestName(root, files, pkg) {
+  if (pkg?.name) return String(pkg.name);
+  if (files.includes("Cargo.toml")) {
+    const m = readSafe(path51.join(root, "Cargo.toml"), 1200).match(/^\s*name\s*=\s*"([^"]+)"/m);
+    if (m?.[1]) return m[1];
+  }
+  return path51.basename(root) || "Workspace";
+}
+function collectProjectSnapshot(rootOverride) {
+  const root = rootOverride || getActiveWorkspaceRootPath() || process.cwd();
+  const pkgRaw = readSafe(path51.join(root, "package.json"), 6e3);
+  let pkg = null;
+  if (pkgRaw) {
+    try {
+      pkg = JSON.parse(pkgRaw);
+    } catch {
+      pkg = null;
+    }
+  }
+  const { files, topDirs } = rootOverride ? { files: [], topDirs: [] } : listShallowFiles(root);
+  const stack = detectStack(files, pkg);
+  const padText = readSafe(path51.join(root, ".studio_companion/scratch_pad/project_pad/_index.md"), 2500);
+  const guidanceText = readSafe(path51.join(root, ".studio_companion/scratch_pad/guidance.md"), 1500);
+  const scripts = pkg?.scripts && typeof pkg.scripts === "object" ? pkg.scripts : {};
+  const defaultRun = stack === "Rust (Cargo)" ? "cargo run" : scripts.start || scripts.dev || "";
+  const defaultTest = stack === "Rust (Cargo)" ? "cargo test" : scripts.test || "";
+  return { root, name: detectManifestName(root, files, pkg), stack, scripts, defaultRun, defaultTest, topDirs, fileCount: files.length, padText, guidanceText };
+}
+function buildFileDrivenQuiz(sampled, allLabels) {
+  const items = [];
+  for (const s of sampled) {
+    if (s.symbols.length) {
+      const sym = s.symbols[0];
+      const distractors = allLabels.filter((p) => p !== s.filePath).slice(0, 3);
+      while (distractors.length < 3) distractors.push(["src/config.rs", "lib/utils.ts", "app/router.py", "pkg/server.go"][distractors.length]);
+      const options = [s.filePath, ...distractors].filter((v, i, a) => a.indexOf(v) === i).slice(0, 4);
+      items.push({ question: `Which file in this project defines \`${sym}\`?`, options, correctIndex: 0, explanation: `${s.filePath} declares \`${sym}\` (${s.lineCount} lines).` });
+    }
+    const { label, algo } = inferPattern(s.snippet);
+    const altLabels = ["Sorting / Partitioning", "Associative Lookup", "Explicit Error/Option Handling", "Iterative Traversal", "Pattern Matching", "Async Control Flow", "Modular Logic"].filter((l) => l !== label).slice(0, 3);
+    items.push({ question: `Which primary pattern appears in \`${s.filePath}\`?`, options: [label, ...altLabels], correctIndex: 0, explanation: `${s.filePath}: ${algo}` });
+  }
+  return items;
+}
+function buildLocalLoadingPack(rootOverride, avoidFiles = []) {
+  const snap = collectProjectSnapshot(rootOverride);
+  const sampled = rootOverride ? [] : sampleRandomSourceFiles(snap.root, 4, avoidFiles);
+  const facts = [];
+  for (const s of sampled) {
+    const { label } = inferPattern(s.snippet);
+    facts.push({ category: path51.extname(s.filePath).replace(".", "").toUpperCase() || "FILE", text: `${s.filePath} (${s.lineCount} lines) uses ${label}${s.symbols.length ? ` \u2014 defines ${s.symbols.slice(0, 3).join(", ")}` : ""}.` });
+  }
+  if (!facts.length) {
+    facts.push({ category: "PROJECT", text: `${snap.name} uses ${snap.stack}${snap.topDirs.length ? ` across: ${snap.topDirs.join(", ")}` : ""}.` });
+    if (snap.defaultRun || snap.defaultTest) facts.push({ category: "EXECUTION", text: `Run: ${snap.defaultRun || "n/a"} \xB7 Test: ${snap.defaultTest || "n/a"}.` });
+  }
+  const allPaths = sampled.map((s) => s.filePath);
+  const quiz = buildFileDrivenQuiz(sampled, allPaths);
+  if (snap.defaultTest && quiz.length < 3) {
+    quiz.push({ question: `Which command runs tests in ${snap.name}?`, options: [snap.defaultTest, "gradle check", "bundle exec rspec", "dotnet test"].filter((v, i, a) => a.indexOf(v) === i).slice(0, 4), correctIndex: 0, explanation: `${snap.name} uses ${snap.stack} (${snap.defaultTest}).` });
+  }
+  const insights = rootOverride ? [] : buildLocalInsights(snap.root, avoidFiles);
+  return { facts, quiz, insights, source: "local", generatedAt: Date.now() };
+}
+
+// src/engine/context/loadingCompanionLlm.ts
+var recentShown = [];
+var recentFiles = [];
+var norm = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+var isStudioTrivia = (s) => /studio companion|\.studio_companion|scratch_pad|user steering|project pulse/i.test(s);
+function recordShown(pack) {
+  for (const f of pack.facts) recentShown.push(norm(f.text));
+  for (const q of pack.quiz) recentShown.push(norm(q.question));
+  for (const ins of pack.insights) recentFiles.push(ins.filePath);
+  if (recentShown.length > 48) recentShown.splice(0, recentShown.length - 48);
+  if (recentFiles.length > 24) recentFiles.splice(0, recentFiles.length - 24);
+}
+function dedupeItems(items, getText) {
+  const seen = new Set(recentShown);
+  return items.filter((item) => {
+    const t = getText(item);
+    const k = norm(t);
+    if (!k || seen.has(k) || isStudioTrivia(t)) return false;
+    seen.add(k);
+    return true;
+  });
+}
+function parseInsights(raw) {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter((i) => Boolean(i && typeof i === "object")).map((i) => ({
+    filePath: String(i.filePath || "").trim(),
+    whyPicked: String(i.whyPicked || "").trim() || "Randomly sampled from the workspace.",
+    whatItDoes: String(i.whatItDoes || "").trim(),
+    algorithm: String(i.algorithm || "").trim() || "Modular procedural logic.",
+    alternatives: String(i.alternatives || "").trim() || "Alternative trade-offs depend on scale."
+  })).filter((i) => i.filePath.length > 0 && i.whatItDoes.length > 8 && !isStudioTrivia(i.filePath));
+}
+function parseCompanionJson(raw) {
+  const s = raw.indexOf("{"), e = raw.lastIndexOf("}");
+  if (s < 0 || e <= s) return null;
+  try {
+    const p = JSON.parse(raw.slice(s, e + 1));
+    const facts = Array.isArray(p.facts) ? p.facts.filter((f) => Boolean(f && typeof f === "object")).map((f) => ({ category: String(f.category || "CODE").slice(0, 16).toUpperCase(), text: String(f.text || "").trim() })).filter((f) => f.text.length > 8) : [];
+    const quiz = Array.isArray(p.quiz) ? p.quiz.filter((q) => Boolean(q && typeof q === "object")).map((q) => {
+      const options = Array.isArray(q.options) ? q.options.map(String).filter(Boolean).slice(0, 4) : [];
+      const idx = Number(q.correctIndex);
+      return { question: String(q.question || "").trim(), options, correctIndex: Number.isInteger(idx) && idx >= 0 && idx < options.length ? idx : 0, explanation: String(q.explanation || "").trim() || "Grounded in project source files." };
+    }).filter((q) => q.question.length > 8 && q.options.length >= 2) : [];
+    const insights = parseInsights(p.insights);
+    return facts.length || quiz.length || insights.length ? { facts, quiz, insights } : null;
+  } catch {
+    return null;
+  }
+}
+async function getOrGenerateLoadingPack(opts) {
+  const local = buildLocalLoadingPack(void 0, recentFiles);
+  const finalize = (pack) => {
+    recordShown(pack);
+    return pack;
+  };
+  if (!opts.client || !opts.modelId) return finalize(local);
+  try {
+    const snap = collectProjectSnapshot();
+    const sampled = sampleRandomSourceFiles(snap.root, 3, recentFiles);
+    const sampledBlock = sampled.map((f) => `--- ${f.filePath} (${f.lineCount} lines) ---
+${f.snippet}`).join("\n\n");
+    const avoid = recentShown.slice(-16).map((t) => `- ${t}`).join("\n");
+    const prompt = [
+      `Project: ${snap.name} (${snap.stack}) | Folders: ${snap.topDirs.join(", ") || "root"} | Run: ${snap.defaultRun || "n/a"} | Test: ${snap.defaultTest || "n/a"}`,
+      opts.userPrompt ? `Current user task: "${opts.userPrompt.slice(0, 300)}"` : "",
+      opts.forceRefresh && opts.mode ? `Priority refresh tab: ${opts.mode} \u2014 generate completely new, deeper items especially for this tab.` : "",
+      sampledBlock ? `Sampled project files:
+${sampledBlock}` : "",
+      avoid ? `NEVER repeat these recent items:
+${avoid}` : "",
+      "CRITICAL: Focus 100% on THIS project codebase, algorithms, data structures, edge cases, and sampled files. NEVER mention or ask about Studio Companion, .studio_companion, scratch_pad, steering, modes, or the IDE extension itself.",
+      'Return ONLY valid JSON: {"facts":[{"category":"CODE|ALGO|ARCH|EDGE|TEST","text":"1 specific sentence"}],"quiz":[{"question":"specific question about this project code or concepts","options":["A","B","C","D"],"correctIndex":0,"explanation":"1 short sentence"}],"insights":[{"filePath":"exact path from sampled files","whyPicked":"why this file matters","whatItDoes":"concise role","algorithm":"algorithm or pattern used","alternatives":"viable alternatives & trade-offs"}]} with 3 fresh facts, 2 fresh quiz items, and 1 insight per sampled file.'
+    ].filter(Boolean).join("\n\n");
+    const raw = await opts.client.completeOnce(opts.modelId, [{ role: "user", content: prompt }], void 0, 0.85);
+    const parsed = parseCompanionJson(raw);
+    if (!parsed) return finalize(local);
+    const freshFacts = dedupeItems(parsed.facts, (f) => f.text);
+    const freshQuiz = dedupeItems(parsed.quiz, (q) => q.question);
+    const freshIns = opts.forceRefresh ? parsed.insights.filter((i) => !recentFiles.includes(i.filePath)) : parsed.insights;
+    return finalize({ facts: freshFacts.length ? freshFacts : local.facts, quiz: freshQuiz.length ? freshQuiz : local.quiz, insights: freshIns.length ? freshIns : local.insights, source: "llm", generatedAt: Date.now() });
+  } catch {
+    return finalize(local);
+  }
+}
+
+// src/engine/context/loadingCompanionTarget.ts
+function resolvePulseTargetDir(rawArg, workspaceRoot) {
+  const trimmed = rawArg.trim().replace(/^["']|["']$/g, "");
+  if (!trimmed || trimmed === ".") return { ok: true, dir: workspaceRoot, label: path52.basename(workspaceRoot) || "." };
+  const resolved = path52.isAbsolute(trimmed) ? path52.resolve(trimmed) : path52.resolve(workspaceRoot, trimmed);
+  if (!fs55.existsSync(resolved)) return { ok: false, error: `Directory not found: ${trimmed}` };
+  try {
+    if (!fs55.statSync(resolved).isDirectory()) return { ok: false, error: `Path is not a directory: ${trimmed}` };
+  } catch (err) {
+    return { ok: false, error: `Cannot read directory: ${err instanceof Error ? err.message : String(err)}` };
+  }
+  const rel = path52.relative(workspaceRoot, resolved).replace(/\\/g, "/");
+  return { ok: true, dir: resolved, label: rel && !rel.startsWith("..") ? rel : resolved };
+}
+function buildLocalTargetPack(targetDir, sampled) {
+  const facts = sampled.map((s) => {
+    const { label } = inferPattern(s.snippet);
+    const syms = s.symbols.length ? ` \u2014 defines ${s.symbols.slice(0, 3).join(", ")}` : "";
+    return { category: path52.extname(s.filePath).replace(".", "").toUpperCase() || "FILE", text: `${s.filePath} (${s.lineCount} lines) uses ${label}${syms}.` };
+  });
+  const allPaths = sampled.map((s) => s.filePath);
+  const quiz = sampled.map((s) => {
+    const { label, algo } = inferPattern(s.snippet);
+    const alts = ["Sorting / Partitioning", "Associative Lookup", "Explicit Error/Option Handling", "Iterative Traversal", "Pattern Matching", "Async Control Flow", "Modular Logic"].filter((l) => l !== label).slice(0, 3);
+    if (s.symbols.length) {
+      const distractors = allPaths.filter((p) => p !== s.filePath).slice(0, 3);
+      while (distractors.length < 3) distractors.push(["config.ts", "utils.ts", "index.ts"][distractors.length]);
+      return { question: `Which file in this directory defines \`${s.symbols[0]}\`?`, options: [s.filePath, ...distractors].slice(0, 4), correctIndex: 0, explanation: `${s.filePath} declares \`${s.symbols[0]}\` (${s.lineCount} lines).` };
+    }
+    return { question: `Which primary pattern appears in \`${s.filePath}\`?`, options: [label, ...alts], correctIndex: 0, explanation: `${s.filePath}: ${algo}` };
+  });
+  return { facts, quiz, insights: buildLocalInsights(targetDir), source: "local", generatedAt: Date.now() };
+}
+async function generatePulsePackForDir(opts) {
+  const sampled = sampleRandomSourceFiles(opts.targetDir, 5);
+  const local = buildLocalTargetPack(opts.targetDir, sampled);
+  if (!sampled.length || !opts.client || !opts.modelId) return local;
+  try {
+    const sampledBlock = sampled.map((f) => `--- ${f.filePath} (${f.lineCount} lines) ---
+${f.snippet}`).join("\n\n");
+    const prompt = [
+      `Target directory: ${opts.label}`,
+      `Focus mode: ${opts.kind.toUpperCase()}`,
+      `Sampled files:
+${sampledBlock}`,
+      "Focus 100% on the sampled files in this target directory: code behavior, architecture, algorithms, data structures, and edge cases.",
+      'Return ONLY valid JSON: {"facts":[{"category":"CODE|ALGO|ARCH|EDGE|TEST","text":"1 specific sentence"}],"quiz":[{"question":"specific question about this directory","options":["A","B","C","D"],"correctIndex":0,"explanation":"1 short sentence"}],"insights":[{"filePath":"exact path from sampled files","whyPicked":"why this file matters","whatItDoes":"concise role","algorithm":"algorithm or pattern used","alternatives":"viable alternatives & trade-offs"}]} with 4 facts, 3 quiz items, and 1 insight per sampled file.'
+    ].join("\n\n");
+    const parsed = parseCompanionJson(await opts.client.completeOnce(opts.modelId, [{ role: "user", content: prompt }], void 0, 0.7));
+    if (!parsed) return local;
+    return {
+      facts: parsed.facts.length ? parsed.facts : local.facts,
+      quiz: parsed.quiz.length ? parsed.quiz : local.quiz,
+      insights: parsed.insights.length ? parsed.insights : local.insights,
+      source: "llm",
+      generatedAt: Date.now()
+    };
+  } catch (err) {
+    return local;
+  }
+}
+function formatPulseMarkdown(kind, label, pack) {
+  const tag2 = pack.source === "llm" ? "LLM" : "local scan";
+  if (kind === "facts") {
+    const lines = pack.facts.map((f) => `- **[${f.category}]** ${f.text}`);
+    return [`### Facts \u2014 \`${label}\` (${tag2})`, ...lines.length ? lines : ["No source files found in this directory."]].join("\n");
+  }
+  if (kind === "quiz") {
+    const blocks2 = pack.quiz.map((q, i) => `${i + 1}. **${q.question}**
+${q.options.map((o, idx) => `  ${idx === q.correctIndex ? "\u2713" : "-"} ${o}`).join("\n")}
+  _Why:_ ${q.explanation}`);
+    return [`### Quiz \u2014 \`${label}\` (${tag2})`, ...blocks2.length ? blocks2 : ["No source files found in this directory."]].join("\n\n");
+  }
+  const blocks = pack.insights.map((ins) => `- **\`${ins.filePath}\`** \u2014 ${ins.whatItDoes}
+  - **Why picked:** ${ins.whyPicked}
+  - **Pattern/Algorithm:** ${ins.algorithm}
+  - **Alternatives:** ${ins.alternatives}`);
+  return [`### File Insights \u2014 \`${label}\` (${tag2})`, ...blocks.length ? blocks : ["No source files found in this directory."]].join("\n\n");
+}
+
+// src/ui/controllers/slashPulseCommands.ts
+init_workspaceRoot();
+async function handlePulseSlash(kind, host, arg) {
+  const root = getActiveWorkspaceRootPath();
+  if (!root) {
+    host.post({ type: "error", message: "Open a workspace folder before running this command." });
+    return;
+  }
+  const target = resolvePulseTargetDir(arg, root);
+  if (!target.ok) {
+    host.post({ type: "error", message: target.error });
+    return;
+  }
+  const label = kind === "insights" ? "insights" : kind === "quiz" ? "quiz" : "facts";
+  host.post({ type: "agentStatus", status: `Generating ${label} for ${target.label}...`, phase: "PULSE" });
+  try {
+    const client = host.getLlmClient?.();
+    const pack = await generatePulsePackForDir({
+      client,
+      modelId: client && host.selectedModelId ? host.selectedModelId : void 0,
+      targetDir: target.dir,
+      label: target.label,
+      kind
+    });
+    host.post({ type: "loadingGamePack", pack });
+    host.post({ type: "info", message: formatPulseMarkdown(kind, target.label, pack) });
+  } catch (err) {
+    host.post({ type: "error", message: `Failed to generate ${label}: ${err instanceof Error ? err.message : String(err)}` });
+  } finally {
+    host.post({ type: "agentStatus", status: "", phase: "" });
+  }
+}
+async function handleInsightsSlash(host, arg) {
+  await handlePulseSlash("insights", host, arg);
+}
+async function handleQuizSlash(host, arg) {
+  await handlePulseSlash("quiz", host, arg);
+}
+async function handleFactsSlash(host, arg) {
+  await handlePulseSlash("facts", host, arg);
+}
+
+// src/ui/controllers/slashQualityCommands.ts
+init_fileLimitGuard();
+
+// src/engine/quality/qualityCheck.ts
+var fs57 = __toESM(require("node:fs"));
+var path54 = __toESM(require("node:path"));
+
+// src/engine/quality/qualityTarget.ts
+var fs56 = __toESM(require("node:fs"));
+var path53 = __toESM(require("node:path"));
+var DEFAULT_QUALITY_CHECKS = [
+  "Cognitive load: identify confusing code, dense expressions, deep nesting, or unclear naming.",
+  "Separation of concerns: flag mixed I/O, parsing, business logic, or error mapping in the same function or module.",
+  "SOLID and design principles: flag concrete violations of single responsibility, dependency boundaries, or open/closed design."
+];
+var SKIP_DIRS2 = /* @__PURE__ */ new Set(["node_modules", ".git", "dist", "out", "build", "target", ".studio_companion", ".venv", "venv", "__pycache__"]);
+var CODE_EXTS3 = /* @__PURE__ */ new Set([".ts", ".tsx", ".js", ".jsx", ".mjs", ".py", ".rs", ".go", ".java", ".c", ".cpp", ".cs"]);
+function collectFiles(root, dir, out, limit = 100) {
+  if (out.length >= limit) return;
+  let entries;
+  try {
+    entries = fs56.readdirSync(dir, { withFileTypes: true });
+  } catch {
+    return;
+  }
+  for (const e of entries) {
+    if (out.length >= limit) break;
+    const full = path53.join(dir, e.name);
+    if (e.isDirectory()) {
+      if (!e.name.startsWith(".") && !SKIP_DIRS2.has(e.name)) collectFiles(root, full, out, limit);
+    } else if (e.isFile() && CODE_EXTS3.has(path53.extname(e.name).toLowerCase())) {
+      out.push({ absPath: full, relPath: path53.relative(root, full).replace(/\\/g, "/") });
+    }
+  }
+}
+function resolveQualityTargets(rawArg, workspaceRoot, activeFilePath) {
+  const trimmed = rawArg.trim().replace(/^["']|["']$/g, "");
+  if (!trimmed) {
+    if (!activeFilePath || !fs56.existsSync(activeFilePath)) {
+      return { ok: false, error: "No active file open. Open a file or pass a file/folder path." };
+    }
+    const rel = path53.relative(workspaceRoot, activeFilePath).replace(/\\/g, "/");
+    const relPath = rel && !rel.startsWith("..") ? rel : path53.basename(activeFilePath);
+    return { ok: true, label: relPath, files: [{ absPath: activeFilePath, relPath }] };
+  }
+  const resolved = path53.isAbsolute(trimmed) ? path53.resolve(trimmed) : path53.resolve(workspaceRoot, trimmed);
+  if (!fs56.existsSync(resolved)) return { ok: false, error: `Path not found: ${trimmed}` };
+  try {
+    const stat = fs56.statSync(resolved);
+    const rel = path53.relative(workspaceRoot, resolved).replace(/\\/g, "/");
+    const label = rel && !rel.startsWith("..") ? rel : resolved;
+    if (stat.isFile()) return { ok: true, label, files: [{ absPath: resolved, relPath: label }] };
+    if (!stat.isDirectory()) return { ok: false, error: `Unsupported path type: ${trimmed}` };
+    const files = [];
+    collectFiles(workspaceRoot, resolved, files);
+    if (!files.length) return { ok: false, error: `No source files found in ${label}` };
+    return { ok: true, label, files };
+  } catch (err) {
+    return { ok: false, error: `Cannot inspect path: ${err instanceof Error ? err.message : String(err)}` };
+  }
+}
+function mirroredReportPaths(workspaceRoot, relPath) {
+  const safeRel = relPath.replace(/^[\\/]+/, "").replace(/\.\./g, "_");
+  const base = path53.join(workspaceRoot, ".studio_companion", "scratch_pad", "quality_reports", safeRel);
+  return { jsonPath: `${base}.json`, mdPath: `${base}.md` };
+}
+
+// src/engine/quality/qualityCheck.ts
+function parseFindings(raw, fallbackCheck) {
+  const s = raw.indexOf("{");
+  const e = raw.lastIndexOf("}");
+  if (s < 0 || e <= s) return [];
+  try {
+    const parsed = JSON.parse(raw.slice(s, e + 1));
+    if (!Array.isArray(parsed.findings)) return [];
+    return parsed.findings.filter((item) => Boolean(item && typeof item === "object")).map((item) => ({
+      check: String(item.check || fallbackCheck).trim(),
+      issue: String(item.issue || "").trim(),
+      location: String(item.location || "").trim(),
+      suggestion: String(item.suggestion || "").trim()
+    })).filter((f) => f.issue.length > 0);
+  } catch (err) {
+    return [];
+  }
+}
+async function runQualityCheckForFile(opts) {
+  const content = await fs57.promises.readFile(opts.target.absPath, "utf8");
+  const numbered = content.split(/\r?\n/).map((line, i) => `${i + 1}: ${line}`).join("\n");
+  const findings = [];
+  const groups = opts.mode === "individual" ? opts.checks.map((c) => [c]) : [opts.checks];
+  for (const group of groups) {
+    const checksBlock = group.map((c, i) => `${i + 1}. ${c}`).join("\n");
+    const prompt = [
+      `Review ONLY this single file: ${opts.target.relPath}`,
+      "Do NOT reference any other files or functions not present in the code below.",
+      `Checks to evaluate:
+${checksBlock}`,
+      'Return ONLY valid JSON: {"findings":[{"check":"short check name","issue":"concrete problem","location":"line or symbol","suggestion":"specific fix"}]}. If there are no real issues, return {"findings":[]}.',
+      `File content:
+\`\`\`
+${numbered}
+\`\`\``
+    ].join("\n\n");
+    const raw = await opts.client.completeOnce(opts.modelId, [{ role: "user", content: prompt }], void 0, 0.2);
+    findings.push(...parseFindings(raw, group[0] || "quality"));
+  }
+  return { filePath: opts.target.relPath, mode: opts.mode, findings, checkedAt: Date.now() };
+}
+async function writeMirroredQualityReport(workspaceRoot, report) {
+  const paths = mirroredReportPaths(workspaceRoot, report.filePath);
+  await fs57.promises.mkdir(path54.dirname(paths.jsonPath), { recursive: true });
+  await fs57.promises.writeFile(paths.jsonPath, JSON.stringify(report, null, 2), "utf8");
+  const body = report.findings.length ? report.findings.map((f, i) => `${i + 1}. **[${f.check}]** (${f.location || "general"})
+   - **Issue:** ${f.issue}
+   - **Fix:** ${f.suggestion}`).join("\n\n") : "No issues found.";
+  const md = `# Quality Report \u2014 \`${report.filePath}\`
+
+Mode: \`${report.mode}\`
+
+${body}
+`;
+  await fs57.promises.writeFile(paths.mdPath, md, "utf8");
+  return paths;
+}
+function formatQualitySummaryMarkdown(label, reports) {
+  const totalIssues = reports.reduce((sum, r) => sum + r.findings.length, 0);
+  const lines = reports.map((r) => {
+    if (!r.findings.length) return `- **\`${r.filePath}\`** \u2014 clean (0 issues)`;
+    const top = r.findings.slice(0, 2).map((f) => `${f.check}: ${f.issue}`).join("; ");
+    return `- **\`${r.filePath}\`** \u2014 ${r.findings.length} issue(s) (${top})`;
+  });
+  return [
+    `### Quality Check \u2014 \`${label}\` (${reports.length} file(s), ${totalIssues} issue(s))`,
+    ...lines,
+    "Reports saved under `.studio_companion/scratch_pad/quality_reports/` mirroring the source tree."
+  ].join("\n");
+}
+
+// src/engine/quality/qualityRefactor.ts
+var fs58 = __toESM(require("node:fs"));
+function extractCodeBlock(raw) {
+  const m = raw.match(/```[a-zA-Z0-9_-]*\r?\n([\s\S]*?)```/);
+  if (m?.[1]) return m[1];
+  const trimmed = raw.trim();
+  return trimmed.length > 0 ? `${trimmed}
+` : null;
+}
+async function refactorFileFromReport(opts) {
+  if (!opts.report.findings.length) {
+    return { filePath: opts.target.relPath, changed: false, snapshot: null };
+  }
+  const previousContent = await fs58.promises.readFile(opts.target.absPath, "utf8");
+  const findingsBlock = opts.report.findings.map((f, i) => `${i + 1}. [${f.check}] (${f.location || "general"}) ${f.issue} -> Fix: ${f.suggestion}`).join("\n");
+  const prompt = [
+    `Refactor ONLY this single file to resolve the reported issues: ${opts.target.relPath}`,
+    "Preserve existing external exports, function signatures, and behavior.",
+    `Keep the file under ${opts.maxFileLines} lines and write ZERO comments or docstrings.`,
+    `Reported issues:
+${findingsBlock}`,
+    "Return ONLY the complete refactored file inside a single fenced code block.",
+    `Current file:
+\`\`\`
+${previousContent}
+\`\`\``
+  ].join("\n\n");
+  const raw = await opts.client.completeOnce(opts.modelId, [{ role: "user", content: prompt }], void 0, 0.2);
+  const nextContent = extractCodeBlock(raw);
+  if (!nextContent || nextContent.trim() === previousContent.trim()) {
+    return { filePath: opts.target.relPath, changed: false, snapshot: null };
+  }
+  const snapshot = { path: opts.target.relPath, existed: true, previousContent };
+  await fs58.promises.writeFile(opts.target.absPath, nextContent, "utf8");
+  return { filePath: opts.target.relPath, changed: true, snapshot };
+}
+
+// src/ui/controllers/slashQualityCommands.ts
+init_workspaceRoot();
+function readQualityConfig(host) {
+  const cfg = host.getQualityConfig?.();
+  const checks = Array.isArray(cfg?.checks) && cfg.checks.length > 0 ? cfg.checks : DEFAULT_QUALITY_CHECKS;
+  const mode = cfg?.mode === "individual" ? "individual" : "combined";
+  return { checks, mode };
+}
+async function runChecksOnTargets(host, root, files) {
+  const client = host.getLlmClient?.();
+  if (!client || !host.selectedModelId) {
+    host.post({ type: "error", message: "Load and select a model before running quality checks." });
+    return null;
+  }
+  const { checks, mode } = readQualityConfig(host);
+  const reports = [];
+  for (let i = 0; i < files.length; i++) {
+    const target = files[i];
+    host.post({ type: "agentStatus", status: `Quality check (${i + 1}/${files.length}): ${target.relPath}`, phase: "QUALITY" });
+    const report = await runQualityCheckForFile({ client, modelId: host.selectedModelId, target, checks, mode });
+    await writeMirroredQualityReport(root, report);
+    reports.push(report);
+  }
+  return reports;
+}
+async function handleQualityCheckSlash(host, arg) {
+  const root = getActiveWorkspaceRootPath();
+  if (!root) {
+    host.post({ type: "error", message: "Open a workspace folder first." });
+    return;
+  }
+  const resolved = resolveQualityTargets(arg, root, host.getActiveFilePath?.());
+  if (!resolved.ok) {
+    host.post({ type: "error", message: resolved.error });
+    return;
+  }
+  try {
+    const reports = await runChecksOnTargets(host, root, resolved.files);
+    if (!reports) return;
+    host.post({ type: "info", message: formatQualitySummaryMarkdown(resolved.label, reports) });
+  } catch (err) {
+    host.post({ type: "error", message: `Quality check failed: ${err instanceof Error ? err.message : String(err)}` });
+  } finally {
+    host.post({ type: "agentStatus", status: "", phase: "" });
+  }
+}
+async function handleRefactorSlash(host, arg) {
+  const root = getActiveWorkspaceRootPath();
+  if (!root) {
+    host.post({ type: "error", message: "Open a workspace folder first." });
+    return;
+  }
+  const resolved = resolveQualityTargets(arg, root, host.getActiveFilePath?.());
+  if (!resolved.ok) {
+    host.post({ type: "error", message: resolved.error });
+    return;
+  }
+  const client = host.getLlmClient?.();
+  if (!client || !host.selectedModelId) {
+    host.post({ type: "error", message: "Load and select a model first." });
+    return;
+  }
+  try {
+    const reports = await runChecksOnTargets(host, root, resolved.files);
+    if (!reports) return;
+    const snapshots = [];
+    const changedFiles = [];
+    const maxFileLines = getEffectiveMaxFileLines();
+    for (let i = 0; i < resolved.files.length; i++) {
+      const target = resolved.files[i];
+      host.post({ type: "agentStatus", status: `Refactoring (${i + 1}/${resolved.files.length}): ${target.relPath}`, phase: "REFACTOR" });
+      const res = await refactorFileFromReport({ client, modelId: host.selectedModelId, target, report: reports[i], maxFileLines });
+      if (res.changed && res.snapshot) {
+        snapshots.push(res.snapshot);
+        changedFiles.push(res.filePath);
+      }
+    }
+    if (snapshots.length > 0) await host.recordSnapshots?.(`refactor_${Date.now()}`, snapshots);
+    host.post({
+      type: "info",
+      message: changedFiles.length ? `### Refactor \u2014 \`${resolved.label}\`
+Refactored ${changedFiles.length} file(s): ${changedFiles.map((f) => `\`${f}\``).join(", ")}. Review green/red diffs in Changed Files.` : `### Refactor \u2014 \`${resolved.label}\`
+No changes needed across ${resolved.files.length} file(s).`
+    });
+    if (!changedFiles.length) return;
+    const runner = detectRunnerInDir(root);
+    if (!runner.testCommand) return;
+    host.post({ type: "agentStatus", status: `Running tests: ${runner.testCommand}`, phase: "VERIFY" });
+    const testOut = await runStreamingTerminal(`refactor_test_${Date.now()}`, runner.testCommand, root);
+    const failed = /\b(?:fail(?:ed|ing)?|error|exit\s+(?:code\s+)?[1-9])/i.test(testOut) && !/\bexit\s+(?:code\s+)?0\b/i.test(testOut);
+    if (failed) {
+      host.post({
+        type: "warn",
+        message: `Tests failed after refactor. Check these changed file(s): ${changedFiles.map((f) => `\`${f}\``).join(", ")}.`
+      });
+    }
+  } catch (err) {
+    host.post({ type: "error", message: `Refactor failed: ${err instanceof Error ? err.message : String(err)}` });
+  } finally {
+    host.post({ type: "agentStatus", status: "", phase: "" });
+  }
+}
+
 // src/ui/controllers/slashCommands.ts
 var BUILTIN_COMMANDS = /* @__PURE__ */ new Map([
   ["clear", async (host) => {
@@ -9961,6 +10843,11 @@ var BUILTIN_COMMANDS = /* @__PURE__ */ new Map([
   ["mcp", handleMcpSlash],
   ["skills", handleSkillsSlash],
   ["prompts", handlePromptsSlash],
+  ["insights", handleInsightsSlash],
+  ["quiz", handleQuizSlash],
+  ["facts", handleFactsSlash],
+  ["quality_check", handleQualityCheckSlash],
+  ["refactor", handleRefactorSlash],
   ["refresh_personas", handleRefreshPersonasSlash],
   ["ruleset", handleRulesetSlash],
   ["export", async (host) => {
@@ -10001,8 +10888,8 @@ async function tryHandleSlashCommand(host, text) {
 }
 
 // src/engine/modes/harness/harnessPad.ts
-var fs51 = __toESM(require("fs"));
-var path48 = __toESM(require("path"));
+var fs59 = __toESM(require("fs"));
+var path55 = __toESM(require("path"));
 init_workspaceRoot();
 
 // src/engine/modes/harness/harnessTickets.ts
@@ -10055,24 +10942,24 @@ function parseHarnessTesterIds(qaPlan) {
 var HARNESS_REL = [".studio_companion", "scratch_pad", "harness"];
 function getHarnessDirPath() {
   const root = getActiveWorkspaceRootPath();
-  return root ? path48.join(root, ...HARNESS_REL) : null;
+  return root ? path55.join(root, ...HARNESS_REL) : null;
 }
 async function ensureHarnessDir() {
   const dir = getHarnessDirPath();
   if (!dir) throw new Error("Open a workspace folder to use Harness Mode.");
-  await fs51.promises.mkdir(dir, { recursive: true });
+  await fs59.promises.mkdir(dir, { recursive: true });
   return dir;
 }
 async function writeHarnessFile(file, content) {
   const dir = await ensureHarnessDir();
-  await fs51.promises.writeFile(path48.join(dir, file), content.trim() + "\n", "utf8");
+  await fs59.promises.writeFile(path55.join(dir, file), content.trim() + "\n", "utf8");
 }
 async function readHarnessFile(file) {
   const dir = getHarnessDirPath();
   if (!dir) return "";
-  const full = path48.join(dir, file);
+  const full = path55.join(dir, file);
   try {
-    return fs51.existsSync(full) ? await fs51.promises.readFile(full, "utf8") : "";
+    return fs59.existsSync(full) ? await fs59.promises.readFile(full, "utf8") : "";
   } catch {
     return "";
   }
@@ -10087,10 +10974,10 @@ ${block.trim()}` : block.trim();
 async function readHarnessCheckpoint() {
   const dir = getHarnessDirPath();
   if (!dir) return null;
-  const full = path48.join(dir, "checkpoint.json");
+  const full = path55.join(dir, "checkpoint.json");
   try {
-    if (!fs51.existsSync(full)) return null;
-    const parsed = JSON.parse(await fs51.promises.readFile(full, "utf8"));
+    if (!fs59.existsSync(full)) return null;
+    const parsed = JSON.parse(await fs59.promises.readFile(full, "utf8"));
     return parsed?.requestText && parsed?.stage ? parsed : null;
   } catch {
     return null;
@@ -10098,18 +10985,18 @@ async function readHarnessCheckpoint() {
 }
 async function writeHarnessCheckpoint(cp) {
   const dir = await ensureHarnessDir();
-  await fs51.promises.writeFile(path48.join(dir, "checkpoint.json"), JSON.stringify(cp, null, 2) + "\n", "utf8");
+  await fs59.promises.writeFile(path55.join(dir, "checkpoint.json"), JSON.stringify(cp, null, 2) + "\n", "utf8");
 }
 function isContinueCommand(text) {
   return /^(?:\/continue|continue|resume|proceed|keep\s+going|pick\s+up|carry\s+on)(?:\s+(?:please|from\s+where.*|harness|pipeline|task|it))?[!.]*$/i.test(text.trim());
 }
 async function clearHarnessFiles() {
   const dir = getHarnessDirPath();
-  if (!dir || !fs51.existsSync(dir)) return;
+  if (!dir || !fs59.existsSync(dir)) return;
   const files = ["00_request.md", "01_prd.md", "02_qa_plan.md", "03_architecture.md", "03_contracts.md", "03_segments.md", "04_dev_receipts.md", "05_qa_report.md", "checkpoint.json"];
   for (const f of files) {
     try {
-      await fs51.promises.unlink(path48.join(dir, f));
+      await fs59.promises.unlink(path55.join(dir, f));
     } catch {
       continue;
     }
@@ -10120,15 +11007,15 @@ async function clearHarnessFiles() {
 init_scratchpad();
 
 // src/pipelines/pipelineCheckpoint.ts
-var fs52 = __toESM(require("fs"));
-var path49 = __toESM(require("path"));
+var fs60 = __toESM(require("fs"));
+var path56 = __toESM(require("path"));
 async function readPipelineCheckpoint() {
   const dir = getPipelinesDirPath();
   if (!dir) return null;
-  const filePath = path49.join(dir, ".checkpoint.json");
+  const filePath = path56.join(dir, ".checkpoint.json");
   try {
-    if (!fs52.existsSync(filePath)) return null;
-    return JSON.parse(await fs52.promises.readFile(filePath, "utf8"));
+    if (!fs60.existsSync(filePath)) return null;
+    return JSON.parse(await fs60.promises.readFile(filePath, "utf8"));
   } catch {
     return null;
   }
@@ -10136,8 +11023,8 @@ async function readPipelineCheckpoint() {
 async function writePipelineCheckpoint(cp) {
   const dir = getPipelinesDirPath();
   if (!dir) return;
-  await fs52.promises.mkdir(dir, { recursive: true });
-  await fs52.promises.writeFile(path49.join(dir, ".checkpoint.json"), JSON.stringify(cp, null, 2) + "\n", "utf8");
+  await fs60.promises.mkdir(dir, { recursive: true });
+  await fs60.promises.writeFile(path56.join(dir, ".checkpoint.json"), JSON.stringify(cp, null, 2) + "\n", "utf8");
 }
 
 // src/pipelines/pipelineStageRunner.ts
@@ -10426,17 +11313,17 @@ async function runCustomPipeline(host, pipeline, rawInput) {
 
 // src/engine/modes/auto/taskLedger.ts
 init_runtimeHost();
-var fs53 = __toESM(require("fs"));
-var path50 = __toESM(require("path"));
+var fs61 = __toESM(require("fs"));
+var path57 = __toESM(require("path"));
 function getLedgerPath() {
   const root = getRuntimeHost().getWorkspaceRoot();
-  return root ? path50.join(root, ".studio_companion", "scratch_pad", "auto_ledger.json") : null;
+  return root ? path57.join(root, ".studio_companion", "scratch_pad", "auto_ledger.json") : null;
 }
 async function readAutoLedger() {
   const p = getLedgerPath();
-  if (!p || !fs53.existsSync(p)) return null;
+  if (!p || !fs61.existsSync(p)) return null;
   try {
-    const raw = await fs53.promises.readFile(p, "utf8");
+    const raw = await fs61.promises.readFile(p, "utf8");
     const parsed = JSON.parse(raw);
     return parsed && Array.isArray(parsed.steps) ? parsed : null;
   } catch {
@@ -10447,20 +11334,20 @@ async function writeAutoLedger(ledger) {
   const p = getLedgerPath();
   if (!p) return;
   ledger.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
-  await fs53.promises.mkdir(path50.dirname(p), { recursive: true });
-  await fs53.promises.writeFile(p, JSON.stringify(ledger, null, 2), "utf8");
+  await fs61.promises.mkdir(path57.dirname(p), { recursive: true });
+  await fs61.promises.writeFile(p, JSON.stringify(ledger, null, 2), "utf8");
 }
 async function clearAutoLedger() {
   const p = getLedgerPath();
-  if (!p || !fs53.existsSync(p)) return;
-  await fs53.promises.unlink(p).catch(() => void 0);
+  if (!p || !fs61.existsSync(p)) return;
+  await fs61.promises.unlink(p).catch(() => void 0);
 }
 function reconcileLedgerWithDisk(ledger, root) {
   const completed = new Set(ledger.completedFiles);
   for (const step of ledger.steps) {
     if (step.action === "create" && step.targetPath) {
-      const full = path50.join(root, step.targetPath);
-      if (fs53.existsSync(full) && fs53.statSync(full).size > 0) {
+      const full = path57.join(root, step.targetPath);
+      if (fs61.existsSync(full) && fs61.statSync(full).size > 0) {
         step.status = "done";
         completed.add(step.targetPath);
       }
@@ -10486,18 +11373,18 @@ ${ledger.lastVerifyOutput.slice(0, 1200)}`);
 }
 
 // src/engine/modes/probe/probeLedger.ts
-var fs54 = __toESM(require("fs"));
-var path51 = __toESM(require("path"));
+var fs62 = __toESM(require("fs"));
+var path58 = __toESM(require("path"));
 init_runtimeHost();
 function getProbeLedgerPath() {
   const root = getRuntimeHost().getWorkspaceRoot();
-  return root ? path51.join(root, ".studio_companion", "scratch_pad", "probe_ledger.json") : null;
+  return root ? path58.join(root, ".studio_companion", "scratch_pad", "probe_ledger.json") : null;
 }
 async function readProbeLedger() {
   const p = getProbeLedgerPath();
-  if (!p || !fs54.existsSync(p)) return null;
+  if (!p || !fs62.existsSync(p)) return null;
   try {
-    return JSON.parse(await fs54.promises.readFile(p, "utf8"));
+    return JSON.parse(await fs62.promises.readFile(p, "utf8"));
   } catch {
     return null;
   }
@@ -10506,14 +11393,14 @@ async function writeProbeLedger(ledger) {
   const p = getProbeLedgerPath();
   if (!p) return;
   ledger.updatedAt = Date.now();
-  await fs54.promises.mkdir(path51.dirname(p), { recursive: true });
-  await fs54.promises.writeFile(p, JSON.stringify(ledger, null, 2), "utf8");
+  await fs62.promises.mkdir(path58.dirname(p), { recursive: true });
+  await fs62.promises.writeFile(p, JSON.stringify(ledger, null, 2), "utf8");
 }
 async function clearProbeLedger() {
   const p = getProbeLedgerPath();
-  if (!p || !fs54.existsSync(p)) return;
+  if (!p || !fs62.existsSync(p)) return;
   try {
-    await fs54.promises.unlink(p);
+    await fs62.promises.unlink(p);
   } catch {
   }
 }
@@ -10636,274 +11523,6 @@ async function openContextInspectorDocument(input) {
 // src/ui/controllers/providerHosts.ts
 init_logger();
 init_scratchpad();
-
-// src/engine/context/loadingCompanion.ts
-var fs56 = __toESM(require("node:fs"));
-var path53 = __toESM(require("node:path"));
-init_workspaceRoot();
-
-// src/engine/context/loadingCompanionFiles.ts
-var fs55 = __toESM(require("node:fs"));
-var path52 = __toESM(require("node:path"));
-var SKIP_DIRS = /* @__PURE__ */ new Set(["node_modules", ".git", "dist", "out", "build", "target", ".studio_companion", ".venv", "venv", "__pycache__"]);
-var CODE_EXTS2 = /* @__PURE__ */ new Set([".ts", ".tsx", ".js", ".jsx", ".mjs", ".py", ".rs", ".go", ".java", ".c", ".cpp", ".cs"]);
-function collectCodeFiles(root, dir, out, limit = 200) {
-  if (out.length >= limit) return;
-  let entries;
-  try {
-    entries = fs55.readdirSync(dir, { withFileTypes: true });
-  } catch {
-    return;
-  }
-  for (const e of entries) {
-    if (out.length >= limit) break;
-    if (e.isDirectory()) {
-      if (!e.name.startsWith(".") && !SKIP_DIRS.has(e.name)) collectCodeFiles(root, path52.join(dir, e.name), out, limit);
-    } else if (e.isFile() && CODE_EXTS2.has(path52.extname(e.name).toLowerCase())) {
-      out.push(path52.relative(root, path52.join(dir, e.name)).replace(/\\/g, "/"));
-    }
-  }
-}
-function extractFileSymbols(raw) {
-  const found = [];
-  const patterns = [
-    /(?:pub\s+)?(?:async\s+)?fn\s+([A-Za-z_][A-Za-z0-9_]*)/g,
-    /(?:pub\s+)?(?:struct|enum|trait|type)\s+([A-Za-z_][A-Za-z0-9_]*)/g,
-    /export\s+(?:async\s+)?(?:function|const|class|interface|type)\s+([A-Za-z_$][A-Za-z0-9_$]*)/g,
-    /^(?:async\s+)?def\s+([A-Za-z_][A-Za-z0-9_]*)/gm,
-    /^class\s+([A-Za-z_][A-Za-z0-9_]*)/gm,
-    /^func\s+(?:\([^)]*\)\s+)?([A-Za-z_][A-Za-z0-9_]*)/gm
-  ];
-  for (const re of patterns) {
-    for (const m of raw.matchAll(re)) {
-      if (m[1] && !found.includes(m[1])) found.push(m[1]);
-      if (found.length >= 8) return found;
-    }
-  }
-  return found;
-}
-function sampleRandomSourceFiles(root, count = 3, avoidPaths = []) {
-  const all = [];
-  collectCodeFiles(root, root, all);
-  if (!all.length) return [];
-  const avoid = new Set(avoidPaths);
-  const fresh = all.filter((p) => !avoid.has(p));
-  const pool = [...fresh.length ? fresh : all];
-  for (let i = pool.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [pool[i], pool[j]] = [pool[j], pool[i]];
-  }
-  return pool.slice(0, Math.min(count, pool.length)).map((rel) => {
-    try {
-      const raw = fs55.readFileSync(path52.join(root, rel), "utf8");
-      return { filePath: rel, snippet: raw.slice(0, 1400), symbols: extractFileSymbols(raw), lineCount: raw.split(/\r?\n/).length };
-    } catch {
-      return { filePath: rel, snippet: "", symbols: [], lineCount: 0 };
-    }
-  });
-}
-function inferPattern(snippet) {
-  if (/\.swap\(|pivot|partition|merge\s*\(|bucket|radix|counting/i.test(snippet)) return { label: "Sorting / Partitioning", algo: "Comparison or distribution sorting operating on slices/arrays.", alt: "Standard library sort (timsort/pdqsort) for production reliability and fewer edge-case bugs." };
-  if (/HashMap|HashSet|BTreeMap|Map<|new Set\(|Record</.test(snippet)) return { label: "Associative Lookup", algo: "Hash map or set lookup for fast membership and key-value state tracking.", alt: "Sorted vector binary search or linear scan for very small collections." };
-  if (/Result<|Option<|match\s+\w+|unwrap_or|\?;/s.test(snippet)) return { label: "Explicit Error/Option Handling", algo: "Algebraic Result/Option types with exhaustive pattern matching.", alt: "Exception throwing or sentinel return values (less compiler-checked)." };
-  if (/for\s+.*in\s+|while\s+|\.iter\(|\.map\(|\.filter\(/.test(snippet)) return { label: "Iterative Traversal", algo: "Single-pass or nested loop / iterator pipeline over collection elements.", alt: "Recursive divide-and-conquer or vectorized batch processing where applicable." };
-  if (/spawn\(|execFile|child_process/.test(snippet)) return { label: "Subprocess Execution", algo: "Subprocess spawning with async stream capture and timeouts.", alt: "In-process worker threads or native bindings for lower IPC overhead." };
-  if (/new RegExp|match\(|replace\(/.test(snippet)) return { label: "Pattern Matching", algo: "Regex-driven pattern matching and text normalization.", alt: "Structured parser or state machine for stricter grammar rules." };
-  if (/async\s+function|Promise\.all|await\s+/.test(snippet)) return { label: "Async Control Flow", algo: "Async/await control flow with non-blocking I/O.", alt: "Synchronous blocking calls for simple scripts with low concurrency." };
-  return { label: "Modular Logic", algo: "Small, focused functions with explicit inputs and outputs.", alt: "A single cohesive module if call overhead or cross-file jumping becomes noisy." };
-}
-function buildLocalInsights(root, avoidPaths = []) {
-  return sampleRandomSourceFiles(root, 3, avoidPaths).map((s) => {
-    const { algo, alt } = inferPattern(s.snippet);
-    const dir = path52.dirname(s.filePath);
-    const syms = s.symbols.length ? `Defines ${s.symbols.slice(0, 5).join(", ")}` : `Contains ${s.lineCount} lines of implementation`;
-    return {
-      filePath: s.filePath,
-      whyPicked: `Fresh random sample from ${dir === "." ? "workspace root" : dir} (${s.lineCount} lines).`,
-      whatItDoes: `${syms}.`,
-      algorithm: algo,
-      alternatives: alt
-    };
-  });
-}
-
-// src/engine/context/loadingCompanion.ts
-function readSafe(filePath, maxChars = 4e3) {
-  try {
-    return fs56.existsSync(filePath) ? fs56.readFileSync(filePath, "utf8").slice(0, maxChars) : "";
-  } catch {
-    return "";
-  }
-}
-function listShallowFiles(root) {
-  try {
-    const entries = fs56.readdirSync(root, { withFileTypes: true });
-    const files = entries.filter((e) => e.isFile()).map((e) => e.name);
-    const topDirs = entries.filter((e) => e.isDirectory() && !e.name.startsWith(".") && e.name !== "node_modules" && e.name !== "target").map((e) => e.name).slice(0, 8);
-    return { files, topDirs };
-  } catch {
-    return { files: [], topDirs: [] };
-  }
-}
-function detectStack(files, pkg) {
-  if (files.includes("Cargo.toml")) return "Rust (Cargo)";
-  if (files.includes("pyproject.toml") || files.includes("requirements.txt")) return "Python";
-  if (files.includes("go.mod")) return "Go";
-  if (pkg) {
-    const deps = Object.keys({ ...pkg.dependencies || {}, ...pkg.devDependencies || {} });
-    return deps.includes("typescript") || files.some((f) => f.endsWith(".ts")) ? "TypeScript / Node.js" : "JavaScript / Node.js";
-  }
-  return "General Workspace";
-}
-function detectManifestName(root, files, pkg) {
-  if (pkg?.name) return String(pkg.name);
-  if (files.includes("Cargo.toml")) {
-    const m = readSafe(path53.join(root, "Cargo.toml"), 1200).match(/^\s*name\s*=\s*"([^"]+)"/m);
-    if (m?.[1]) return m[1];
-  }
-  return path53.basename(root) || "Workspace";
-}
-function collectProjectSnapshot(rootOverride) {
-  const root = rootOverride || getActiveWorkspaceRootPath() || process.cwd();
-  const pkgRaw = readSafe(path53.join(root, "package.json"), 6e3);
-  let pkg = null;
-  if (pkgRaw) {
-    try {
-      pkg = JSON.parse(pkgRaw);
-    } catch {
-      pkg = null;
-    }
-  }
-  const { files, topDirs } = rootOverride ? { files: [], topDirs: [] } : listShallowFiles(root);
-  const stack = detectStack(files, pkg);
-  const padText = readSafe(path53.join(root, ".studio_companion/scratch_pad/project_pad/_index.md"), 2500);
-  const guidanceText = readSafe(path53.join(root, ".studio_companion/scratch_pad/guidance.md"), 1500);
-  const scripts = pkg?.scripts && typeof pkg.scripts === "object" ? pkg.scripts : {};
-  const defaultRun = stack === "Rust (Cargo)" ? "cargo run" : scripts.start || scripts.dev || "";
-  const defaultTest = stack === "Rust (Cargo)" ? "cargo test" : scripts.test || "";
-  return { root, name: detectManifestName(root, files, pkg), stack, scripts, defaultRun, defaultTest, topDirs, fileCount: files.length, padText, guidanceText };
-}
-function buildFileDrivenQuiz(sampled, allLabels) {
-  const items = [];
-  for (const s of sampled) {
-    if (s.symbols.length) {
-      const sym = s.symbols[0];
-      const distractors = allLabels.filter((p) => p !== s.filePath).slice(0, 3);
-      while (distractors.length < 3) distractors.push(["src/config.rs", "lib/utils.ts", "app/router.py", "pkg/server.go"][distractors.length]);
-      const options = [s.filePath, ...distractors].filter((v, i, a) => a.indexOf(v) === i).slice(0, 4);
-      items.push({ question: `Which file in this project defines \`${sym}\`?`, options, correctIndex: 0, explanation: `${s.filePath} declares \`${sym}\` (${s.lineCount} lines).` });
-    }
-    const { label, algo } = inferPattern(s.snippet);
-    const altLabels = ["Sorting / Partitioning", "Associative Lookup", "Explicit Error/Option Handling", "Iterative Traversal", "Pattern Matching", "Async Control Flow", "Modular Logic"].filter((l) => l !== label).slice(0, 3);
-    items.push({ question: `Which primary pattern appears in \`${s.filePath}\`?`, options: [label, ...altLabels], correctIndex: 0, explanation: `${s.filePath}: ${algo}` });
-  }
-  return items;
-}
-function buildLocalLoadingPack(rootOverride, avoidFiles = []) {
-  const snap = collectProjectSnapshot(rootOverride);
-  const sampled = rootOverride ? [] : sampleRandomSourceFiles(snap.root, 4, avoidFiles);
-  const facts = [];
-  for (const s of sampled) {
-    const { label } = inferPattern(s.snippet);
-    facts.push({ category: path53.extname(s.filePath).replace(".", "").toUpperCase() || "FILE", text: `${s.filePath} (${s.lineCount} lines) uses ${label}${s.symbols.length ? ` \u2014 defines ${s.symbols.slice(0, 3).join(", ")}` : ""}.` });
-  }
-  if (!facts.length) {
-    facts.push({ category: "PROJECT", text: `${snap.name} uses ${snap.stack}${snap.topDirs.length ? ` across: ${snap.topDirs.join(", ")}` : ""}.` });
-    if (snap.defaultRun || snap.defaultTest) facts.push({ category: "EXECUTION", text: `Run: ${snap.defaultRun || "n/a"} \xB7 Test: ${snap.defaultTest || "n/a"}.` });
-  }
-  const allPaths = sampled.map((s) => s.filePath);
-  const quiz = buildFileDrivenQuiz(sampled, allPaths);
-  if (snap.defaultTest && quiz.length < 3) {
-    quiz.push({ question: `Which command runs tests in ${snap.name}?`, options: [snap.defaultTest, "gradle check", "bundle exec rspec", "dotnet test"].filter((v, i, a) => a.indexOf(v) === i).slice(0, 4), correctIndex: 0, explanation: `${snap.name} uses ${snap.stack} (${snap.defaultTest}).` });
-  }
-  const insights = rootOverride ? [] : buildLocalInsights(snap.root, avoidFiles);
-  return { facts, quiz, insights, source: "local", generatedAt: Date.now() };
-}
-
-// src/engine/context/loadingCompanionLlm.ts
-var recentShown = [];
-var recentFiles = [];
-var norm = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-var isStudioTrivia = (s) => /studio companion|\.studio_companion|scratch_pad|user steering|project pulse/i.test(s);
-function recordShown(pack) {
-  for (const f of pack.facts) recentShown.push(norm(f.text));
-  for (const q of pack.quiz) recentShown.push(norm(q.question));
-  for (const ins of pack.insights) recentFiles.push(ins.filePath);
-  if (recentShown.length > 48) recentShown.splice(0, recentShown.length - 48);
-  if (recentFiles.length > 24) recentFiles.splice(0, recentFiles.length - 24);
-}
-function dedupeItems(items, getText) {
-  const seen = new Set(recentShown);
-  return items.filter((item) => {
-    const t = getText(item);
-    const k = norm(t);
-    if (!k || seen.has(k) || isStudioTrivia(t)) return false;
-    seen.add(k);
-    return true;
-  });
-}
-function parseInsights(raw) {
-  if (!Array.isArray(raw)) return [];
-  return raw.filter((i) => Boolean(i && typeof i === "object")).map((i) => ({
-    filePath: String(i.filePath || "").trim(),
-    whyPicked: String(i.whyPicked || "").trim() || "Randomly sampled from the workspace.",
-    whatItDoes: String(i.whatItDoes || "").trim(),
-    algorithm: String(i.algorithm || "").trim() || "Modular procedural logic.",
-    alternatives: String(i.alternatives || "").trim() || "Alternative trade-offs depend on scale."
-  })).filter((i) => i.filePath.length > 0 && i.whatItDoes.length > 8 && !isStudioTrivia(i.filePath));
-}
-function parseCompanionJson(raw) {
-  const s = raw.indexOf("{"), e = raw.lastIndexOf("}");
-  if (s < 0 || e <= s) return null;
-  try {
-    const p = JSON.parse(raw.slice(s, e + 1));
-    const facts = Array.isArray(p.facts) ? p.facts.filter((f) => Boolean(f && typeof f === "object")).map((f) => ({ category: String(f.category || "CODE").slice(0, 16).toUpperCase(), text: String(f.text || "").trim() })).filter((f) => f.text.length > 8) : [];
-    const quiz = Array.isArray(p.quiz) ? p.quiz.filter((q) => Boolean(q && typeof q === "object")).map((q) => {
-      const options = Array.isArray(q.options) ? q.options.map(String).filter(Boolean).slice(0, 4) : [];
-      const idx = Number(q.correctIndex);
-      return { question: String(q.question || "").trim(), options, correctIndex: Number.isInteger(idx) && idx >= 0 && idx < options.length ? idx : 0, explanation: String(q.explanation || "").trim() || "Grounded in project source files." };
-    }).filter((q) => q.question.length > 8 && q.options.length >= 2) : [];
-    const insights = parseInsights(p.insights);
-    return facts.length || quiz.length || insights.length ? { facts, quiz, insights } : null;
-  } catch {
-    return null;
-  }
-}
-async function getOrGenerateLoadingPack(opts) {
-  const local = buildLocalLoadingPack(void 0, recentFiles);
-  const finalize = (pack) => {
-    recordShown(pack);
-    return pack;
-  };
-  if (!opts.client || !opts.modelId) return finalize(local);
-  try {
-    const snap = collectProjectSnapshot();
-    const sampled = sampleRandomSourceFiles(snap.root, 3, recentFiles);
-    const sampledBlock = sampled.map((f) => `--- ${f.filePath} (${f.lineCount} lines) ---
-${f.snippet}`).join("\n\n");
-    const avoid = recentShown.slice(-16).map((t) => `- ${t}`).join("\n");
-    const prompt = [
-      `Project: ${snap.name} (${snap.stack}) | Folders: ${snap.topDirs.join(", ") || "root"} | Run: ${snap.defaultRun || "n/a"} | Test: ${snap.defaultTest || "n/a"}`,
-      opts.userPrompt ? `Current user task: "${opts.userPrompt.slice(0, 300)}"` : "",
-      opts.forceRefresh && opts.mode ? `Priority refresh tab: ${opts.mode} \u2014 generate completely new, deeper items especially for this tab.` : "",
-      sampledBlock ? `Sampled project files:
-${sampledBlock}` : "",
-      avoid ? `NEVER repeat these recent items:
-${avoid}` : "",
-      "CRITICAL: Focus 100% on THIS project codebase, algorithms, data structures, edge cases, and sampled files. NEVER mention or ask about Studio Companion, .studio_companion, scratch_pad, steering, modes, or the IDE extension itself.",
-      'Return ONLY valid JSON: {"facts":[{"category":"CODE|ALGO|ARCH|EDGE|TEST","text":"1 specific sentence"}],"quiz":[{"question":"specific question about this project code or concepts","options":["A","B","C","D"],"correctIndex":0,"explanation":"1 short sentence"}],"insights":[{"filePath":"exact path from sampled files","whyPicked":"why this file matters","whatItDoes":"concise role","algorithm":"algorithm or pattern used","alternatives":"viable alternatives & trade-offs"}]} with 3 fresh facts, 2 fresh quiz items, and 1 insight per sampled file.'
-    ].filter(Boolean).join("\n\n");
-    const raw = await opts.client.completeOnce(opts.modelId, [{ role: "user", content: prompt }], void 0, 0.85);
-    const parsed = parseCompanionJson(raw);
-    if (!parsed) return finalize(local);
-    const freshFacts = dedupeItems(parsed.facts, (f) => f.text);
-    const freshQuiz = dedupeItems(parsed.quiz, (q) => q.question);
-    const freshIns = opts.forceRefresh ? parsed.insights.filter((i) => !recentFiles.includes(i.filePath)) : parsed.insights;
-    return finalize({ facts: freshFacts.length ? freshFacts : local.facts, quiz: freshQuiz.length ? freshQuiz : local.quiz, insights: freshIns.length ? freshIns : local.insights, source: "llm", generatedAt: Date.now() });
-  } catch {
-    return finalize(local);
-  }
-}
 
 // src/ui/runners/expressRunner.ts
 var vscode19 = __toESM(require("vscode"));
@@ -11411,9 +12030,9 @@ init_logger();
 
 // src/infra/voice/kokoroOnnxWorker.ts
 var import_node_child_process = require("node:child_process");
-var fs57 = __toESM(require("node:fs"));
-var os6 = __toESM(require("node:os"));
-var path54 = __toESM(require("node:path"));
+var fs63 = __toESM(require("node:fs"));
+var os7 = __toESM(require("node:os"));
+var path59 = __toESM(require("node:path"));
 init_logger();
 var WORKER_SCRIPT = [
   "import sys, json, soundfile as sf",
@@ -11438,7 +12057,7 @@ var workerReady = false;
 var pending = /* @__PURE__ */ new Map();
 function rmSafe(f) {
   try {
-    fs57.rmSync(f, { force: true });
+    fs63.rmSync(f, { force: true });
   } catch (e) {
   }
 }
@@ -11475,7 +12094,7 @@ function handleLine(line) {
     return;
   }
   try {
-    const data = fs57.readFileSync(job.outFile);
+    const data = fs63.readFileSync(job.outFile);
     logInfo("TTS:ONNX", `WAV ready bytes=${data.length}`);
     job.resolve(`data:audio/wav;base64,${data.toString("base64")}`);
   } catch (err) {
@@ -11529,23 +12148,233 @@ function synthOnnxWarm(text, opts) {
   if (!opts.modelPath || !opts.voicesPath) return Promise.reject(new Error("Set studioCompanion.ttsModelPath and ttsVoicesPath for kokoro-onnx."));
   const proc = ensureWorker(opts.pythonPath || "python3", opts.modelPath, opts.voicesPath);
   const id = ++seq;
-  const outFile = path54.join(os6.tmpdir(), `sc_kokoro_${Date.now()}_${id}.wav`);
+  const outFile = path59.join(os7.tmpdir(), `sc_kokoro_${Date.now()}_${id}.wav`);
   const timeoutMs = workerReady ? 45e3 : 9e4;
-  return new Promise((resolve7, reject) => {
+  return new Promise((resolve9, reject) => {
     const timer = setTimeout(() => {
       pending.delete(id);
       rmSafe(outFile);
       reject(new Error(`kokoro-onnx timed out after ${timeoutMs / 1e3}s`));
     }, timeoutMs);
-    pending.set(id, { resolve: resolve7, reject, outFile, timer });
+    pending.set(id, { resolve: resolve9, reject, outFile, timer });
     proc.stdin.write(`${JSON.stringify({ id, text, voice: opts.voice, speed: opts.speed, out: outFile })}
 `);
   });
 }
 
+// src/infra/voice/markdownAst.ts
+var FENCE_RE = /^\s{0,3}(`{3,}|~{3,})\s*([^\s`]*)/;
+var HEADING_RE = /^\s{0,3}(#{1,6})\s+(.+?)\s*#*$/;
+var BREAK_RE = /^\s{0,3}(?:(\*\s*){3,}|(-\s*){3,}|(_\s*){3,})$/;
+var QUOTE_RE = /^\s{0,3}>\s?(.*)$/;
+var LIST_RE = /^\s*(?:[-*+•]|\d+[.)])\s+(.+)$/;
+var TABLE_SEP_RE = /^\s*\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)+\|?\s*$/;
+function isBlockStart(line, nextLine) {
+  return FENCE_RE.test(line) || HEADING_RE.test(line) || BREAK_RE.test(line) || QUOTE_RE.test(line) || LIST_RE.test(line) || line.includes("|") && TABLE_SEP_RE.test(nextLine);
+}
+function findClosing(input, start, delim) {
+  for (let idx = start; idx < input.length; ) {
+    const found = input.indexOf(delim, idx);
+    if (found === -1) return -1;
+    if (input[found - 1] !== "\\") return found;
+    idx = found + delim.length;
+  }
+  return -1;
+}
+function parseInlines(input) {
+  const nodes = [];
+  let buf = "";
+  let i = 0;
+  const flush = () => {
+    if (buf) {
+      nodes.push({ type: "text", value: buf });
+      buf = "";
+    }
+  };
+  while (i < input.length) {
+    const rest = input.slice(i);
+    if (rest[0] === "`") {
+      const tickLen = rest.match(/^`+/)[0].length;
+      const delim2 = "`".repeat(tickLen);
+      const end = input.indexOf(delim2, i + tickLen);
+      if (end !== -1) {
+        flush();
+        nodes.push({ type: "code_span", value: input.slice(i + tickLen, end).trim() });
+        i = end + tickLen;
+        continue;
+      }
+    }
+    const skip = rest.match(/^https?:\/\/[^\s)>,]+/) || rest.match(/^<\/?[A-Za-z][A-Za-z0-9-]*(?:\s[^>]*)?\/?>/);
+    if (skip) {
+      flush();
+      i += skip[0].length;
+      continue;
+    }
+    const img = rest.startsWith("![") ? rest.match(/^!\[([^\]]*)\]\([^)]*\)/) : null;
+    if (img) {
+      flush();
+      if (img[1].trim()) nodes.push({ type: "image", alt: img[1].trim() });
+      i += img[0].length;
+      continue;
+    }
+    const link = rest[0] === "[" ? rest.match(/^\[([^\]]+)\]\([^)]*\)/) : null;
+    if (link) {
+      flush();
+      nodes.push({ type: "link", children: parseInlines(link[1]) });
+      i += link[0].length;
+      continue;
+    }
+    const delim = rest.startsWith("**") ? "**" : rest.startsWith("__") ? "__" : rest.startsWith("~~") ? "~~" : rest[0] === "*" || rest[0] === "_" && !/[A-Za-z0-9]/.test(input[i - 1] || "") ? rest[0] : "";
+    if (delim) {
+      const end = findClosing(input, i + delim.length, delim);
+      if (end > i + delim.length && (delim !== "_" || !/[A-Za-z0-9]/.test(input[end + 1] || ""))) {
+        flush();
+        nodes.push({ type: "emphasis", children: parseInlines(input.slice(i + delim.length, end)) });
+        i = end + delim.length;
+        continue;
+      }
+    }
+    if (input[i] === "\\" && i + 1 < input.length) {
+      buf += input[i + 1];
+      i += 2;
+      continue;
+    }
+    buf += input[i++];
+  }
+  flush();
+  return nodes;
+}
+function parseMarkdown(text) {
+  const lines = text.replace(/\r\n/g, "\n").split("\n");
+  const blocks = [];
+  for (let i = 0; i < lines.length; ) {
+    const line = lines[i];
+    if (!line.trim()) {
+      i += 1;
+      continue;
+    }
+    const fence = line.match(FENCE_RE);
+    if (fence) {
+      const marker = fence[1][0].repeat(fence[1].length);
+      const body = [];
+      for (i += 1; i < lines.length && !lines[i].trimStart().startsWith(marker); i++) body.push(lines[i]);
+      if (i < lines.length) i += 1;
+      blocks.push({ type: "fenced_code", lang: fence[2] || "", value: body.join("\n") });
+      continue;
+    }
+    if (BREAK_RE.test(line)) {
+      blocks.push({ type: "thematic_break" });
+      i += 1;
+      continue;
+    }
+    const head = line.match(HEADING_RE);
+    if (head) {
+      blocks.push({ type: "heading", depth: head[1].length, children: parseInlines(head[2]) });
+      i += 1;
+      continue;
+    }
+    if (line.includes("|") && i + 1 < lines.length && TABLE_SEP_RE.test(lines[i + 1])) {
+      for (i += 2; i < lines.length && lines[i].trim() && lines[i].includes("|"); i++) ;
+      blocks.push({ type: "table" });
+      continue;
+    }
+    if (QUOTE_RE.test(line)) {
+      const quoted = [];
+      while (i < lines.length) {
+        const q = lines[i].match(QUOTE_RE);
+        if (!q) break;
+        quoted.push(q[1]);
+        i += 1;
+      }
+      blocks.push({ type: "blockquote", children: parseMarkdown(quoted.join("\n")) });
+      continue;
+    }
+    const item = line.match(LIST_RE);
+    if (item) {
+      blocks.push({ type: "list_item", children: parseInlines(item[1]) });
+      i += 1;
+      continue;
+    }
+    const para = [line.trim()];
+    for (i += 1; i < lines.length && lines[i].trim() && !isBlockStart(lines[i], lines[i + 1] || ""); i++) para.push(lines[i].trim());
+    blocks.push({ type: "paragraph", children: parseInlines(para.join(" ")) });
+  }
+  return blocks;
+}
+
+// src/infra/voice/speechNormalizer.ts
+var ABBREV_MAP = [
+  [/\be\.g\.,?/gi, "for example,"],
+  [/\bi\.e\.,?/gi, "that is,"],
+  [/\betc\.(?=\s|$|[),;])/gi, "and so on"],
+  [/\bvs\.(?=\s|$)/gi, "versus"],
+  [/\bw\/o\b/gi, "without"],
+  [/\bw\/(?=\s|[a-z])/gi, "with "],
+  [/\bapprox\.(?=\s|\d)/gi, "approximately"],
+  [/\bcf\.(?=\s)/gi, "compare"],
+  [/\bAKA\b/g, "also known as"],
+  [/\bFYI\b/g, "for your information"],
+  [/\bTL;DR\b/gi, "in short"]
+];
+var SYMBOL_MAP = [
+  [/->|=>|→/g, " to "],
+  [/!==|!=/g, " not equal to "],
+  [/===|==/g, " equals "],
+  [/&&/g, " and "],
+  [/\|\|/g, " or "],
+  [/\s*&\s*/g, " and "],
+  [/\s*\|\s*/g, ", "],
+  [/\s*;\s*/g, ". "],
+  [/\s+[—–-]{1,2}\s+/g, ", "],
+  [/%/g, " percent"],
+  [/\s\+\s/g, " plus "],
+  [/[\[\]{}<>\\^@]/g, " "],
+  [/([A-Za-z0-9])\/([A-Za-z0-9])/g, "$1 or $2"]
+];
+function cleanTextLeaf(raw) {
+  let out = raw.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, "");
+  for (const [re, rep] of ABBREV_MAP) out = out.replace(re, rep);
+  for (const [re, rep] of SYMBOL_MAP) out = out.replace(re, rep);
+  return out.replace(/_/g, " ").replace(/:\s+/g, ", ").replace(/:\s*$/g, ". ");
+}
+function renderInline(nodes) {
+  return nodes.map((node) => {
+    switch (node.type) {
+      case "text":
+        return cleanTextLeaf(node.value);
+      case "code_span":
+        return node.value.replace(/_/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2");
+      case "image":
+        return node.alt;
+      case "link":
+      case "emphasis":
+        return renderInline(node.children);
+      default:
+        return "";
+    }
+  }).join("");
+}
+function renderBlocks(nodes) {
+  const parts = [];
+  for (const node of nodes) {
+    if (node.type === "fenced_code") parts.push("Code snippet shown in chat.");
+    else if (node.type === "blockquote") parts.push(...renderBlocks(node.children));
+    else if (node.type === "heading" || node.type === "list_item" || node.type === "paragraph") {
+      const text = renderInline(node.children).trim();
+      if (text) parts.push(/[.!?]$/.test(text) ? text : `${text}.`);
+    }
+  }
+  return parts;
+}
+function normalizeForSpeech(text) {
+  const ast = parseMarkdown(text);
+  const out = renderBlocks(ast).join(" ").replace(/\(\s*\)/g, "").replace(/\s*,\s*\./g, ".").replace(/\.{2,}/g, ".").replace(/,\s*,+/g, ",").replace(/\s+([,.!?])/g, "$1").replace(/\s+/g, " ").trim();
+  return out.slice(0, 700);
+}
+
 // src/infra/voice/kokoroTts.ts
 function sanitizeForSpeech(text) {
-  return text.replace(/```[\s\S]*?```/g, " Code snippet shown in chat. ").replace(/`([^`]+)`/g, "$1").replace(/https?:\/\/\S+/g, "").replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, "").replace(/^[#>*\-\s]+/gm, "").replace(/[*_~]+/g, "").replace(/\s+/g, " ").trim().slice(0, 700);
+  return normalizeForSpeech(text);
 }
 async function synthHttp(text, cfg) {
   const endpoint = `${cfg.baseUrl.replace(/\/+$/, "")}/audio/speech`;
@@ -11570,9 +12399,9 @@ async function synthesizeKokoro(rawText, cfg) {
 
 // src/infra/voice/nativeAudioPlayer.ts
 var import_node_child_process2 = require("node:child_process");
-var fs58 = __toESM(require("node:fs"));
-var os7 = __toESM(require("node:os"));
-var path55 = __toESM(require("node:path"));
+var fs64 = __toESM(require("node:fs"));
+var os8 = __toESM(require("node:os"));
+var path60 = __toESM(require("node:path"));
 init_logger();
 var playQueue = [];
 var currentProc = null;
@@ -11592,7 +12421,7 @@ function buildAtempo(speed) {
 function rmSafe2(f) {
   if (!f) return;
   try {
-    fs58.rmSync(f, { force: true });
+    fs64.rmSync(f, { force: true });
   } catch (e) {
   }
 }
@@ -11642,7 +12471,7 @@ function hasNativePlayer() {
 function playWavNative(dataUrl, speed) {
   const b64 = dataUrl.includes(",") ? dataUrl.split(",")[1] : "";
   if (!b64) return false;
-  const tmp = path55.join(os7.tmpdir(), `sc_play_${Date.now()}_${Math.random().toString(36).slice(2, 7)}.wav`);
+  const tmp = path60.join(os8.tmpdir(), `sc_play_${Date.now()}_${Math.random().toString(36).slice(2, 7)}.wav`);
   let cmd = "";
   let args = [];
   if (hasBin("ffplay")) {
@@ -11661,7 +12490,7 @@ function playWavNative(dataUrl, speed) {
     cmd = "afplay";
     args = ["-r", String(Math.min(3, Math.max(0.5, speed))), tmp];
   } else return false;
-  fs58.writeFileSync(tmp, Buffer.from(b64, "base64"));
+  fs64.writeFileSync(tmp, Buffer.from(b64, "base64"));
   playQueue.push({ tmp, cmd, args, speed });
   pumpQueue();
   return true;
@@ -11670,8 +12499,9 @@ function playWavNative(dataUrl, speed) {
 // src/ui/controllers/ttsController.ts
 var enabled = true;
 var speedOverride = null;
-var lastWarnAt = 0;
+var lastWarnAt2 = 0;
 var synthChain = Promise.resolve();
+var synthEpoch = 0;
 function readKokoroConfig() {
   const cfg = vscode20.workspace.getConfiguration("studioCompanion");
   const provider = cfg.get("ttsProvider") || "kokoro-http";
@@ -11691,6 +12521,7 @@ function setTtsEnabled(next, post) {
   const cfg = readKokoroConfig();
   logInfo("TTS", `toggle enabled=${enabled} provider=${cfg.provider} voice=${cfg.voice} speed=${cfg.speed} model=${cfg.modelPath || "unset"} voices=${cfg.voicesPath || "unset"} py=${cfg.pythonPath}`);
   if (!enabled) {
+    synthEpoch += 1;
     stopNativeAudio();
     post({ type: "ttsStop" });
   }
@@ -11703,6 +12534,7 @@ function setTtsSpeed(next, post) {
   post({ type: "ttsState", enabled, speed: speedOverride });
 }
 function stopTts(post) {
+  synthEpoch += 1;
   stopNativeAudio();
   post({ type: "ttsStop" });
 }
@@ -11715,10 +12547,11 @@ function speakPeerText(text, post) {
   const t0 = Date.now();
   const preview = text.replace(/\s+/g, " ").trim().slice(0, 60);
   logInfo("TTS", `speak start provider=${cfg.provider} chars=${text.length} speed=${cfg.speed} preview="${preview}"`);
+  const epoch = synthEpoch;
   const useNative = hasNativePlayer();
-  synthChain = synthChain.then(() => synthesizeKokoro(text, { ...cfg, speed: 1 })).then((dataUrl) => {
+  synthChain = synthChain.then(() => epoch !== synthEpoch || !enabled ? null : synthesizeKokoro(text, { ...cfg, speed: 1 })).then((dataUrl) => {
     const ms = Date.now() - t0;
-    if (!dataUrl || !enabled) {
+    if (!dataUrl || !enabled || epoch !== synthEpoch) {
       logInfo("TTS", `speak dropped ms=${ms} hasAudio=${Boolean(dataUrl)} enabled=${enabled}`);
       return;
     }
@@ -11732,10 +12565,10 @@ function speakPeerText(text, post) {
     const msg = err instanceof Error ? err.message : String(err);
     logError("TTS", `speak failed ms=${Date.now() - t0}: ${msg}`);
     const now = Date.now();
-    if (now - lastWarnAt < 15e3) return;
-    lastWarnAt = now;
+    if (now - lastWarnAt2 < 15e3) return;
+    lastWarnAt2 = now;
     const hint = cfg.provider === "kokoro-onnx" ? `Check ttsModelPath, ttsVoicesPath, and kokoro-onnx/soundfile in ${cfg.pythonPath}.` : `Start Kokoro-FastAPI on ${cfg.baseUrl} or switch ttsProvider to kokoro-onnx.`;
-    post({ type: "info", message: `Kokoro voice offline (${msg}). ${hint}` });
+    post({ type: "warn", message: `Kokoro voice offline (${msg}). ${hint}` });
   });
 }
 
@@ -11952,6 +12785,7 @@ function showWebviewErrorToast(message) {
 }
 
 // src/ui/controllers/providerContext.ts
+var vscode25 = __toESM(require("vscode"));
 init_turnSetup();
 function createExpressHost(ctx) {
   return {
@@ -11996,7 +12830,7 @@ function createExpressHost(ctx) {
       post: ctx.post,
       notifyUser: ctx.notifyUser,
       focusChatView: ctx.focusChatView,
-      awaitDoubtAnswer: (s) => new Promise((resolve7, reject) => {
+      awaitDoubtAnswer: (s) => new Promise((resolve9, reject) => {
         const onAbort = () => {
           ctx.setPendingDoubt(void 0);
           const e = new Error("Aborted");
@@ -12010,7 +12844,7 @@ function createExpressHost(ctx) {
         s.addEventListener("abort", onAbort, { once: true });
         ctx.setPendingDoubt((ans) => {
           s.removeEventListener("abort", onAbort);
-          resolve7(ans);
+          resolve9(ans);
         });
       })
     }),
@@ -12061,6 +12895,16 @@ function createSlashHost(ctx) {
     exportChatMarkdown: () => Promise.resolve().then(() => (init_turnSetup(), turnSetup_exports)).then((m) => m.exportChatTranscript(ctx.sessionCtrl.uiMessages, ctx.post)),
     persistCurrentSession: ctx.persistSession,
     post: ctx.post,
+    getLlmClient: () => ctx.client,
+    getActiveFilePath: () => vscode25.window.activeTextEditor?.document.uri.fsPath,
+    getQualityConfig: () => {
+      const cfg = vscode25.workspace.getConfiguration("studioCompanion");
+      const raw = cfg.get("qualityChecks");
+      const checks = Array.isArray(raw) && raw.length > 0 ? raw.map((c) => String(c).trim()).filter(Boolean) : DEFAULT_QUALITY_CHECKS;
+      const mode = cfg.get("qualityCheckMode") === "individual" ? "individual" : "combined";
+      return { checks, mode };
+    },
+    recordSnapshots: (turnId, snaps) => ctx.sessionCtrl.recordSnapshots(turnId, snaps, ctx.getMode()),
     notifyInfo: (msg) => void ctx.notifyUser("info", msg)
   };
 }
@@ -12257,12 +13101,12 @@ init_logger();
 init_fileLimitGuard();
 
 // src/engine/modes/auto/autoStepExecutor.ts
-var fs60 = __toESM(require("fs"));
-var path57 = __toESM(require("path"));
+var fs66 = __toESM(require("fs"));
+var path62 = __toESM(require("path"));
 
 // src/engine/modes/auto/autoSteps.ts
-var fs59 = __toESM(require("fs"));
-var path56 = __toESM(require("path"));
+var fs65 = __toESM(require("fs"));
+var path61 = __toESM(require("path"));
 init_logger();
 function stripThinkAndFences(raw) {
   const noThink = raw.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
@@ -12283,8 +13127,8 @@ function readFilesMap(root, relPaths, validSet) {
   for (const rel of relPaths.slice(0, 6)) {
     if (!validSet.has(rel)) continue;
     try {
-      const full = path56.join(root, rel);
-      if (fs59.existsSync(full) && !fs59.statSync(full).isDirectory()) out[rel] = fs59.readFileSync(full, "utf8").slice(0, 3500);
+      const full = path61.join(root, rel);
+      if (fs65.existsSync(full) && !fs65.statSync(full).isDirectory()) out[rel] = fs65.readFileSync(full, "utf8").slice(0, 3500);
     } catch (err) {
       logWarn("AutoSM", `Failed reading ${rel}`, err);
     }
@@ -12368,7 +13212,7 @@ async function executeAutoStep(opts) {
     await runAutoCommandStep({ client: opts.client, modelId: opts.modelId, root, signal: opts.signal, ledger, step, stepIdx });
     return;
   }
-  const existingTarget = step.targetPath && fs60.existsSync(path57.join(root, step.targetPath)) ? fs60.readFileSync(path57.join(root, step.targetPath), "utf8").slice(0, 4500) : "";
+  const existingTarget = step.targetPath && fs66.existsSync(path62.join(root, step.targetPath)) ? fs66.readFileSync(path62.join(root, step.targetPath), "utf8").slice(0, 4500) : "";
   const ctxFiles = Object.entries(readMap).map(([k, v]) => `--- ${k} ---
 ${v}`).join("\n\n");
   const codePrompt = [
@@ -12451,8 +13295,8 @@ ${filesBlock}` }
 }
 
 // src/engine/modes/auto/autoVerify.ts
-var fs61 = __toESM(require("fs"));
-var path58 = __toESM(require("path"));
+var fs67 = __toESM(require("fs"));
+var path63 = __toESM(require("path"));
 init_runtimeHost();
 function getMaxAutoFixAttempts() {
   const raw = Number(getRuntimeHost().getSetting("maxAutoFixAttempts"));
@@ -12467,7 +13311,7 @@ function buildPytestFallbackCommand(cmd, root) {
   if (!/^pytest(?:\s|$)/i.test(trimmed)) return null;
   const rest = trimmed.slice(6).trim();
   const suffix = rest ? ` ${rest}` : "";
-  if (fs61.existsSync(path58.join(root, "uv.lock"))) return `uv run pytest${suffix}`;
+  if (fs67.existsSync(path63.join(root, "uv.lock"))) return `uv run pytest${suffix}`;
   return `python3 -m pytest${suffix}`;
 }
 async function runAutoVerifyCommand(cmd, root) {
@@ -12486,8 +13330,8 @@ async function runAutoVerifyCommand(cmd, root) {
 }
 
 // src/engine/modes/auto/workspaceIndex.ts
-var fs62 = __toESM(require("fs"));
-var path59 = __toESM(require("path"));
+var fs68 = __toESM(require("fs"));
+var path64 = __toESM(require("path"));
 async function buildWorkspaceIndex(root, goal) {
   let workspaceFiles = [];
   try {
@@ -12498,17 +13342,17 @@ async function buildWorkspaceIndex(root, goal) {
   }
   const runner = detectRunnerInDir(root);
   const manifestParts = [];
-  const hasUv = fs62.existsSync(path59.join(root, "uv.lock"));
-  const hasVenv = fs62.existsSync(path59.join(root, ".venv")) || fs62.existsSync(path59.join(root, "venv"));
+  const hasUv = fs68.existsSync(path64.join(root, "uv.lock"));
+  const hasVenv = fs68.existsSync(path64.join(root, ".venv")) || fs68.existsSync(path64.join(root, "venv"));
   if (hasUv || hasVenv) {
     manifestParts.push(`Python Env: ${hasUv ? "uv (uv.lock) + " : ""}${hasVenv ? ".venv" : "managed"} (run_terminal auto-activates .venv)`);
   }
   for (const mf of ["pyproject.toml", "package.json", "Cargo.toml", "go.mod"]) {
-    const full = path59.join(root, mf);
-    if (fs62.existsSync(full)) {
+    const full = path64.join(root, mf);
+    if (fs68.existsSync(full)) {
       try {
         manifestParts.push(`--- ${mf} ---
-${fs62.readFileSync(full, "utf8").slice(0, 1500)}`);
+${fs68.readFileSync(full, "utf8").slice(0, 1500)}`);
       } catch {
       }
     }
@@ -12526,10 +13370,10 @@ ${fs62.readFileSync(full, "utf8").slice(0, 1500)}`);
   for (const { f, score } of scored) {
     if (score < 2 || Object.keys(preloadedFiles).length >= 4 || budget <= 0) break;
     try {
-      const full = path59.join(root, f);
-      const stat = fs62.statSync(full);
+      const full = path64.join(root, f);
+      const stat = fs68.statSync(full);
       if (stat.isDirectory() || stat.size > 40 * 1024) continue;
-      const content = fs62.readFileSync(full, "utf8").slice(0, 2200);
+      const content = fs68.readFileSync(full, "utf8").slice(0, 2200);
       preloadedFiles[f] = content;
       budget -= content.length;
     } catch {
@@ -13267,7 +14111,7 @@ async function runHarnessTurn(ctx, modelId, text, extraContext = "") {
   ctx.setAbortController(ac);
   ctx.post({ type: "generationStart", turnId, phase: "HARNESS" });
   const { post: postWithHistory, flushStream } = createRunnerPostWithHistory(ctx, true);
-  const askDoubt = (title, question, options, placeholder) => new Promise((resolve7, reject) => {
+  const askDoubt = (title, question, options, placeholder) => new Promise((resolve9, reject) => {
     const onAbort = () => {
       ctx.setPendingDoubt(void 0);
       const e = new Error("Aborted");
@@ -13281,7 +14125,7 @@ async function runHarnessTurn(ctx, modelId, text, extraContext = "") {
     ac.signal.addEventListener("abort", onAbort, { once: true });
     ctx.setPendingDoubt((ans) => {
       ac.signal.removeEventListener("abort", onAbort);
-      resolve7(ans);
+      resolve9(ans);
     });
     void ctx.notifyUser("info", `Studio Companion: ${title}`, "Open Chat", ctx.focusChatView);
     ctx.post({ type: "interactiveDoubt", doubt: { title, question, options, assumptions: [], placeholder } });
@@ -13393,7 +14237,7 @@ ${extraContext}` : text;
             r(ok);
           });
         }),
-        requestGateApproval: (title, question, preview) => new Promise((resolve7, reject) => {
+        requestGateApproval: (title, question, preview) => new Promise((resolve9, reject) => {
           const onAbort = () => {
             ctx.setPendingDoubt(void 0);
             const e = new Error("Aborted");
@@ -13408,7 +14252,7 @@ ${extraContext}` : text;
           ctx.setPendingDoubt((ans) => {
             ac.signal.removeEventListener("abort", onAbort);
             const approved = !ans.skipped && ans.selected.some((s) => /approve/i.test(s));
-            resolve7({ approved, feedback: ans.otherText || "" });
+            resolve9({ approved, feedback: ans.otherText || "" });
           });
           void ctx.notifyUser("info", `Studio Companion: ${title}`, "Open Chat", ctx.focusChatView);
           ctx.post({
@@ -13449,8 +14293,8 @@ init_fileLimitGuard();
 init_scratchpad();
 
 // src/engine/modes/probe/probeSteps.ts
-var fs63 = __toESM(require("fs"));
-var path60 = __toESM(require("path"));
+var fs69 = __toESM(require("fs"));
+var path65 = __toESM(require("path"));
 function isProbeActionError(summary) {
   return /^(Tool error:|Error:|Blocked:|Command failed|No valid single-step action)/i.test(summary.trim());
 }
@@ -13480,10 +14324,10 @@ function readCandidateSnippets(root, files) {
   if (!files?.length) return "";
   return files.slice(0, 5).map((rel) => {
     try {
-      const full = path60.join(root, rel);
-      if (!fs63.existsSync(full) || fs63.statSync(full).isDirectory()) return "";
+      const full = path65.join(root, rel);
+      if (!fs69.existsSync(full) || fs69.statSync(full).isDirectory()) return "";
       return `--- ${rel} ---
-${fs63.readFileSync(full, "utf8").slice(0, 2200)}`;
+${fs69.readFileSync(full, "utf8").slice(0, 2200)}`;
     } catch {
       return "";
     }
@@ -13661,13 +14505,13 @@ ${extraContext}` : text;
 init_runtimeHost();
 
 // src/engine/modes/udd/uddLedger.ts
-var fs64 = __toESM(require("node:fs"));
-var path61 = __toESM(require("node:path"));
-var LEDGER_REL = path61.join(".studio_companion", "scratch_pad", "udd_concepts.md");
+var fs70 = __toESM(require("node:fs"));
+var path66 = __toESM(require("node:path"));
+var LEDGER_REL = path66.join(".studio_companion", "scratch_pad", "udd_concepts.md");
 function readUddLedger(root) {
-  const file = path61.join(root, LEDGER_REL);
-  if (!fs64.existsSync(file)) return [];
-  const lines = fs64.readFileSync(file, "utf8").split(/\r?\n/);
+  const file = path66.join(root, LEDGER_REL);
+  if (!fs70.existsSync(file)) return [];
+  const lines = fs70.readFileSync(file, "utf8").split(/\r?\n/);
   const out = [];
   for (const line of lines) {
     const m = line.match(/^\-\s+\[(solid|brush_up)\]\s+(.+?)(?:\s+\|\s+updated:([^\s|]+))?(?:\s+\|\s+query:(.+))?$/);
@@ -13689,8 +14533,8 @@ function updateUddLedger(root, updates) {
     current.set(clean.toLowerCase(), { ...u, name: clean });
   }
   const merged = [...current.values()].sort((a, b) => a.name.localeCompare(b.name));
-  const file = path61.join(root, LEDGER_REL);
-  fs64.mkdirSync(path61.dirname(file), { recursive: true });
+  const file = path66.join(root, LEDGER_REL);
+  fs70.mkdirSync(path66.dirname(file), { recursive: true });
   const body = [
     "# UDD Concept Map",
     "",
@@ -13700,7 +14544,7 @@ function updateUddLedger(root, updates) {
     }),
     ""
   ].join("\n");
-  fs64.writeFileSync(file, body, "utf8");
+  fs70.writeFileSync(file, body, "utf8");
   return merged;
 }
 function getSolidConcepts(entries) {
@@ -13708,6 +14552,19 @@ function getSolidConcepts(entries) {
 }
 
 // src/engine/modes/udd/uddTerrain.ts
+function toCleanText(v) {
+  if (typeof v === "string") return v.trim();
+  if (typeof v === "number" || typeof v === "boolean") return String(v);
+  if (Array.isArray(v)) return v.map(toCleanText).filter(Boolean).join("; ");
+  if (v && typeof v === "object") {
+    const rec = v;
+    const head = rec.name ?? rec.title ?? rec.concept ?? rec.topic;
+    const body = rec.description ?? rec.why ?? rec.detail ?? rec.explanation ?? rec.summary;
+    if (head && body) return `${toCleanText(head)} \u2014 ${toCleanText(body)}`;
+    return Object.entries(rec).map(([k, val]) => `${k}: ${toCleanText(val)}`).filter(Boolean).join("; ");
+  }
+  return "";
+}
 function parseUddTerrain(raw) {
   const start = raw.indexOf("{");
   const end = raw.lastIndexOf("}");
@@ -13718,20 +14575,20 @@ function parseUddTerrain(raw) {
     const checks = obj.checks.filter((c) => Boolean(c && typeof c.concept === "string" && typeof c.question === "string" && Array.isArray(c.options) && c.options.length >= 2)).slice(0, 3).map((c) => ({
       concept: c.concept.trim(),
       question: c.question.trim(),
-      options: c.options.slice(0, 3).map((o) => String(o).trim()),
+      options: c.options.slice(0, 3).map((o) => toCleanText(o)),
       answerIndex: Math.max(0, Math.min(2, Number(c.answerIndex) || 0)),
-      whyUseful: String(c.whyUseful || "").trim(),
-      distractorHint: String(c.distractorHint || "").trim(),
-      searchQuery: String(c.searchQuery || `${c.concept} tutorial official docs`).trim()
+      whyUseful: toCleanText(c.whyUseful),
+      distractorHint: toCleanText(c.distractorHint),
+      searchQuery: toCleanText(c.searchQuery) || `${c.concept} tutorial official docs`
     }));
     return {
       goal: obj.goal.trim(),
-      understoodIntent: String(obj.understoodIntent || obj.goal).trim(),
-      inputsOutputs: String(obj.inputsOutputs || "").trim(),
-      constraints: String(obj.constraints || "").trim(),
-      pieces: Array.isArray(obj.pieces) ? obj.pieces.map(String).slice(0, 6) : [],
-      stackFoundations: Array.isArray(obj.stackFoundations) ? obj.stackFoundations.map(String).slice(0, 5) : [],
-      discoveryPuzzle: String(obj.discoveryPuzzle || "").trim(),
+      understoodIntent: toCleanText(obj.understoodIntent) || obj.goal.trim(),
+      inputsOutputs: toCleanText(obj.inputsOutputs),
+      constraints: toCleanText(obj.constraints),
+      pieces: Array.isArray(obj.pieces) ? obj.pieces.map(toCleanText).filter(Boolean).slice(0, 6) : [],
+      stackFoundations: Array.isArray(obj.stackFoundations) ? obj.stackFoundations.map(toCleanText).filter(Boolean).slice(0, 5) : [],
+      discoveryPuzzle: toCleanText(obj.discoveryPuzzle),
       checks
     };
   } catch (err) {
@@ -13805,12 +14662,8 @@ async function runUddTurn(ctx, modelId, text) {
   ctx.setAbortController(ac);
   ctx.post({ type: "generationStart", turnId, phase: "EXPLORE" });
   const base = createRunnerPostWithHistory(ctx);
-  const post = (m) => {
-    base.post(m);
-    const rec = m;
-    if (rec?.type === "info" && typeof rec.message === "string") speakPeerText(rec.message, ctx.post);
-  };
-  const askDoubt = (title, question, options, placeholder) => new Promise((resolve7, reject) => {
+  const post = (m) => base.post(m);
+  const askDoubt = (title, question, options, placeholder) => new Promise((resolve9, reject) => {
     const onAbort = () => {
       ctx.setPendingDoubt(void 0);
       const e = new Error("Aborted");
@@ -13821,9 +14674,9 @@ async function runUddTurn(ctx, modelId, text) {
     ac.signal.addEventListener("abort", onAbort, { once: true });
     ctx.setPendingDoubt((ans) => {
       ac.signal.removeEventListener("abort", onAbort);
-      resolve7(ans);
+      resolve9(ans);
     });
-    ctx.post({ type: "interactiveDoubt", doubt: { title, question, options, assumptions: [], placeholder } });
+    ctx.post({ type: "interactiveDoubt", doubt: { title, question, options, assumptions: [], placeholder, multiSelect: false } });
   });
   const searchWeb = async (query) => {
     try {
@@ -13936,7 +14789,7 @@ Note: ${i.continueNote}` : i.checkpoint.goal, i.checkpoint);
 init_turnSetup();
 
 // src/ui/runners/agentTurnRunner.ts
-var vscode26 = __toESM(require("vscode"));
+var vscode27 = __toESM(require("vscode"));
 init_contextConfigTypes();
 init_scratchpad();
 init_logger();
@@ -14053,7 +14906,7 @@ function createTtsStreamBuffer(enabled2, onSentence) {
 }
 
 // src/ui/runners/agentTurnPostActions.ts
-var vscode25 = __toESM(require("vscode"));
+var vscode26 = __toESM(require("vscode"));
 init_contextConfigTypes();
 init_scratchpad();
 function reportMaxStepsReached(host, maxStepsHit, effectiveMode, activePersona) {
@@ -14069,9 +14922,9 @@ function reportMaxStepsReached(host, maxStepsHit, effectiveMode, activePersona) 
 async function runPostTurnVerify(host, turnId) {
   const freshCfg = await readContextConfig();
   const verifyCmd = freshCfg.verify_command;
-  const root = vscode25.workspace.workspaceFolders?.[0]?.uri.fsPath;
+  const root = vscode26.workspace.workspaceFolders?.[0]?.uri.fsPath;
   if (!verifyCmd || !root) return;
-  const vsCfg = vscode25.workspace.getConfiguration("studioCompanion");
+  const vsCfg = vscode26.workspace.getConfiguration("studioCompanion");
   const termTimeoutMs = resolveClampedInt(freshCfg.terminal_timeout_seconds, vsCfg.get("terminalTimeoutSeconds"), DEFAULT_TERMINAL_TIMEOUT_SECONDS, 5, 600) * 1e3;
   host.post({ type: "agentStatus", status: `Verifying: ${verifyCmd}`, phase: "VERIFY" });
   const vOut = await runStreamingTerminal(`verify_${turnId}`, verifyCmd, root, void 0, termTimeoutMs);
@@ -14101,16 +14954,12 @@ async function recordTaskTurnCompletion(opts) {
 // src/ui/runners/agentTurnRunner.ts
 async function runNormalAgentTurn(opts) {
   const { host, turnId, rawText, turnModelId, effectiveMode, activePersona, preprocess, reasoningEffort, reasoningControl, signal } = opts;
-  const vsCfg = vscode26.workspace.getConfiguration("studioCompanion");
+  const vsCfg = vscode27.workspace.getConfiguration("studioCompanion");
   const ctxCfg = await readContextConfig();
   const batchMs = resolveClampedInt(ctxCfg.stream_batch_interval_ms, vsCfg.get("streamBatchIntervalMs"), DEFAULT_STREAM_BATCH_INTERVAL_MS, 0, 250);
   const batcher = createStreamBatcher(host.post, batchMs);
-  const ttsStream = createTtsStreamBuffer(isPeerMode(effectiveMode), (s) => speakPeerText(s, host.post));
-  const peerFilter = createPeerToolFilter(effectiveMode, (m) => {
-    host.post(m);
-    const r = m;
-    if (r?.type === "info" && typeof r.message === "string") speakPeerText(r.message, host.post);
-  }, host.uiMessages);
+  const ttsStream = createTtsStreamBuffer(true, (s) => speakPeerText(s, host.post));
+  const peerFilter = createPeerToolFilter(effectiveMode, (m) => host.post(m), host.uiMessages);
   let editedFileCount = 0;
   let maxStepsHit = null;
   const turnTouchedFiles = [];
@@ -14219,7 +15068,7 @@ async function runNormalAgentTurn(opts) {
 init_logger();
 
 // src/ui/controllers/turnContextBuilder.ts
-var vscode27 = __toESM(require("vscode"));
+var vscode28 = __toESM(require("vscode"));
 init_types();
 init_context();
 
@@ -14305,7 +15154,7 @@ async function compactHistoryIfNearLimit(ctx, mode, attachedContext) {
   }
 }
 function emitTurnLoadingPulse(ctx, turnModelId, userPrompt, mode, methodology) {
-  const enabled2 = vscode27.workspace.getConfiguration("studioCompanion").get("enableLoadingGame") ?? true;
+  const enabled2 = vscode28.workspace.getConfiguration("studioCompanion").get("enableLoadingGame") ?? true;
   if (!enabled2) return;
   const pulseModel = ctx.modelsCtrl.contextConfig.fast_model || turnModelId;
   void getOrGenerateLoadingPack({ client: ctx.client, modelId: pulseModel, userPrompt, mode, methodology, forceRefresh: true }).then((pack) => ctx.post({ type: "loadingGamePack", pack }));
@@ -14627,19 +15476,19 @@ function buildSidebarProviderContext(s) {
     }, m, mode, meth, txt, att),
     post: s.post,
     notifyUser: s.notifyUser,
-    focusChatView: () => vscode28.commands.executeCommand("studioCompanion.chatView.focus")
+    focusChatView: () => vscode29.commands.executeCommand("studioCompanion.chatView.focus")
   };
   return ctx;
 }
 
 // src/ui/sidebar/sidebarDebugReport.ts
-var vscode30 = __toESM(require("vscode"));
+var vscode31 = __toESM(require("vscode"));
 
 // src/infra/platform/debugReport.ts
-var fs65 = __toESM(require("fs"));
-var os8 = __toESM(require("os"));
-var path62 = __toESM(require("path"));
-var vscode29 = __toESM(require("vscode"));
+var fs71 = __toESM(require("fs"));
+var os9 = __toESM(require("os"));
+var path67 = __toESM(require("path"));
+var vscode30 = __toESM(require("vscode"));
 
 // src/infra/platform/debugReportMarkdown.ts
 function formatDebugReportMarkdown(opts) {
@@ -14680,7 +15529,7 @@ function formatDebugReportMarkdown(opts) {
 
 // src/infra/platform/debugReport.ts
 async function buildRedactedDebugReport(opts) {
-  const cfg = vscode29.workspace.getConfiguration("studioCompanion");
+  const cfg = vscode30.workspace.getConfiguration("studioCompanion");
   const ctxCfg = await readContextConfig();
   const baseUrl = cfg.get("baseUrl") || "http://localhost:1234";
   const hasToken = Boolean((cfg.get("apiToken") || "").trim());
@@ -14688,11 +15537,11 @@ async function buildRedactedDebugReport(opts) {
   const report = {
     generatedAt: (/* @__PURE__ */ new Date()).toISOString(),
     extensionVersion: opts.extensionVersion,
-    vscodeVersion: vscode29.version,
-    platform: `${os8.platform()} ${os8.release()} (${os8.arch()})`,
+    vscodeVersion: vscode30.version,
+    platform: `${os9.platform()} ${os9.release()} (${os9.arch()})`,
     memoryMB: {
-      total: Math.round(os8.totalmem() / (1024 * 1024)),
-      free: Math.round(os8.freemem() / (1024 * 1024))
+      total: Math.round(os9.totalmem() / (1024 * 1024)),
+      free: Math.round(os9.freemem() / (1024 * 1024))
     },
     lmStudio: {
       provider: cfg.get("provider") || "auto",
@@ -14713,16 +15562,16 @@ async function buildRedactedDebugReport(opts) {
   return JSON.stringify(report, null, 2);
 }
 async function createJaegerDebugReportFiles(opts) {
-  const root = vscode29.workspace.workspaceFolders?.[0]?.uri.fsPath;
-  const outDir = root ? path62.join(root, ".studio_companion", "scratch_pad", "debug_reports") : path62.join(os8.tmpdir(), "studio-companion-debug");
-  fs65.mkdirSync(outDir, { recursive: true });
+  const root = vscode30.workspace.workspaceFolders?.[0]?.uri.fsPath;
+  const outDir = root ? path67.join(root, ".studio_companion", "scratch_pad", "debug_reports") : path67.join(os9.tmpdir(), "studio-companion-debug");
+  fs71.mkdirSync(outDir, { recursive: true });
   const stamp = (/* @__PURE__ */ new Date()).toISOString().replace(/[:.]/g, "-");
   const jaeger = buildJaegerUiTracesJson();
-  const jaegerPath = path62.join(outDir, `jaeger-trace-${stamp}.json`);
-  const otlpPath = path62.join(outDir, `otlp-trace-${stamp}.json`);
-  const reportPath = path62.join(outDir, `debug-report-${stamp}.md`);
-  fs65.writeFileSync(jaegerPath, JSON.stringify({ data: jaeger.data }, null, 2), "utf8");
-  fs65.writeFileSync(otlpPath, JSON.stringify(buildRecentOtlpTracesJson(), null, 2), "utf8");
+  const jaegerPath = path67.join(outDir, `jaeger-trace-${stamp}.json`);
+  const otlpPath = path67.join(outDir, `otlp-trace-${stamp}.json`);
+  const reportPath = path67.join(outDir, `debug-report-${stamp}.md`);
+  fs71.writeFileSync(jaegerPath, JSON.stringify({ data: jaeger.data }, null, 2), "utf8");
+  fs71.writeFileSync(otlpPath, JSON.stringify(buildRecentOtlpTracesJson(), null, 2), "utf8");
   const snapshotJson = await buildRedactedDebugReport(opts);
   const md = formatDebugReportMarkdown({
     traceCount: jaeger.data.length,
@@ -14731,7 +15580,7 @@ async function createJaegerDebugReportFiles(opts) {
     jaegerPath,
     snapshotJson
   });
-  fs65.writeFileSync(reportPath, md, "utf8");
+  fs71.writeFileSync(reportPath, md, "utf8");
   return { reportPath, jaegerPath, otlpPath, spanCount: jaeger.spanCount };
 }
 
@@ -14744,8 +15593,8 @@ async function copySidebarDebugReport(modelsCtrl, mode, methodology, extensionVe
     mode,
     methodology
   });
-  await vscode30.env.clipboard.writeText(report);
-  vscode30.window.showInformationMessage("Studio Companion: Redacted debug report copied to clipboard.");
+  await vscode31.env.clipboard.writeText(report);
+  vscode31.window.showInformationMessage("Studio Companion: Redacted debug report copied to clipboard.");
 }
 async function createSidebarDebugReport(modelsCtrl, mode, methodology, extensionVersion) {
   const res = await createJaegerDebugReportFiles({
@@ -14755,21 +15604,21 @@ async function createSidebarDebugReport(modelsCtrl, mode, methodology, extension
     mode,
     methodology
   });
-  await vscode30.env.clipboard.writeText(res.jaegerPath);
-  await vscode30.window.showTextDocument(await vscode30.workspace.openTextDocument(res.reportPath), { preview: false });
-  void vscode30.window.showInformationMessage(`Studio Companion: Debug report created (${res.spanCount} spans).`, "Start Phoenix (uvx)", "Open Phoenix UI").then((pick2) => {
-    if (pick2 === "Start Phoenix (uvx)") void vscode30.commands.executeCommand("studioCompanion.launchPhoenix");
-    else if (pick2 === "Open Phoenix UI") void vscode30.env.openExternal(vscode30.Uri.parse("http://localhost:6006"));
+  await vscode31.env.clipboard.writeText(res.jaegerPath);
+  await vscode31.window.showTextDocument(await vscode31.workspace.openTextDocument(res.reportPath), { preview: false });
+  void vscode31.window.showInformationMessage(`Studio Companion: Debug report created (${res.spanCount} spans).`, "Start Phoenix (uvx)", "Open Phoenix UI").then((pick2) => {
+    if (pick2 === "Start Phoenix (uvx)") void vscode31.commands.executeCommand("studioCompanion.launchPhoenix");
+    else if (pick2 === "Open Phoenix UI") void vscode31.env.openExternal(vscode31.Uri.parse("http://localhost:6006"));
   });
 }
 
 // src/ui/sidebar/sidebarLifecycle.ts
-var vscode31 = __toESM(require("vscode"));
+var vscode32 = __toESM(require("vscode"));
 init_logger();
 async function initializeSidebarView(deps) {
   ensureTerminalConfig();
   await deps.modelsCtrl.reloadConfig();
-  const cfg = vscode31.workspace.getConfiguration("studioCompanion");
+  const cfg = vscode32.workspace.getConfiguration("studioCompanion");
   if (!deps.sessionCtrl.sessionRestored) {
     deps.setMode(cfg.get("defaultMode") || "manual");
     deps.setMethodology(cfg.get("defaultMethodology") || "standard");
@@ -14837,11 +15686,11 @@ async function runSidebarCompaction(deps, customFocus) {
 }
 
 // src/ui/sidebar/sidebarWebviewMount.ts
-var vscode33 = __toESM(require("vscode"));
+var vscode34 = __toESM(require("vscode"));
 init_logger();
 
 // src/ui/sidebar/webviewHtml.ts
-var vscode32 = __toESM(require("vscode"));
+var vscode33 = __toESM(require("vscode"));
 
 // src/ui/sidebar/settingsHtml.ts
 var h = (tip) => `<span class="sp-help" title="${tip.replace(/"/g, "&quot;")}" aria-label="${tip.replace(/"/g, "&quot;")}">?</span>`;
@@ -14948,8 +15797,8 @@ function getNonce() {
   return out;
 }
 function getWebviewHtml(webview, extensionUri) {
-  const scriptUri = webview.asWebviewUri(vscode32.Uri.joinPath(extensionUri, "dist", "webview.js"));
-  const styleUri = webview.asWebviewUri(vscode32.Uri.joinPath(extensionUri, "dist", "styles.css"));
+  const scriptUri = webview.asWebviewUri(vscode33.Uri.joinPath(extensionUri, "dist", "webview.js"));
+  const styleUri = webview.asWebviewUri(vscode33.Uri.joinPath(extensionUri, "dist", "styles.css"));
   const nonce = getNonce();
   return `<!DOCTYPE html>
 <html lang="en">
@@ -14975,6 +15824,10 @@ function getWebviewHtml(webview, extensionUri) {
         <button id="clearChatBtn" class="btn icon" title="New chat" aria-label="New chat">${ICON_PLUS}</button>
       </div>
     </div>
+    <div class="mode-row">
+      <select id="modeSelect" class="mode-select" title="Execution mode"><option value="readonly">Ask</option><option value="manual" selected>Agent</option><option value="auto">Auto</option><option value="probe">Probe</option><option value="express">Express</option><option value="harness">Harness</option><option value="udd">Peer Programming</option></select>
+      <select id="methodologySelect" class="mode-select methodology-select" title="Development methodology (Standard, TDD, BDD, DDD, HDD)"><option value="standard" selected>Std</option><option value="tdd">TDD</option><option value="bdd">BDD</option><option value="ddd">DDD</option><option value="hdd">HDD</option></select>
+    </div>
     ${renderSettingsPopoverHtml()}
     <div id="expressProgressBar" class="express-progress-bar hidden"><div class="epb-top"><span id="epbLabel">Task 1/1</span><span id="epbAttempt" class="epb-attempt">Attempt 1/3</span></div><div class="epb-track"><div id="epbFill" class="epb-fill"></div></div></div>
   </header>
@@ -14997,6 +15850,7 @@ function getWebviewHtml(webview, extensionUri) {
   <footer id="composer" class="composer">
     <div id="planEditBanner" class="plan-edit-banner hidden"><span>Editing Express Plan \u2014 describe what to add or change</span><button id="cancelPlanEditBtn" class="btn ghost mini">Cancel</button></div>
     <div id="atMenu" class="at-menu hidden"></div>
+    <div class="voice-strip" role="toolbar" aria-label="Voice controls"><button id="micBtn" class="btn icon mic-btn" title="Voice input (record &amp; transcribe)" aria-label="Voice input">${ICON_MIC}</button><span class="toolbar-sep" aria-hidden="true"></span><button id="ttsBtn" class="btn icon mic-btn active" title="Voice ON (click to mute)" aria-label="Toggle voice">\u{1F50A}</button><button id="ttsStopBtn" class="btn icon mic-btn" title="Stop speaking" aria-label="Stop speaking">\u23F9</button><select id="ttsSpeedSelect" class="mode-select tts-speed-select" title="Voice speed"><option value="0.75">0.75x</option><option value="1" selected>1x</option><option value="1.25">1.25x</option><option value="1.5">1.5x</option><option value="1.75">1.75x</option><option value="2">2x</option><option value="2.5">2.5x</option><option value="3">3x</option></select></div>
     <div class="composer-card">
       <div id="chipsRow" class="chips-row"></div>
       <textarea id="promptInput" rows="1" placeholder="Ask anything\u2026 (@ files, # persona, / commands)"></textarea>
@@ -15009,14 +15863,9 @@ function getWebviewHtml(webview, extensionUri) {
               <button id="attachBtn" type="button" class="attach-menu-item"><span>Attach current selection</span><span class="attach-menu-hint">editor</span></button>
             </div>
           </div>
-          <select id="modeSelect" class="mode-select" title="Execution mode"><option value="readonly">Ask</option><option value="manual" selected>Agent</option><option value="auto">Auto</option><option value="probe">Probe</option><option value="express">Express</option><option value="harness">Harness</option><option value="udd">Peer Programming</option></select>
-          <select id="methodologySelect" class="mode-select methodology-select" title="Development methodology (Standard, TDD, BDD, DDD, HDD)"><option value="standard" selected>Std</option><option value="tdd">TDD</option><option value="bdd">BDD</option><option value="ddd">DDD</option><option value="hdd">HDD</option></select>
+          <button id="contextMeterBtn" class="context-pill" title="Click for token breakdown &amp; compaction"><span class="meter-ring"><span id="meterFill" class="meter-fill"></span></span><span id="meterLabel">--</span></button>
         </div>
         <div class="right-actions">
-          <button id="contextMeterBtn" class="context-pill" title="Click for token breakdown &amp; compaction"><span class="meter-ring"><span id="meterFill" class="meter-fill"></span></span><span id="meterLabel">--</span></button>
-          <button id="micBtn" class="btn icon mic-btn" title="Voice input (record &amp; transcribe)" aria-label="Voice input">${ICON_MIC}</button>
-          <button id="ttsBtn" class="btn icon mic-btn hidden active" title="Peer Programming voice ON (click to mute)" aria-label="Toggle voice">\u{1F50A}</button>
-          <select id="ttsSpeedSelect" class="mode-select hidden" title="Voice speed"><option value="0.75">0.75x</option><option value="1" selected>1x</option><option value="1.25">1.25x</option><option value="1.5">1.5x</option><option value="1.75">1.75x</option><option value="2">2x</option><option value="2.5">2.5x</option><option value="3">3x</option></select>
           <button id="sendBtn" class="btn primary send-btn" title="Send message">${ICON_SEND}</button>
         </div>
       </div>
@@ -15034,7 +15883,7 @@ function getWebviewHtml(webview, extensionUri) {
 // src/ui/sidebar/sidebarWebviewMount.ts
 function mountSidebarWebview(deps) {
   const { webviewView, extensionUri, attention, disposables } = deps;
-  webviewView.webview.options = { enableScripts: true, localResourceRoots: [vscode33.Uri.joinPath(extensionUri, "dist")] };
+  webviewView.webview.options = { enableScripts: true, localResourceRoots: [vscode34.Uri.joinPath(extensionUri, "dist")] };
   webviewView.webview.html = getWebviewHtml(webviewView.webview, extensionUri);
   disposables.push(attention.attachView(webviewView));
   const routerHost = createRouterHost(deps.getProviderContext(), () => initializeSidebarView(deps.getLifecycleDeps()));
@@ -15050,7 +15899,7 @@ function mountSidebarWebview(deps) {
 function attachActiveEditorSelection(post) {
   const sel = getActiveSelection();
   if (!sel) {
-    vscode33.window.showInformationMessage("Select some code in an editor first.");
+    vscode34.window.showInformationMessage("Select some code in an editor first.");
     return;
   }
   post({ type: "selectionAttached", selection: sel });
@@ -15194,18 +16043,18 @@ var SidebarProvider = class {
 };
 
 // src/engine/modes/inline/codeActions.ts
-var vscode34 = __toESM(require("vscode"));
+var vscode35 = __toESM(require("vscode"));
 var StudioCodeActionProvider = class {
   static providedCodeActionKinds = [
-    vscode34.CodeActionKind.QuickFix,
-    vscode34.CodeActionKind.Refactor
+    vscode35.CodeActionKind.QuickFix,
+    vscode35.CodeActionKind.Refactor
   ];
   provideCodeActions(_document, range, context) {
     const actions = [];
     if (context.diagnostics.length > 0) {
-      const fix = new vscode34.CodeAction(
+      const fix = new vscode35.CodeAction(
         "Studio Companion: Fix diagnostics in selection",
-        vscode34.CodeActionKind.QuickFix
+        vscode35.CodeActionKind.QuickFix
       );
       const messages = context.diagnostics.map((d) => `Line ${d.range.start.line + 1}: ${d.message}`).join("; ");
       fix.command = {
@@ -15216,9 +16065,9 @@ var StudioCodeActionProvider = class {
       actions.push(fix);
     }
     if (!range.isEmpty) {
-      const explain = new vscode34.CodeAction(
+      const explain = new vscode35.CodeAction(
         "Studio Companion: Explain selection",
-        vscode34.CodeActionKind.Refactor
+        vscode35.CodeActionKind.Refactor
       );
       explain.command = {
         command: "studioCompanion.askWithContext",
@@ -15226,9 +16075,9 @@ var StudioCodeActionProvider = class {
         arguments: ["Explain what this selected code does and point out any potential bugs."]
       };
       actions.push(explain);
-      const refactor = new vscode34.CodeAction(
+      const refactor = new vscode35.CodeAction(
         "Studio Companion: Refactor selection",
-        vscode34.CodeActionKind.Refactor
+        vscode35.CodeActionKind.Refactor
       );
       refactor.command = {
         command: "studioCompanion.askWithContext",
@@ -15242,11 +16091,11 @@ var StudioCodeActionProvider = class {
 };
 
 // src/engine/modes/inline/inlineCompletion.ts
-var vscode36 = __toESM(require("vscode"));
+var vscode37 = __toESM(require("vscode"));
 init_contextConfigTypes();
 
 // src/engine/modes/inline/inlineContext.ts
-var vscode35 = __toESM(require("vscode"));
+var vscode36 = __toESM(require("vscode"));
 init_logger();
 function cleanCompletionText(raw) {
   let text = (raw || "").replace(/<think>[\s\S]*?<\/think>/gi, "");
@@ -15263,9 +16112,9 @@ function cleanCompletionText(raw) {
 function extractFimContext(document, position, contextLines) {
   const startLine = Math.max(0, position.line - contextLines);
   const endLine = Math.min(document.lineCount - 1, position.line + 15);
-  const prefix = document.getText(new vscode35.Range(startLine, 0, position.line, position.character));
+  const prefix = document.getText(new vscode36.Range(startLine, 0, position.line, position.character));
   const endChar = document.lineAt(endLine).text.length;
-  const suffix = document.getText(new vscode35.Range(position.line, position.character, endLine, endChar));
+  const suffix = document.getText(new vscode36.Range(position.line, position.character, endLine, endChar));
   return { prefix, suffix };
 }
 async function requestInlineSuggestion(opts) {
@@ -15281,7 +16130,7 @@ async function requestInlineSuggestion(opts) {
     if (opts.signal.aborted || opts.token.isCancellationRequested) return [];
     const cleaned = cleanCompletionText(raw);
     if (!cleaned) return [];
-    return [new vscode35.InlineCompletionItem(cleaned, new vscode35.Range(opts.position, opts.position))];
+    return [new vscode36.InlineCompletionItem(cleaned, new vscode36.Range(opts.position, opts.position))];
   } catch (err) {
     if (!(err instanceof Error && err.name === "AbortError")) {
       logInfo("InlineCompletion", `Skipped suggestion: ${err instanceof Error ? err.message : String(err)}`);
@@ -15319,7 +16168,7 @@ var StudioInlineCompletionProvider = class {
   }
   provideInlineCompletionItems(document, position, context, token) {
     this.cancelPending();
-    const cfg = vscode36.workspace.getConfiguration("studioCompanion");
+    const cfg = vscode37.workspace.getConfiguration("studioCompanion");
     if (!(cfg.get("enableInlineAutocomplete") ?? false)) return Promise.resolve([]);
     if (this.client.isBusy()) return Promise.resolve([]);
     const model = (cfg.get("smallModel") || cfg.get("fastModel") || "").trim() || this.getActiveModelId();
@@ -15327,8 +16176,8 @@ var StudioInlineCompletionProvider = class {
     const debounceMs = resolveClampedInt(null, cfg.get("autocompleteDebounceMs"), 350, 50, 2e3);
     const maxTokens = resolveClampedInt(null, cfg.get("autocompleteMaxTokens"), 64, 16, 256);
     const contextLines = resolveClampedInt(null, cfg.get("autocompleteContextLines"), 40, 10, 150);
-    return new Promise((resolve7) => {
-      this.pendingResolve = resolve7;
+    return new Promise((resolve9) => {
+      this.pendingResolve = resolve9;
       const cancelSub = token.onCancellationRequested(() => {
         cancelSub.dispose();
         this.cancelPending();
@@ -15337,15 +16186,15 @@ var StudioInlineCompletionProvider = class {
         this.pendingTimer = void 0;
         const clearResolve = (items) => {
           cancelSub.dispose();
-          if (this.pendingResolve === resolve7) this.pendingResolve = void 0;
-          resolve7(items);
+          if (this.pendingResolve === resolve9) this.pendingResolve = void 0;
+          resolve9(items);
         };
         if (token.isCancellationRequested || this.client.isBusy()) {
           clearResolve([]);
           return;
         }
         const { prefix, suffix } = extractFimContext(document, position, contextLines);
-        if (!prefix.trim() && context.triggerKind === vscode36.InlineCompletionTriggerKind.Automatic) {
+        if (!prefix.trim() && context.triggerKind === vscode37.InlineCompletionTriggerKind.Automatic) {
           clearResolve([]);
           return;
         }
@@ -15367,36 +16216,36 @@ init_logger();
 init_runtimeHost();
 
 // src/infra/platform/vscodeHost.ts
-var vscode39 = __toESM(require("vscode"));
+var vscode40 = __toESM(require("vscode"));
 
 // src/infra/platform/vscodeEditorHost.ts
-var vscode38 = __toESM(require("vscode"));
+var vscode39 = __toESM(require("vscode"));
 
 // src/infra/platform/vscodeEditorNav.ts
-var vscode37 = __toESM(require("vscode"));
-var path63 = __toESM(require("path"));
+var vscode38 = __toESM(require("vscode"));
+var path68 = __toESM(require("path"));
 function resolveEditorUri(relPath) {
-  const root = vscode37.workspace.workspaceFolders?.[0]?.uri.fsPath;
+  const root = vscode38.workspace.workspaceFolders?.[0]?.uri.fsPath;
   if (!root || !relPath) return null;
-  const resolved = path63.resolve(root, relPath);
-  if (resolved !== root && !resolved.startsWith(root + path63.sep)) return null;
-  return vscode37.Uri.file(resolved);
+  const resolved = path68.resolve(root, relPath);
+  if (resolved !== root && !resolved.startsWith(root + path68.sep)) return null;
+  return vscode38.Uri.file(resolved);
 }
 function findPos(doc, lineNum, symbol) {
   const zeroLine = Math.max(0, Math.min(doc.lineCount - 1, Math.floor(lineNum) - 1));
   const lineText = doc.lineAt(zeroLine).text;
   const col = symbol ? Math.max(0, lineText.indexOf(symbol)) : Math.max(0, lineText.search(/\S/));
-  return new vscode37.Position(zeroLine, col);
+  return new vscode38.Position(zeroLine, col);
 }
 async function getEditorSymbols(relPath) {
   const uri = resolveEditorUri(relPath);
   if (!uri) return [];
-  const symbols = await vscode37.commands.executeCommand("vscode.executeDocumentSymbolProvider", uri);
+  const symbols = await vscode38.commands.executeCommand("vscode.executeDocumentSymbolProvider", uri);
   if (!symbols?.length) return [];
   const lines = [];
   const walk = (items, depth = 0) => {
     for (const s of items) {
-      lines.push(`${"  ".repeat(depth)}${vscode37.SymbolKind[s.kind]} ${s.name} (L${s.range.start.line + 1}-${s.range.end.line + 1})`);
+      lines.push(`${"  ".repeat(depth)}${vscode38.SymbolKind[s.kind]} ${s.name} (L${s.range.start.line + 1}-${s.range.end.line + 1})`);
       if (s.children.length) walk(s.children, depth + 1);
     }
   };
@@ -15406,14 +16255,14 @@ async function getEditorSymbols(relPath) {
 async function findEditorReferences(relPath, line, symbol) {
   const uri = resolveEditorUri(relPath);
   if (!uri) return `Tool error: Invalid workspace path "${relPath}".`;
-  const doc = await vscode37.workspace.openTextDocument(uri);
+  const doc = await vscode38.workspace.openTextDocument(uri);
   const pos = findPos(doc, line, symbol);
-  const locs = await vscode37.commands.executeCommand("vscode.executeReferenceProvider", uri, pos) || [];
+  const locs = await vscode38.commands.executeCommand("vscode.executeReferenceProvider", uri, pos) || [];
   if (!locs.length) return `No references found for ${symbol || "symbol"} at ${relPath}:${pos.line + 1}.`;
   const lines = await Promise.all(locs.slice(0, 35).map(async (loc) => {
-    const refRel = vscode37.workspace.asRelativePath(loc.uri, false);
+    const refRel = vscode38.workspace.asRelativePath(loc.uri, false);
     try {
-      const refDoc = await vscode37.workspace.openTextDocument(loc.uri);
+      const refDoc = await vscode38.workspace.openTextDocument(loc.uri);
       return `${refRel}:${loc.range.start.line + 1} | ${refDoc.lineAt(loc.range.start.line).text.trim().slice(0, 120)}`;
     } catch {
       return `${refRel}:${loc.range.start.line + 1}`;
@@ -15425,18 +16274,18 @@ ${lines.join("\n")}`;
 async function getEditorDefinition(relPath, line, symbol) {
   const uri = resolveEditorUri(relPath);
   if (!uri) return `Tool error: Invalid workspace path "${relPath}".`;
-  const doc = await vscode37.workspace.openTextDocument(uri);
+  const doc = await vscode38.workspace.openTextDocument(uri);
   const pos = findPos(doc, line, symbol);
-  const defs = await vscode37.commands.executeCommand("vscode.executeDefinitionProvider", uri, pos) || [];
+  const defs = await vscode38.commands.executeCommand("vscode.executeDefinitionProvider", uri, pos) || [];
   if (!defs.length) return `No definition found for ${symbol || "symbol"} at ${relPath}:${pos.line + 1}.`;
   const first = defs[0];
   const targetUri = "targetUri" in first ? first.targetUri : first.uri;
   const targetRange = "targetSelectionRange" in first && first.targetSelectionRange ? first.targetSelectionRange : "targetRange" in first ? first.targetRange : first.range;
-  const defDoc = await vscode37.workspace.openTextDocument(targetUri);
+  const defDoc = await vscode38.workspace.openTextDocument(targetUri);
   const startL = Math.max(0, targetRange.start.line);
   const endL = Math.min(defDoc.lineCount - 1, startL + 6);
   const preview = Array.from({ length: endL - startL + 1 }, (_, i) => `${startL + i + 1}: ${defDoc.lineAt(startL + i).text}`).join("\n");
-  return `Definition at ${vscode37.workspace.asRelativePath(targetUri, false)}:${startL + 1}
+  return `Definition at ${vscode38.workspace.asRelativePath(targetUri, false)}:${startL + 1}
 ${preview}`;
 }
 
@@ -15446,11 +16295,11 @@ function createVscodeEditorHost(diffProvider) {
   return {
     getDiagnostics(filterPath) {
       const out = [];
-      for (const [uri, diags] of vscode38.languages.getDiagnostics()) {
-        const rel = vscode38.workspace.asRelativePath(uri, false);
+      for (const [uri, diags] of vscode39.languages.getDiagnostics()) {
+        const rel = vscode39.workspace.asRelativePath(uri, false);
         if (filterPath && rel !== filterPath) continue;
         for (const d of diags) {
-          out.push(`${rel}:${d.range.start.line + 1}: [${vscode38.DiagnosticSeverity[d.severity]}] ${d.message}`);
+          out.push(`${rel}:${d.range.start.line + 1}: [${vscode39.DiagnosticSeverity[d.severity]}] ${d.message}`);
         }
       }
       return out;
@@ -15459,27 +16308,27 @@ function createVscodeEditorHost(diffProvider) {
     findReferences: findEditorReferences,
     getDefinition: getEditorDefinition,
     async findFiles(glob, exclude, limit) {
-      const uris = await vscode38.workspace.findFiles(glob, exclude, limit);
-      return uris.map((u) => vscode38.workspace.asRelativePath(u, false)).sort();
+      const uris = await vscode39.workspace.findFiles(glob, exclude, limit);
+      return uris.map((u) => vscode39.workspace.asRelativePath(u, false)).sort();
     },
     async openDiff(leftId, leftText, rightPath, title) {
       const rightUri = resolveEditorUri(rightPath);
       if (!rightUri) return;
       const leftUri = dp.setContent(leftId, leftText);
-      await vscode38.commands.executeCommand("vscode.diff", leftUri, rightUri, title);
+      await vscode39.commands.executeCommand("vscode.diff", leftUri, rightUri, title);
     },
     async openDiffProposed(leftPath, rightId, rightText, title) {
       const leftUri = leftPath ? resolveEditorUri(leftPath) : null;
       const lUri = leftUri ?? dp.setContent(`empty_${rightId}`, "");
       const rUri = dp.setContent(rightId, rightText);
-      await vscode38.commands.executeCommand("vscode.diff", lUri, rUri, title);
+      await vscode39.commands.executeCommand("vscode.diff", lUri, rUri, title);
     },
     getActiveEditorContext() {
-      const ed = vscode38.window.activeTextEditor;
-      const openFiles = Array.from(new Set(vscode38.window.tabGroups.all.flatMap((g) => g.tabs).map((t) => t.input?.uri).filter((u) => Boolean(u && u.scheme === "file")).map((u) => vscode38.workspace.asRelativePath(u, false))));
+      const ed = vscode39.window.activeTextEditor;
+      const openFiles = Array.from(new Set(vscode39.window.tabGroups.all.flatMap((g) => g.tabs).map((t) => t.input?.uri).filter((u) => Boolean(u && u.scheme === "file")).map((u) => vscode39.workspace.asRelativePath(u, false))));
       if (!ed || ed.document.uri.scheme !== "file") return { openFiles };
       const sel = !ed.selection.isEmpty ? ed.document.getText(ed.selection) : void 0;
-      return { relPath: vscode38.workspace.asRelativePath(ed.document.uri, false), languageId: ed.document.languageId, selection: sel, openFiles };
+      return { relPath: vscode39.workspace.asRelativePath(ed.document.uri, false), languageId: ed.document.languageId, selection: sel, openFiles };
     }
   };
 }
@@ -15488,19 +16337,19 @@ function createVscodeEditorHost(diffProvider) {
 function createVscodeRuntimeHost(outputChannel, diffProvider) {
   return {
     getWorkspaceRoot() {
-      const activeUri = vscode39.window.activeTextEditor?.document.uri;
+      const activeUri = vscode40.window.activeTextEditor?.document.uri;
       if (activeUri) {
-        const folder = vscode39.workspace.getWorkspaceFolder(activeUri);
+        const folder = vscode40.workspace.getWorkspaceFolder(activeUri);
         if (folder) return folder.uri.fsPath;
       }
-      return vscode39.workspace.workspaceFolders?.[0]?.uri.fsPath;
+      return vscode40.workspace.workspaceFolders?.[0]?.uri.fsPath;
     },
     getSetting(key, defaultValue) {
-      const cfg = vscode39.workspace.getConfiguration("studioCompanion");
+      const cfg = vscode40.workspace.getConfiguration("studioCompanion");
       return defaultValue === void 0 ? cfg.get(key) : cfg.get(key, defaultValue);
     },
     async updateSetting(key, value) {
-      await vscode39.workspace.getConfiguration("studioCompanion").update(key, value, vscode39.ConfigurationTarget.Global);
+      await vscode40.workspace.getConfiguration("studioCompanion").update(key, value, vscode40.ConfigurationTarget.Global);
     },
     log(_level, line) {
       outputChannel.appendLine(line);
@@ -15510,11 +16359,11 @@ function createVscodeRuntimeHost(outputChannel, diffProvider) {
     },
     notifyError(message, actionLabel, onAction) {
       if (actionLabel && onAction) {
-        void vscode39.window.showErrorMessage(`Studio Companion \u2014 ${message}`, actionLabel).then((picked) => {
+        void vscode40.window.showErrorMessage(`Studio Companion \u2014 ${message}`, actionLabel).then((picked) => {
           if (picked === actionLabel) onAction();
         });
       } else {
-        void vscode39.window.showErrorMessage(`Studio Companion \u2014 ${message}`);
+        void vscode40.window.showErrorMessage(`Studio Companion \u2014 ${message}`);
       }
     },
     editor: createVscodeEditorHost(diffProvider)
@@ -15522,7 +16371,7 @@ function createVscodeRuntimeHost(outputChannel, diffProvider) {
 }
 
 // src/infra/platform/troubleshootingGuide.ts
-var vscode40 = __toESM(require("vscode"));
+var vscode41 = __toESM(require("vscode"));
 var TROUBLESHOOTING_GUIDE_MD = `# Studio Companion \u2014 Freeze Prevention & Troubleshooting Guide
 
 If VS Code displays **"The window is not responding"** while running local LLMs with LM Studio, the **Electron Renderer / GPU compositor** has stalled for >5 seconds (not an Extension Host crash). Follow these steps in order:
@@ -15580,15 +16429,15 @@ If VS Code froze, crashed, or hit \`maxAgentSteps\`:
 - **Extension Host Logs**: Run \`Ctrl+Shift+P\` -> **Developer: Open Extension Logs Folder**.
 `;
 async function openTroubleshootingGuide() {
-  const doc = await vscode40.workspace.openTextDocument({
+  const doc = await vscode41.workspace.openTextDocument({
     content: TROUBLESHOOTING_GUIDE_MD,
     language: "markdown"
   });
-  await vscode40.window.showTextDocument(doc, { preview: false });
+  await vscode41.window.showTextDocument(doc, { preview: false });
 }
 
 // src/infra/platform/debugManual.ts
-var vscode41 = __toESM(require("vscode"));
+var vscode42 = __toESM(require("vscode"));
 var DEBUG_MANUAL_MD = `# Studio Companion \u2014 Debug Manual (Arize Phoenix, Jaeger & Linux GPU)
 
 Use this manual to trace every step of a turn visually in **Arize Phoenix (Python, main)** or **Jaeger (Docker, optional)** instead of reading thousands of flat log lines.
@@ -15652,18 +16501,18 @@ Every prompt creates one root trace with nested child spans:
 - **Logs & Breakpoints**: \`Ctrl+Shift+P\` -> **Studio Companion: Open Logs** or press **\`F5\`** in the extension repo for live breakpoints.
 `;
 async function openDebugManual() {
-  const doc = await vscode41.workspace.openTextDocument({
+  const doc = await vscode42.workspace.openTextDocument({
     content: DEBUG_MANUAL_MD,
     language: "markdown"
   });
-  await vscode41.window.showTextDocument(doc, { preview: false });
+  await vscode42.window.showTextDocument(doc, { preview: false });
 }
 
 // src/ui/sidebar/statusBarMenu.ts
-var vscode43 = __toESM(require("vscode"));
+var vscode44 = __toESM(require("vscode"));
 
 // src/ui/sidebar/statusBarQuickPick.ts
-var vscode42 = __toESM(require("vscode"));
+var vscode43 = __toESM(require("vscode"));
 
 // src/ui/sidebar/statusBarMenuData.ts
 var MENU_CATEGORIES = [
@@ -15732,29 +16581,29 @@ function stripCodicon(label) {
   return label.replace(/^\$\([^)]+\)\s*/, "");
 }
 async function pickMenuEntry(title, placeholder, items) {
-  return new Promise((resolve7) => {
-    const qp = vscode42.window.createQuickPick();
+  return new Promise((resolve9) => {
+    const qp = vscode43.window.createQuickPick();
     qp.title = title;
     qp.placeholder = placeholder;
     qp.items = items;
     qp.matchOnDescription = true;
     qp.matchOnDetail = true;
-    qp.buttons = [vscode42.QuickInputButtons.Back];
+    qp.buttons = [vscode43.QuickInputButtons.Back];
     let settled = false;
     const finish = (outcome) => {
       if (settled) return;
       settled = true;
       qp.dispose();
-      resolve7(outcome);
+      resolve9(outcome);
     };
     qp.onDidTriggerButton((btn) => {
-      if (btn === vscode42.QuickInputButtons.Back) finish("back");
+      if (btn === vscode43.QuickInputButtons.Back) finish("back");
     });
     qp.onDidAccept(async () => {
       const selected = qp.selectedItems[0];
       if (!selected?.commandId) return;
       finish("done");
-      await vscode42.commands.executeCommand(selected.commandId, ...selected.args ?? []);
+      await vscode43.commands.executeCommand(selected.commandId, ...selected.args ?? []);
     });
     qp.onDidHide(() => finish("done"));
     qp.show();
@@ -15763,7 +16612,7 @@ async function pickMenuEntry(title, placeholder, items) {
 function buildAllCommandsItems() {
   const items = [];
   for (const cat of MENU_CATEGORIES) {
-    items.push({ label: stripCodicon(cat.label), kind: vscode42.QuickPickItemKind.Separator });
+    items.push({ label: stripCodicon(cat.label), kind: vscode43.QuickPickItemKind.Separator });
     for (const item of cat.items) {
       items.push({ ...item, detail: stripCodicon(cat.label) });
     }
@@ -15771,15 +16620,15 @@ function buildAllCommandsItems() {
   return items;
 }
 async function pickMenuCategory() {
-  return new Promise((resolve7) => {
-    const qp = vscode42.window.createQuickPick();
+  return new Promise((resolve9) => {
+    const qp = vscode43.window.createQuickPick();
     qp.title = "Studio Companion";
     qp.placeholder = "Choose a category (or Search All Commands)...";
     qp.matchOnDescription = true;
     qp.matchOnDetail = true;
     qp.items = [
       ...MENU_CATEGORIES.map((c) => ({ label: c.label, description: c.description, detail: c.detail, categoryId: c.id })),
-      { label: "", kind: vscode42.QuickPickItemKind.Separator },
+      { label: "", kind: vscode43.QuickPickItemKind.Separator },
       { label: "$(search) Search All Commands", description: "23 actions", detail: "Filter across every Studio Companion command at once", isSearchAll: true }
     ];
     let settled = false;
@@ -15787,7 +16636,7 @@ async function pickMenuCategory() {
       if (settled) return;
       settled = true;
       qp.dispose();
-      resolve7(val);
+      resolve9(val);
     };
     qp.onDidAccept(() => {
       const selected = qp.selectedItems[0];
@@ -15821,7 +16670,7 @@ async function showStudioCompanionQuickMenu() {
   }
 }
 function createStudioCompanionStatusBar() {
-  const item = vscode43.window.createStatusBarItem("studioCompanion.menu", vscode43.StatusBarAlignment.Right, 100);
+  const item = vscode44.window.createStatusBarItem("studioCompanion.menu", vscode44.StatusBarAlignment.Right, 100);
   item.text = "$(diamond) Aquarium";
   item.tooltip = "Aquarium \u2014 Click for categorized commands, models, config & diagnostics";
   item.command = "studioCompanion.openQuickMenu";
@@ -15830,37 +16679,37 @@ function createStudioCompanionStatusBar() {
 }
 
 // src/ui/workspace/extensionConfigCommands.ts
-var vscode44 = __toESM(require("vscode"));
+var vscode45 = __toESM(require("vscode"));
 init_ruleset();
 function toSlug(raw) {
   return raw.trim().toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "");
 }
 async function openOrCreateTextFile(fileUri, defaultContent) {
   try {
-    await vscode44.workspace.fs.stat(fileUri);
+    await vscode45.workspace.fs.stat(fileUri);
   } catch {
-    await vscode44.workspace.fs.writeFile(fileUri, Buffer.from(defaultContent, "utf8"));
+    await vscode45.workspace.fs.writeFile(fileUri, Buffer.from(defaultContent, "utf8"));
   }
-  await vscode44.window.showTextDocument(await vscode44.workspace.openTextDocument(fileUri), { preview: false });
+  await vscode45.window.showTextDocument(await vscode45.workspace.openTextDocument(fileUri), { preview: false });
 }
 async function openConfigPath(resolver, emptyMsg) {
   const filePath = await resolver();
   if (!filePath) {
-    vscode44.window.showInformationMessage(emptyMsg);
+    vscode45.window.showInformationMessage(emptyMsg);
     return;
   }
-  await vscode44.window.showTextDocument(await vscode44.workspace.openTextDocument(vscode44.Uri.file(filePath)), { preview: false });
+  await vscode45.window.showTextDocument(await vscode45.workspace.openTextDocument(vscode45.Uri.file(filePath)), { preview: false });
 }
 async function createPersonaCommand() {
   const dirPath = await ensurePersonasDir();
   if (!dirPath) {
-    vscode44.window.showInformationMessage("Open a workspace folder to create personas in .studio_companion/config/personas/.");
+    vscode45.window.showInformationMessage("Open a workspace folder to create personas in .studio_companion/config/personas/.");
     return;
   }
-  const rawName = await vscode44.window.showInputBox({ prompt: "Enter persona handle (e.g. security-auditor, product-manager)", placeHolder: "security-auditor" });
+  const rawName = await vscode45.window.showInputBox({ prompt: "Enter persona handle (e.g. security-auditor, product-manager)", placeHolder: "security-auditor" });
   const slug = rawName ? toSlug(rawName) : "";
   if (!slug) return;
-  await openOrCreateTextFile(vscode44.Uri.joinPath(vscode44.Uri.file(dirPath), `${slug}.md`), `# ${rawName.trim()}
+  await openOrCreateTextFile(vscode45.Uri.joinPath(vscode45.Uri.file(dirPath), `${slug}.md`), `# ${rawName.trim()}
 
 Describe this persona's role, priorities, and rules here.
 `);
@@ -15868,10 +16717,10 @@ Describe this persona's role, priorities, and rules here.
 async function createPipelineCommand() {
   const dirPath = await ensurePipelinesDir();
   if (!dirPath) {
-    vscode44.window.showInformationMessage("Open a workspace folder to create pipelines in .studio_companion/config/pipelines/.");
+    vscode45.window.showInformationMessage("Open a workspace folder to create pipelines in .studio_companion/config/pipelines/.");
     return;
   }
-  const rawName = await vscode44.window.showInputBox({ prompt: "Enter pipeline ID (e.g. strict-qa, docs-only)", placeHolder: "strict-qa" });
+  const rawName = await vscode45.window.showInputBox({ prompt: "Enter pipeline ID (e.g. strict-qa, docs-only)", placeHolder: "strict-qa" });
   const slug = rawName ? toSlug(rawName) : "";
   if (!slug) return;
   const starter = {
@@ -15884,88 +16733,88 @@ async function createPipelineCommand() {
       { id: "execute", state: "EXECUTE", name: "Execute", modelTier: "primary", prompt: "Implement the approved plan:\n\n{{request}}\n\nPlan:\n{{prev_output}}", sandbox: { writablePaths: ["src/**", "tests/**"], maxSteps: 14 }, onFailure: "retry", maxRetries: 1 }
     ]
   };
-  await openOrCreateTextFile(vscode44.Uri.joinPath(vscode44.Uri.file(dirPath), `${slug}.json`), JSON.stringify(starter, null, 2) + "\n");
+  await openOrCreateTextFile(vscode45.Uri.joinPath(vscode45.Uri.file(dirPath), `${slug}.json`), JSON.stringify(starter, null, 2) + "\n");
 }
 var editThemeConfigCommand = () => openConfigPath(ensureThemeConfig, "Open a workspace folder to edit .studio_companion/config/theme_config.json.");
 var editDesignRulesCommand = () => openConfigPath(ensureRulesFile, "Open a workspace folder to edit .studio_companion/config/rules.md.");
 var editRulesetCommand = () => openConfigPath(ensureRulesetFile, "Open a workspace folder to edit .studio_companion/config/ruleset.md.");
 async function editSystemPromptCommand() {
-  const root = vscode44.workspace.workspaceFolders?.[0]?.uri;
+  const root = vscode45.workspace.workspaceFolders?.[0]?.uri;
   if (!root) {
-    vscode44.window.showInformationMessage("Open a workspace folder to edit .studio_companion/config/system_prompt.md.");
+    vscode45.window.showInformationMessage("Open a workspace folder to edit .studio_companion/config/system_prompt.md.");
     return;
   }
-  const dirUri = vscode44.Uri.joinPath(root, ".studio_companion", "config");
-  const fileUri = vscode44.Uri.joinPath(dirUri, "system_prompt.md");
-  const legacyUri = vscode44.Uri.joinPath(root, ".studio_companion", "system_prompt.md");
-  await vscode44.workspace.fs.createDirectory(dirUri);
+  const dirUri = vscode45.Uri.joinPath(root, ".studio_companion", "config");
+  const fileUri = vscode45.Uri.joinPath(dirUri, "system_prompt.md");
+  const legacyUri = vscode45.Uri.joinPath(root, ".studio_companion", "system_prompt.md");
+  await vscode45.workspace.fs.createDirectory(dirUri);
   try {
-    await vscode44.workspace.fs.stat(fileUri);
+    await vscode45.workspace.fs.stat(fileUri);
   } catch {
     try {
-      const legacyBytes = await vscode44.workspace.fs.readFile(legacyUri);
-      await vscode44.workspace.fs.writeFile(fileUri, legacyBytes);
-      await vscode44.workspace.fs.delete(legacyUri, { useTrash: false });
+      const legacyBytes = await vscode45.workspace.fs.readFile(legacyUri);
+      await vscode45.workspace.fs.writeFile(fileUri, legacyBytes);
+      await vscode45.workspace.fs.delete(legacyUri, { useTrash: false });
     } catch {
-      await vscode44.workspace.fs.writeFile(fileUri, Buffer.from("# Project System Instructions\n\nAdd coding conventions, architecture rules, or preferred commands for Studio Companion here.\n", "utf8"));
+      await vscode45.workspace.fs.writeFile(fileUri, Buffer.from("# Project System Instructions\n\nAdd coding conventions, architecture rules, or preferred commands for Studio Companion here.\n", "utf8"));
     }
   }
-  await vscode44.window.showTextDocument(await vscode44.workspace.openTextDocument(fileUri), { preview: false });
+  await vscode45.window.showTextDocument(await vscode45.workspace.openTextDocument(fileUri), { preview: false });
 }
 
 // src/ui/workspace/extensionProjectCommands.ts
-var vscode45 = __toESM(require("vscode"));
+var vscode46 = __toESM(require("vscode"));
 init_logger();
 async function openDocIfPresent(uri) {
   try {
-    await vscode45.window.showTextDocument(await vscode45.workspace.openTextDocument(uri), { preview: false });
+    await vscode46.window.showTextDocument(await vscode46.workspace.openTextDocument(uri), { preview: false });
   } catch (err) {
     logWarn("ExtensionCommand", `Could not open ${uri.fsPath}`, err);
   }
 }
 async function buildProjectFileIndexCommand() {
-  const root = vscode45.workspace.workspaceFolders?.[0]?.uri;
+  const root = vscode46.workspace.workspaceFolders?.[0]?.uri;
   if (!root) {
-    vscode45.window.showInformationMessage("Open a workspace folder to build project_index.");
+    vscode46.window.showInformationMessage("Open a workspace folder to build project_index.");
     return;
   }
   const res = await runProjectIndex();
-  vscode45.window.showInformationMessage(`Studio Companion: File index updated (${res.totalFiles} files, +${res.added}/~${res.updated}/-${res.removed}).`);
-  await openDocIfPresent(vscode45.Uri.joinPath(root, ".studio_companion", "scratch_pad", "project_index", "_index.md"));
+  vscode46.window.showInformationMessage(`Studio Companion: File index updated (${res.totalFiles} files, +${res.added}/~${res.updated}/-${res.removed}).`);
+  await openDocIfPresent(vscode46.Uri.joinPath(root, ".studio_companion", "scratch_pad", "project_index", "_index.md"));
 }
 async function indexProjectCommand(provider) {
-  const root = vscode45.workspace.workspaceFolders?.[0]?.uri;
+  const root = vscode46.workspace.workspaceFolders?.[0]?.uri;
   if (!root) {
-    vscode45.window.showInformationMessage("Open a workspace folder to index the project.");
+    vscode46.window.showInformationMessage("Open a workspace folder to index the project.");
     return;
   }
-  await vscode45.window.withProgress({ location: vscode45.ProgressLocation.Notification, title: "Studio Companion: Indexing project (/project_read)..." }, async (p) => {
+  await vscode46.window.withProgress({ location: vscode46.ProgressLocation.Notification, title: "Studio Companion: Indexing project (/project_read)..." }, async (p) => {
     const res = await runProjectRead(provider.client, provider.getSelectedModelId(), (msg) => p.report({ message: msg }));
-    vscode45.window.showInformationMessage(`Studio Companion: Indexed ${res.totalFiles} files (${res.updatedFiles} updated).`);
+    vscode46.window.showInformationMessage(`Studio Companion: Indexed ${res.totalFiles} files (${res.updatedFiles} updated).`);
   });
-  await openDocIfPresent(vscode45.Uri.joinPath(root, ".studio_companion", "project_pad", "_index.md"));
+  await openDocIfPresent(vscode46.Uri.joinPath(root, ".studio_companion", "project_pad", "_index.md"));
 }
 async function launchPhoenixCommand() {
-  const term = vscode45.window.terminals.find((t) => t.name === "Arize Phoenix") ?? vscode45.window.createTerminal("Arize Phoenix");
+  const term = vscode46.window.terminals.find((t) => t.name === "Arize Phoenix") ?? vscode46.window.createTerminal("Arize Phoenix");
   term.show(true);
   const cmd = await commandExists("uvx") ? "uvx arize-phoenix serve" : `${await commandExists("python3") ? "python3" : "python"} -m phoenix.server.main serve`;
   term.sendText(cmd);
-  void vscode45.env.openExternal(vscode45.Uri.parse("http://localhost:6006"));
+  void vscode46.env.openExternal(vscode46.Uri.parse("http://localhost:6006"));
 }
 
 // src/ui/workspace/searxngCommand.ts
-var crypto = __toESM(require("crypto"));
-var fs66 = __toESM(require("fs"));
-var os9 = __toESM(require("os"));
-var path64 = __toESM(require("path"));
-var vscode46 = __toESM(require("vscode"));
+var crypto2 = __toESM(require("crypto"));
+var fs72 = __toESM(require("fs"));
+var os10 = __toESM(require("os"));
+var path69 = __toESM(require("path"));
+var vscode47 = __toESM(require("vscode"));
 var SEARXNG_PORT = 8080;
 function ensureSearxngConfigDir() {
-  const cfgDir = path64.join(os9.homedir(), ".studio_companion", "searxng");
-  fs66.mkdirSync(cfgDir, { recursive: true });
-  const settingsPath = path64.join(cfgDir, "settings.yml");
-  if (!fs66.existsSync(settingsPath)) {
-    const secret = crypto.randomBytes(24).toString("hex");
+  const cfgDir = path69.join(os10.homedir(), ".studio_companion", "searxng");
+  fs72.mkdirSync(cfgDir, { recursive: true });
+  const settingsPath = path69.join(cfgDir, "settings.yml");
+  if (!fs72.existsSync(settingsPath)) {
+    const secret = crypto2.randomBytes(24).toString("hex");
     const yml = [
       "use_default_settings: true",
       "server:",
@@ -15977,85 +16826,85 @@ function ensureSearxngConfigDir() {
       "    - json",
       ""
     ].join("\n");
-    fs66.writeFileSync(settingsPath, yml, "utf8");
+    fs72.writeFileSync(settingsPath, yml, "utf8");
   }
   return cfgDir;
 }
 async function setupSearxngCommand() {
   const hasDocker = await commandExists("docker");
   if (!hasDocker) {
-    const pick3 = await vscode46.window.showWarningMessage(
+    const pick3 = await vscode47.window.showWarningMessage(
       "Studio Companion: Docker is required to run self-hosted SearXNG locally. Install Docker or keep Web Search on DuckDuckGo (default).",
       "Get Docker",
       "Use DuckDuckGo"
     );
-    if (pick3 === "Get Docker") void vscode46.env.openExternal(vscode46.Uri.parse("https://docs.docker.com/get-docker/"));
+    if (pick3 === "Get Docker") void vscode47.env.openExternal(vscode47.Uri.parse("https://docs.docker.com/get-docker/"));
     return;
   }
   const cfgDir = ensureSearxngConfigDir();
   const mountPath = cfgDir.replace(/\\/g, "/");
-  const term = vscode46.window.terminals.find((t) => t.name === "SearXNG") ?? vscode46.window.createTerminal("SearXNG");
+  const term = vscode47.window.terminals.find((t) => t.name === "SearXNG") ?? vscode47.window.createTerminal("SearXNG");
   term.show(true);
   const startCmd = process.platform === "win32" ? `docker rm -f searxng 2>nul & docker run -d --name searxng -p ${SEARXNG_PORT}:8080 -v "${mountPath}:/etc/searxng:rw" searxng/searxng` : `docker rm -f searxng 2>/dev/null || true; docker run -d --name searxng -p ${SEARXNG_PORT}:8080 -v "${mountPath}:/etc/searxng:rw" searxng/searxng`;
   term.sendText(startCmd);
-  const pick2 = await vscode46.window.showInformationMessage(
+  const pick2 = await vscode47.window.showInformationMessage(
     `Studio Companion: Starting SearXNG on http://localhost:${SEARXNG_PORT} (JSON API enabled).`,
     "Switch to SearXNG",
     "Open Browser"
   );
   if (pick2 === "Switch to SearXNG") {
-    const cfg = vscode46.workspace.getConfiguration("studioCompanion");
-    await cfg.update("webSearchProvider", "searxng", vscode46.ConfigurationTarget.Global);
-    await cfg.update("searxngUrl", `http://localhost:${SEARXNG_PORT}`, vscode46.ConfigurationTarget.Global);
-    vscode46.window.showInformationMessage("Studio Companion: Web Search switched to SearXNG.");
+    const cfg = vscode47.workspace.getConfiguration("studioCompanion");
+    await cfg.update("webSearchProvider", "searxng", vscode47.ConfigurationTarget.Global);
+    await cfg.update("searxngUrl", `http://localhost:${SEARXNG_PORT}`, vscode47.ConfigurationTarget.Global);
+    vscode47.window.showInformationMessage("Studio Companion: Web Search switched to SearXNG.");
   } else if (pick2 === "Open Browser") {
-    void vscode46.env.openExternal(vscode46.Uri.parse(`http://localhost:${SEARXNG_PORT}`));
+    void vscode47.env.openExternal(vscode47.Uri.parse(`http://localhost:${SEARXNG_PORT}`));
   }
 }
 
 // src/ui/workspace/shortcutActions.ts
-var vscode47 = __toESM(require("vscode"));
+var vscode48 = __toESM(require("vscode"));
 function registerAquariumShortcutCommands(provider) {
-  const focusChat = () => vscode47.commands.executeCommand("studioCompanion.chatView.focus");
+  const focusChat = () => vscode48.commands.executeCommand("studioCompanion.chatView.focus");
   return [
-    vscode47.commands.registerCommand("studioCompanion.toggleMic", async () => {
+    vscode48.commands.registerCommand("studioCompanion.toggleMic", async () => {
       await focusChat();
       await provider.toggleMic();
     }),
-    vscode47.commands.registerCommand("studioCompanion.startMic", async () => {
+    vscode48.commands.registerCommand("studioCompanion.startMic", async () => {
       await focusChat();
       await provider.startMic();
     }),
-    vscode47.commands.registerCommand("studioCompanion.stopMic", () => provider.stopMic()),
-    vscode47.commands.registerCommand("studioCompanion.newChat", async () => {
+    vscode48.commands.registerCommand("studioCompanion.stopMic", () => provider.stopMic()),
+    vscode48.commands.registerCommand("studioCompanion.newChat", async () => {
       await focusChat();
       provider.newChatSession();
     }),
-    vscode47.commands.registerCommand("studioCompanion.stopGeneration", () => provider.stopActiveRun()),
-    vscode47.commands.registerCommand(
+    vscode48.commands.registerCommand("studioCompanion.stopGeneration", () => provider.stopActiveRun()),
+    vscode48.commands.registerCommand(
       "studioCompanion.openShortcuts",
-      () => vscode47.commands.executeCommand("workbench.action.openGlobalKeybindings", "Aquarium")
+      () => vscode48.commands.executeCommand("workbench.action.openGlobalKeybindings", "Aquarium")
     ),
-    vscode47.commands.registerCommand("studioCompanion.toggleInlineAutocomplete", async () => {
-      const cfg = vscode47.workspace.getConfiguration("studioCompanion");
+    vscode48.commands.registerCommand("studioCompanion.toggleInlineAutocomplete", async () => {
+      const cfg = vscode48.workspace.getConfiguration("studioCompanion");
       const next = !cfg.get("enableInlineAutocomplete", false);
-      await cfg.update("enableInlineAutocomplete", next, vscode47.ConfigurationTarget.Global);
-      void vscode47.window.showInformationMessage(`Aquarium: Inline Autocomplete ${next ? "enabled" : "disabled"}.`);
+      await cfg.update("enableInlineAutocomplete", next, vscode48.ConfigurationTarget.Global);
+      void vscode48.window.showInformationMessage(`Aquarium: Inline Autocomplete ${next ? "enabled" : "disabled"}.`);
     })
   ];
 }
 
 // src/extension.ts
 function syncTracerFromConfig() {
-  const c = vscode48.workspace.getConfiguration("studioCompanion");
-  const ws = vscode48.workspace.workspaceFolders?.[0]?.name?.replace(/[^a-zA-Z0-9._-]+/g, "-");
+  const c = vscode49.workspace.getConfiguration("studioCompanion");
+  const ws = vscode49.workspace.workspaceFolders?.[0]?.name?.replace(/[^a-zA-Z0-9._-]+/g, "-");
   configureTracer({ enabled: c.get("enableTracing", true), endpoint: c.get("traceEndpoint") || c.get("jaegerEndpoint") || "http://localhost:6006/v1/traces", projectName: ws || "studio-companion" });
 }
 function getExtensionVersion() {
-  return String(vscode48.extensions.getExtension("studio-companion.studio-companion")?.packageJSON?.version || "0.13.6");
+  return String(vscode49.extensions.getExtension("studio-companion.studio-companion")?.packageJSON?.version || "0.13.6");
 }
 function activate(context) {
-  const outputChannel = vscode48.window.createOutputChannel("Aquarium");
+  const outputChannel = vscode49.window.createOutputChannel("Aquarium");
   const diffProvider = new DiffContentProvider();
   setRuntimeHost(createVscodeRuntimeHost(outputChannel, diffProvider));
   let syncingProviderCfg = false;
@@ -16069,64 +16918,64 @@ function activate(context) {
     inlineProvider,
     defaultMcpManager,
     createStudioCompanionStatusBar(),
-    vscode48.workspace.registerTextDocumentContentProvider(DiffContentProvider.scheme, diffProvider),
-    vscode48.window.registerWebviewViewProvider(SidebarProvider.viewType, provider, { webviewOptions: { retainContextWhenHidden: true } }),
-    vscode48.languages.registerCodeActionsProvider({ scheme: "file" }, new StudioCodeActionProvider(), { providedCodeActionKinds: StudioCodeActionProvider.providedCodeActionKinds }),
-    vscode48.languages.registerInlineCompletionItemProvider([{ scheme: "file" }, { scheme: "untitled" }], inlineProvider)
+    vscode49.workspace.registerTextDocumentContentProvider(DiffContentProvider.scheme, diffProvider),
+    vscode49.window.registerWebviewViewProvider(SidebarProvider.viewType, provider, { webviewOptions: { retainContextWhenHidden: true } }),
+    vscode49.languages.registerCodeActionsProvider({ scheme: "file" }, new StudioCodeActionProvider(), { providedCodeActionKinds: StudioCodeActionProvider.providedCodeActionKinds }),
+    vscode49.languages.registerInlineCompletionItemProvider([{ scheme: "file" }, { scheme: "untitled" }], inlineProvider)
   );
   context.subscriptions.push(
-    vscode48.commands.registerCommand("studioCompanion.openQuickMenu", () => void showStudioCompanionQuickMenu()),
-    vscode48.commands.registerCommand("studioCompanion.openChat", () => vscode48.commands.executeCommand("studioCompanion.chatView.focus")),
-    vscode48.commands.registerCommand("studioCompanion.attachSelection", () => {
+    vscode49.commands.registerCommand("studioCompanion.openQuickMenu", () => void showStudioCompanionQuickMenu()),
+    vscode49.commands.registerCommand("studioCompanion.openChat", () => vscode49.commands.executeCommand("studioCompanion.chatView.focus")),
+    vscode49.commands.registerCommand("studioCompanion.attachSelection", () => {
       provider.attachActiveSelection();
-      vscode48.commands.executeCommand("studioCompanion.chatView.focus");
+      vscode49.commands.executeCommand("studioCompanion.chatView.focus");
     }),
-    vscode48.commands.registerCommand("studioCompanion.refreshModels", () => provider.refreshModels()),
-    vscode48.commands.registerCommand("studioCompanion.buildProjectFileIndex", () => void buildProjectFileIndexCommand()),
-    vscode48.commands.registerCommand("studioCompanion.indexProject", () => void indexProjectCommand(provider)),
-    vscode48.commands.registerCommand("studioCompanion.reloadMcp", () => void defaultMcpManager.refreshAll().then((s) => vscode48.window.showInformationMessage(`Aquarium: Loaded ${s.filter((x) => x.connected).length} MCP server(s).`))),
-    vscode48.commands.registerCommand("studioCompanion.askWithContext", (prompt) => {
+    vscode49.commands.registerCommand("studioCompanion.refreshModels", () => provider.refreshModels()),
+    vscode49.commands.registerCommand("studioCompanion.buildProjectFileIndex", () => void buildProjectFileIndexCommand()),
+    vscode49.commands.registerCommand("studioCompanion.indexProject", () => void indexProjectCommand(provider)),
+    vscode49.commands.registerCommand("studioCompanion.reloadMcp", () => void defaultMcpManager.refreshAll().then((s) => vscode49.window.showInformationMessage(`Aquarium: Loaded ${s.filter((x) => x.connected).length} MCP server(s).`))),
+    vscode49.commands.registerCommand("studioCompanion.askWithContext", (prompt) => {
       provider.attachActiveSelection();
-      vscode48.commands.executeCommand("studioCompanion.chatView.focus");
+      vscode49.commands.executeCommand("studioCompanion.chatView.focus");
       if (prompt) provider.prefillPrompt(prompt);
     }),
-    vscode48.commands.registerCommand("studioCompanion.createPersona", () => void createPersonaCommand()),
-    vscode48.commands.registerCommand("studioCompanion.createPipeline", () => void createPipelineCommand()),
-    vscode48.commands.registerCommand("studioCompanion.editThemeConfig", () => void editThemeConfigCommand()),
-    vscode48.commands.registerCommand("studioCompanion.inlineEdit", () => void provider.runInlineEdit()),
-    vscode48.commands.registerCommand("studioCompanion.copyDebugReport", () => void provider.copyDebugReport(getExtensionVersion())),
-    vscode48.commands.registerCommand("studioCompanion.createDebugReport", () => void provider.createDebugReport(getExtensionVersion())),
-    vscode48.commands.registerCommand("studioCompanion.openLogs", () => showLogs()),
-    vscode48.commands.registerCommand("studioCompanion.troubleshootingGuide", () => void openTroubleshootingGuide()),
-    vscode48.commands.registerCommand("studioCompanion.openDebugManual", () => void openDebugManual()),
-    vscode48.commands.registerCommand("studioCompanion.launchPhoenix", () => void launchPhoenixCommand()),
-    vscode48.commands.registerCommand("studioCompanion.setupSearxng", () => void setupSearxngCommand()),
-    vscode48.workspace.onDidChangeWorkspaceFolders(() => syncTracerFromConfig()),
-    vscode48.workspace.onDidChangeConfiguration(async (e) => {
+    vscode49.commands.registerCommand("studioCompanion.createPersona", () => void createPersonaCommand()),
+    vscode49.commands.registerCommand("studioCompanion.createPipeline", () => void createPipelineCommand()),
+    vscode49.commands.registerCommand("studioCompanion.editThemeConfig", () => void editThemeConfigCommand()),
+    vscode49.commands.registerCommand("studioCompanion.inlineEdit", () => void provider.runInlineEdit()),
+    vscode49.commands.registerCommand("studioCompanion.copyDebugReport", () => void provider.copyDebugReport(getExtensionVersion())),
+    vscode49.commands.registerCommand("studioCompanion.createDebugReport", () => void provider.createDebugReport(getExtensionVersion())),
+    vscode49.commands.registerCommand("studioCompanion.openLogs", () => showLogs()),
+    vscode49.commands.registerCommand("studioCompanion.troubleshootingGuide", () => void openTroubleshootingGuide()),
+    vscode49.commands.registerCommand("studioCompanion.openDebugManual", () => void openDebugManual()),
+    vscode49.commands.registerCommand("studioCompanion.launchPhoenix", () => void launchPhoenixCommand()),
+    vscode49.commands.registerCommand("studioCompanion.setupSearxng", () => void setupSearxngCommand()),
+    vscode49.workspace.onDidChangeWorkspaceFolders(() => syncTracerFromConfig()),
+    vscode49.workspace.onDidChangeConfiguration(async (e) => {
       if (e.affectsConfiguration("studioCompanion.enableTracing") || e.affectsConfiguration("studioCompanion.traceEndpoint") || e.affectsConfiguration("studioCompanion.jaegerEndpoint")) syncTracerFromConfig();
       if (syncingProviderCfg) return;
-      const c = vscode48.workspace.getConfiguration("studioCompanion");
+      const c = vscode49.workspace.getConfiguration("studioCompanion");
       syncingProviderCfg = true;
       try {
         if (e.affectsConfiguration("studioCompanion.provider")) {
           const nextUrl = resolveBaseUrlForProviderChange(c.get("provider") || "auto", c.get("baseUrl") || "");
-          if (nextUrl) await c.update("baseUrl", nextUrl, vscode48.ConfigurationTarget.Global);
+          if (nextUrl) await c.update("baseUrl", nextUrl, vscode49.ConfigurationTarget.Global);
         } else if (e.affectsConfiguration("studioCompanion.baseUrl")) {
           const nextProv = resolveProviderForUrlChange(c.get("baseUrl") || "", c.get("provider") || "auto");
-          if (nextProv) await c.update("provider", nextProv, vscode48.ConfigurationTarget.Global);
+          if (nextProv) await c.update("provider", nextProv, vscode49.ConfigurationTarget.Global);
         }
       } finally {
         syncingProviderCfg = false;
       }
     }),
-    vscode48.commands.registerCommand("studioCompanion.selectFastModel", () => void pickModelForSetting(() => provider.client.listModels(), "fastModel", "Fast / Small Model")),
-    vscode48.commands.registerCommand("studioCompanion.selectDefaultModel", () => void pickModelForSetting(() => provider.client.listModels(), "defaultModel", "Default Model")),
-    vscode48.commands.registerCommand("studioCompanion.editDesignRules", () => void editDesignRulesCommand()),
-    vscode48.commands.registerCommand("studioCompanion.editRuleset", () => void editRulesetCommand()),
-    vscode48.commands.registerCommand("studioCompanion.editSystemPrompt", () => void editSystemPromptCommand()),
+    vscode49.commands.registerCommand("studioCompanion.selectFastModel", () => void pickModelForSetting(() => provider.client.listModels(), "fastModel", "Fast / Small Model")),
+    vscode49.commands.registerCommand("studioCompanion.selectDefaultModel", () => void pickModelForSetting(() => provider.client.listModels(), "defaultModel", "Default Model")),
+    vscode49.commands.registerCommand("studioCompanion.editDesignRules", () => void editDesignRulesCommand()),
+    vscode49.commands.registerCommand("studioCompanion.editRuleset", () => void editRulesetCommand()),
+    vscode49.commands.registerCommand("studioCompanion.editSystemPrompt", () => void editSystemPromptCommand()),
     ...registerAquariumShortcutCommands(provider)
   );
-  void ensureStudioCompanionGitignored(vscode48.workspace.workspaceFolders?.[0]?.uri.fsPath || "");
+  void ensureStudioCompanionGitignored(vscode49.workspace.workspaceFolders?.[0]?.uri.fsPath || "");
   void defaultMcpManager.refreshAll();
 }
 function deactivate() {

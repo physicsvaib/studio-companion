@@ -38,6 +38,10 @@ export function getWebviewHtml(webview: vscode.Webview, extensionUri: vscode.Uri
         <button id="clearChatBtn" class="btn icon" title="New chat" aria-label="New chat">${ICON_PLUS}</button>
       </div>
     </div>
+    <div class="mode-row">
+      <select id="modeSelect" class="mode-select" title="Execution mode"><option value="readonly">Ask</option><option value="manual" selected>Agent</option><option value="auto">Auto</option><option value="probe">Probe</option><option value="express">Express</option><option value="harness">Harness</option><option value="udd">Peer Programming</option></select>
+      <select id="methodologySelect" class="mode-select methodology-select" title="Development methodology (Standard, TDD, BDD, DDD, HDD)"><option value="standard" selected>Std</option><option value="tdd">TDD</option><option value="bdd">BDD</option><option value="ddd">DDD</option><option value="hdd">HDD</option></select>
+    </div>
     ${renderSettingsPopoverHtml()}
     <div id="expressProgressBar" class="express-progress-bar hidden"><div class="epb-top"><span id="epbLabel">Task 1/1</span><span id="epbAttempt" class="epb-attempt">Attempt 1/3</span></div><div class="epb-track"><div id="epbFill" class="epb-fill"></div></div></div>
   </header>
@@ -60,6 +64,7 @@ export function getWebviewHtml(webview: vscode.Webview, extensionUri: vscode.Uri
   <footer id="composer" class="composer">
     <div id="planEditBanner" class="plan-edit-banner hidden"><span>Editing Express Plan — describe what to add or change</span><button id="cancelPlanEditBtn" class="btn ghost mini">Cancel</button></div>
     <div id="atMenu" class="at-menu hidden"></div>
+    <div class="voice-strip" role="toolbar" aria-label="Voice controls"><button id="micBtn" class="btn icon mic-btn" title="Voice input (record &amp; transcribe)" aria-label="Voice input">${ICON_MIC}</button><span class="toolbar-sep" aria-hidden="true"></span><button id="ttsBtn" class="btn icon mic-btn active" title="Voice ON (click to mute)" aria-label="Toggle voice">🔊</button><button id="ttsStopBtn" class="btn icon mic-btn" title="Stop speaking" aria-label="Stop speaking">⏹</button><select id="ttsSpeedSelect" class="mode-select tts-speed-select" title="Voice speed"><option value="0.75">0.75x</option><option value="1" selected>1x</option><option value="1.25">1.25x</option><option value="1.5">1.5x</option><option value="1.75">1.75x</option><option value="2">2x</option><option value="2.5">2.5x</option><option value="3">3x</option></select></div>
     <div class="composer-card">
       <div id="chipsRow" class="chips-row"></div>
       <textarea id="promptInput" rows="1" placeholder="Ask anything… (@ files, # persona, / commands)"></textarea>
@@ -72,15 +77,9 @@ export function getWebviewHtml(webview: vscode.Webview, extensionUri: vscode.Uri
               <button id="attachBtn" type="button" class="attach-menu-item"><span>Attach current selection</span><span class="attach-menu-hint">editor</span></button>
             </div>
           </div>
-          <select id="modeSelect" class="mode-select" title="Execution mode"><option value="readonly">Ask</option><option value="manual" selected>Agent</option><option value="auto">Auto</option><option value="probe">Probe</option><option value="express">Express</option><option value="harness">Harness</option><option value="udd">Peer Programming</option></select>
-          <select id="methodologySelect" class="mode-select methodology-select" title="Development methodology (Standard, TDD, BDD, DDD, HDD)"><option value="standard" selected>Std</option><option value="tdd">TDD</option><option value="bdd">BDD</option><option value="ddd">DDD</option><option value="hdd">HDD</option></select>
+          <button id="contextMeterBtn" class="context-pill" title="Click for token breakdown &amp; compaction"><span class="meter-ring"><span id="meterFill" class="meter-fill"></span></span><span id="meterLabel">--</span></button>
         </div>
         <div class="right-actions">
-          <button id="contextMeterBtn" class="context-pill" title="Click for token breakdown &amp; compaction"><span class="meter-ring"><span id="meterFill" class="meter-fill"></span></span><span id="meterLabel">--</span></button>
-          <button id="micBtn" class="btn icon mic-btn" title="Voice input (record &amp; transcribe)" aria-label="Voice input">${ICON_MIC}</button>
-          <button id="ttsBtn" class="btn icon mic-btn hidden active" title="Peer Programming voice ON (click to mute)" aria-label="Toggle voice">🔊</button>
-          <button id="ttsStopBtn" class="btn icon mic-btn hidden" title="Stop speaking" aria-label="Stop speaking">⏹</button>
-          <select id="ttsSpeedSelect" class="mode-select hidden" title="Voice speed"><option value="0.75">0.75x</option><option value="1" selected>1x</option><option value="1.25">1.25x</option><option value="1.5">1.5x</option><option value="1.75">1.75x</option><option value="2">2x</option><option value="2.5">2.5x</option><option value="3">3x</option></select>
           <button id="sendBtn" class="btn primary send-btn" title="Send message">${ICON_SEND}</button>
         </div>
       </div>

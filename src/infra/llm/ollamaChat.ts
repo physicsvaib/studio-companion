@@ -71,24 +71,30 @@ export async function streamOllamaChat(opts: {
 }
 
 export async function completeOllamaOnce(opts: {
-  baseUrl: string;
-  headers: Record<string, string>;
-  safeFetch: SafeFetchFn;
-  model: string;
-  messages: ChatMessage[];
-  signal?: AbortSignal;
-  temperature: number;
-  numCtx?: number | null;
+  baseUrl: string; headers: Record<string, string>; safeFetch: SafeFetchFn; model: string;
+  messages: ChatMessage[]; signal?: AbortSignal; temperature: number; numCtx?: number | null;
 }): Promise<string> {
   const options: Record<string, unknown> = { temperature: opts.temperature };
   if (typeof opts.numCtx === 'number' && opts.numCtx > 0) options.num_ctx = opts.numCtx;
   const res = await opts.safeFetch(`${opts.baseUrl}/api/chat`, {
-    method: 'POST',
-    headers: opts.headers,
-    body: JSON.stringify({ model: opts.model, messages: toOllamaMessages(opts.messages), stream: false, think: false, options }),
-    signal: opts.signal,
+    method: 'POST', headers: opts.headers, signal: opts.signal,
+    body: JSON.stringify({ model: opts.model, messages: toOllamaMessages(opts.messages), stream: true, think: false, options }),
   }, `Ollama completion (${opts.model})`);
-  if (!res.ok) throw new Error(`Ollama error (${res.status}): ${await res.text().catch(() => '')}`);
-  const json = (await res.json()) as { message?: { content?: string } };
-  return json.message?.content ?? '';
+  if (!res.ok || !res.body) throw new Error(`Ollama error (${res.status}): ${await res.text().catch(() => '')}`);
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder('utf-8');
+  let buffer = '', out = '';
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const lines = buffer.split('\n'); buffer = lines.pop() ?? '';
+    for (const raw of lines) {
+      const line = raw.trim(); if (!line) continue;
+      const chunk = JSON.parse(line) as { message?: { content?: string }; error?: string };
+      if (chunk.error) throw new Error(`Ollama error: ${chunk.error}`);
+      if (chunk.message?.content) out += chunk.message.content;
+    }
+  }
+  return out;
 }

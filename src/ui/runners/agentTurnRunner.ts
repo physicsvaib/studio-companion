@@ -31,7 +31,7 @@ export async function runNormalAgentTurn(opts: {
   const vsCfg = vscode.workspace.getConfiguration('studioCompanion');
   const ctxCfg = await readContextConfig();
   const batchMs = resolveClampedInt(ctxCfg.stream_batch_interval_ms, vsCfg.get<number>('streamBatchIntervalMs'), DEFAULT_STREAM_BATCH_INTERVAL_MS, 0, 250);
-  const batcher = createStreamBatcher(host.post, batchMs); const ttsStream = createTtsStreamBuffer(isPeerMode(effectiveMode), (s) => speakPeerText(s, host.post)); const peerFilter = createPeerToolFilter(effectiveMode, (m) => { host.post(m); const r = m as Record<string, unknown>; if (r?.type === 'info' && typeof r.message === 'string') speakPeerText(r.message, host.post); }, host.uiMessages as unknown as Array<Record<string, unknown>>);
+  const batcher = createStreamBatcher(host.post, batchMs); const ttsStream = createTtsStreamBuffer(true, (s) => speakPeerText(s, host.post)); const peerFilter = createPeerToolFilter(effectiveMode, (m) => host.post(m), host.uiMessages as unknown as Array<Record<string, unknown>>);
   let editedFileCount = 0;
   let maxStepsHit: number | null = null;
   const turnTouchedFiles: string[] = [];

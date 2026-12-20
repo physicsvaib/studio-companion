@@ -2,7 +2,7 @@
   "name": "studio-companion",
   "displayName": "Aquarium",
   "description": "Aquarium local AI coding companion with chat, voice dictation, inline edits, and agent modes in the VS Code Activity Bar.",
-  "version": "0.15.13",
+  "version": "0.15.15",
   "publisher": "studio-companion",
   "engines": {
     "vscode": "^1.90.0"

@@ -27,7 +27,7 @@ test('ttsController and webview ttsPlayer wire speaker toggle, speed control, an
   assert.match(ctrl, /ttsAudio/);
   assert.match(player, /playbackRate/);
   assert.match(player, /syncTtsControlsVisibility/);
-  assert.match(player, /modeSelect\.value === 'udd'/);
+  assert.doesNotMatch(player, /modeSelect\.value === 'udd'/);
   assert.match(html, /media-src[^;"]*data:/);
   assert.match(html, /id="ttsBtn"/);
   assert.match(html, /id="ttsSpeedSelect"/);
