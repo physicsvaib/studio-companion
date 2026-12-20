@@ -1,9 +1,11 @@
+import * as vscode from 'vscode';
 import { ToolCall } from '../../infra/llm/types';
 import { ActivePersona } from '../../personas/personas';
 import { runProjectIndex } from '../../infra/storage/projectIndex';
 import { runProjectRead } from '../../infra/storage/projectPad';
 import { ExpressHost } from '../runners/expressRunner';
 import { ProviderContext } from './providerContextTypes';
+import { DEFAULT_QUALITY_CHECKS } from '../../engine/quality/qualityTarget';
 import { SlashCommandHost } from './slashCommands';
 import { runMethodologyDiscoveryStep } from './turnSetup';
 
@@ -80,6 +82,16 @@ export function createSlashHost(ctx: ProviderContext): SlashCommandHost {
     exportChatMarkdown: () => import('./turnSetup').then((m) => m.exportChatTranscript(ctx.sessionCtrl.uiMessages, ctx.post)),
     persistCurrentSession: ctx.persistSession,
     post: ctx.post,
+    getLlmClient: () => ctx.client,
+    getActiveFilePath: () => vscode.window.activeTextEditor?.document.uri.fsPath,
+    getQualityConfig: () => {
+      const cfg = vscode.workspace.getConfiguration('studioCompanion');
+      const raw = cfg.get<string[]>('qualityChecks');
+      const checks = Array.isArray(raw) && raw.length > 0 ? raw.map((c) => String(c).trim()).filter(Boolean) : DEFAULT_QUALITY_CHECKS;
+      const mode = cfg.get<string>('qualityCheckMode') === 'individual' ? 'individual' : 'combined';
+      return { checks, mode };
+    },
+    recordSnapshots: (turnId, snaps) => ctx.sessionCtrl.recordSnapshots(turnId, snaps, ctx.getMode()),
     notifyInfo: (msg) => void ctx.notifyUser('info', msg),
   };
 }

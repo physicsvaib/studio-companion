@@ -1,0 +1,6586 @@
+{
+  "CHANGELOG.md": {
+    "relPath": "CHANGELOG.md",
+    "relDir": "(root)",
+    "fileName": "CHANGELOG.md",
+    "lineCount": 13,
+    "size": 871,
+    "mtimeMs": 1797056658000,
+    "exports": [],
+    "imports": []
+  },
+  "esbuild.config.mjs": {
+    "relPath": "esbuild.config.mjs",
+    "relDir": "(root)",
+    "fileName": "esbuild.config.mjs",
+    "lineCount": 52,
+    "size": 1316,
+    "mtimeMs": 1797035730000,
+    "exports": [],
+    "imports": []
+  },
+  "package-lock.json": {
+    "relPath": "package-lock.json",
+    "relDir": "(root)",
+    "fileName": "package-lock.json",
+    "lineCount": 2943,
+    "size": 101330,
+    "mtimeMs": 1797765414121,
+    "exports": [],
+    "imports": []
+  },
+  "package.json": {
+    "relPath": "package.json",
+    "relDir": "(root)",
+    "fileName": "package.json",
+    "lineCount": 791,
+    "size": 32096,
+    "mtimeMs": 1797745544000,
+    "exports": [],
+    "imports": []
+  },
+  "README.md": {
+    "relPath": "README.md",
+    "relDir": "(root)",
+    "fileName": "README.md",
+    "lineCount": 26,
+    "size": 1498,
+    "mtimeMs": 1797056658000,
+    "exports": [],
+    "imports": []
+  },
+  "schemas/context_config.schema.json": {
+    "relPath": "schemas/context_config.schema.json",
+    "relDir": "schemas",
+    "fileName": "context_config.schema.json",
+    "lineCount": 156,
+    "size": 3003,
+    "mtimeMs": 1797072982000,
+    "exports": [],
+    "imports": []
+  },
+  "schemas/permissions.schema.json": {
+    "relPath": "schemas/permissions.schema.json",
+    "relDir": "schemas",
+    "fileName": "permissions.schema.json",
+    "lineCount": 14,
+    "size": 350,
+    "mtimeMs": 1797056654000,
+    "exports": [],
+    "imports": []
+  },
+  "schemas/pipeline.schema.json": {
+    "relPath": "schemas/pipeline.schema.json",
+    "relDir": "schemas",
+    "fileName": "pipeline.schema.json",
+    "lineCount": 43,
+    "size": 1771,
+    "mtimeMs": 1797056978000,
+    "exports": [],
+    "imports": []
+  },
+  "schemas/theme_config.schema.json": {
+    "relPath": "schemas/theme_config.schema.json",
+    "relDir": "schemas",
+    "fileName": "theme_config.schema.json",
+    "lineCount": 18,
+    "size": 443,
+    "mtimeMs": 1797056652000,
+    "exports": [],
+    "imports": []
+  },
+  "src/core/auth/authProvider.ts": {
+    "relPath": "src/core/auth/authProvider.ts",
+    "relDir": "src/core/auth",
+    "fileName": "authProvider.ts",
+    "lineCount": 52,
+    "size": 1109,
+    "mtimeMs": 1797368648000,
+    "exports": [
+      "AuthSession",
+      "AuthProvider",
+      "LocalNoOpAuthProvider",
+      "setAuthProvider",
+      "getAuthProvider"
+    ],
+    "imports": []
+  },
+  "src/core/config/binaryResolver.ts": {
+    "relPath": "src/core/config/binaryResolver.ts",
+    "relDir": "src/core/config",
+    "fileName": "binaryResolver.ts",
+    "lineCount": 47,
+    "size": 1515,
+    "mtimeMs": 1797369036000,
+    "exports": [
+      "execFileAsync",
+      "resolveBinaryPath",
+      "commandExists"
+    ],
+    "imports": []
+  },
+  "src/core/config/contextConfig.ts": {
+    "relPath": "src/core/config/contextConfig.ts",
+    "relDir": "src/core/config",
+    "fileName": "contextConfig.ts",
+    "lineCount": 97,
+    "size": 4071,
+    "mtimeMs": 1797369006000,
+    "exports": [
+      "getContextConfigPath",
+      "ensureContextConfigPath",
+      "readContextConfig",
+      "syncModelsInContextConfig",
+      "resolveFastModel"
+    ],
+    "imports": [
+      "../host/runtimeHost",
+      "./contextConfigLoader",
+      "./contextConfigTypes"
+    ]
+  },
+  "src/core/config/contextConfigLoader.ts": {
+    "relPath": "src/core/config/contextConfigLoader.ts",
+    "relDir": "src/core/config",
+    "fileName": "contextConfigLoader.ts",
+    "lineCount": 95,
+    "size": 8764,
+    "mtimeMs": 1797369006000,
+    "exports": [
+      "posInt",
+      "nonNegInt",
+      "pick",
+      "trimOrNull",
+      "readHostDefaults",
+      "mergeParsedContextConfig"
+    ],
+    "imports": [
+      "../host/runtimeHost",
+      "./contextConfigTypes"
+    ]
+  },
+  "src/core/config/contextConfigResolvers.ts": {
+    "relPath": "src/core/config/contextConfigResolvers.ts",
+    "relDir": "src/core/config",
+    "fileName": "contextConfigResolvers.ts",
+    "lineCount": 69,
+    "size": 2788,
+    "mtimeMs": 1797369002000,
+    "exports": [
+      "resolveClampedInt",
+      "resolveMaxAgentSteps",
+      "resolveMaxToolRetries",
+      "resolveDevelopmentGranularity",
+      "resolveMaxFileLines",
+      "resolveEffectiveContextLength"
+    ],
+    "imports": [
+      "./contextConfigTypes"
+    ]
+  },
+  "src/core/config/contextConfigTypes.ts": {
+    "relPath": "src/core/config/contextConfigTypes.ts",
+    "relDir": "src/core/config",
+    "fileName": "contextConfigTypes.ts",
+    "lineCount": 95,
+    "size": 3556,
+    "mtimeMs": 1797369032000,
+    "exports": [
+      "RoutingStrategy",
+      "ReasoningEffort",
+      "ReasoningControlMode",
+      "DevelopmentGranularity",
+      "RoutingConfig",
+      "LMStudioLoadDefaults",
+      "ContextConfig",
+      "DEFAULT_CONTEXT_LIMIT",
+      "DEFAULT_MAX_AGENT_STEPS",
+      "MAX_AGENT_STEPS_CAP"
+    ],
+    "imports": [
+      "./contextConfigResolvers"
+    ]
+  },
+  "src/core/config/designRules.ts": {
+    "relPath": "src/core/config/designRules.ts",
+    "relDir": "src/core/config",
+    "fileName": "designRules.ts",
+    "lineCount": 55,
+    "size": 2017,
+    "mtimeMs": 1797367484000,
+    "exports": [
+      "DEFAULT_RULES_TEMPLATE",
+      "getRulesPath",
+      "ensureRulesFile",
+      "readRulesTextSync"
+    ],
+    "imports": [
+      "../host/runtimeHost",
+      "../logging/logger"
+    ]
+  },
+  "src/core/config/guidanceGenerator.ts": {
+    "relPath": "src/core/config/guidanceGenerator.ts",
+    "relDir": "src/core/config",
+    "fileName": "guidanceGenerator.ts",
+    "lineCount": 89,
+    "size": 3814,
+    "mtimeMs": 1797369034000,
+    "exports": [
+      "generateGuidanceFromRuleset"
+    ],
+    "imports": [
+      "../../infra/llm/client",
+      "../../infra/llm/types",
+      "../../infra/storage/scratchpad",
+      "../host/runtimeHost",
+      "../logging/logger",
+      "./designRules",
+      "./ruleset"
+    ]
+  },
+  "src/core/config/providerSync.ts": {
+    "relPath": "src/core/config/providerSync.ts",
+    "relDir": "src/core/config",
+    "fileName": "providerSync.ts",
+    "lineCount": 30,
+    "size": 1161,
+    "mtimeMs": 1797202870000,
+    "exports": [
+      "PROVIDER_DEFAULT_URLS",
+      "resolveBaseUrlForProviderChange",
+      "resolveProviderForUrlChange"
+    ],
+    "imports": []
+  },
+  "src/core/config/ruleset.ts": {
+    "relPath": "src/core/config/ruleset.ts",
+    "relDir": "src/core/config",
+    "fileName": "ruleset.ts",
+    "lineCount": 82,
+    "size": 3084,
+    "mtimeMs": 1797369036000,
+    "exports": [
+      "DEFAULT_RULESET_TEMPLATE",
+      "getRulesetPath",
+      "ensureRulesetFile",
+      "readRulesetTextSync",
+      "clearGuidanceCache",
+      "readGuidanceTextSync",
+      "hasGuidanceOrRuleset"
+    ],
+    "imports": [
+      "../../infra/storage/scratchpad",
+      "../host/runtimeHost",
+      "../logging/logger",
+      "./guidanceGenerator",
+      "../permissions/fileLimitGuard",
+      "./designRules"
+    ]
+  },
+  "src/core/config/settingsSchema.ts": {
+    "relPath": "src/core/config/settingsSchema.ts",
+    "relDir": "src/core/config",
+    "fileName": "settingsSchema.ts",
+    "lineCount": 66,
+    "size": 6242,
+    "mtimeMs": 1797506814000,
+    "exports": [
+      "SettingFieldKind",
+      "SettingSchemaEntry",
+      "SETTINGS_SCHEMA",
+      "SCHEMA_ALLOWED_KEYS",
+      "SCHEMA_PERF_KEYS"
+    ],
+    "imports": []
+  },
+  "src/core/config/sttConfig.ts": {
+    "relPath": "src/core/config/sttConfig.ts",
+    "relDir": "src/core/config",
+    "fileName": "sttConfig.ts",
+    "lineCount": 87,
+    "size": 3184,
+    "mtimeMs": 1797369036000,
+    "exports": [
+      "SttConfig",
+      "DEFAULT_STT_CONFIG",
+      "readSttConfig",
+      "ensureSttConfig"
+    ],
+    "imports": [
+      "../host/runtimeHost",
+      "../logging/logger",
+      "./binaryResolver"
+    ]
+  },
+  "src/core/config/themeConfig.ts": {
+    "relPath": "src/core/config/themeConfig.ts",
+    "relDir": "src/core/config",
+    "fileName": "themeConfig.ts",
+    "lineCount": 89,
+    "size": 3496,
+    "mtimeMs": 1797204518000,
+    "exports": [
+      "AVAILABLE_THEMES",
+      "ThemeName",
+      "ThemeConfig",
+      "DEFAULT_FONT_FAMILY",
+      "DEFAULT_THEME_CONFIG",
+      "getThemeConfigPath",
+      "normalizeThemeName",
+      "ensureThemeConfig",
+      "readThemeConfig",
+      "writeThemeSelection"
+    ],
+    "imports": [
+      "../host/runtimeHost",
+      "../logging/logger"
+    ]
+  },
+  "src/core/events/eventBus.ts": {
+    "relPath": "src/core/events/eventBus.ts",
+    "relDir": "src/core/events",
+    "fileName": "eventBus.ts",
+    "lineCount": 47,
+    "size": 1575,
+    "mtimeMs": 1797149658000,
+    "exports": [
+      "AgentEventMap",
+      "AgentEventName",
+      "AgentEventBus",
+      "agentEventBus"
+    ],
+    "imports": [
+      "../../engine/loop/loopHelpers",
+      "../../infra/llm/types"
+    ]
+  },
+  "src/core/host/runtimeHost.ts": {
+    "relPath": "src/core/host/runtimeHost.ts",
+    "relDir": "src/core/host",
+    "fileName": "runtimeHost.ts",
+    "lineCount": 58,
+    "size": 2244,
+    "mtimeMs": 1797204656000,
+    "exports": [
+      "LogLevel",
+      "EditorHost",
+      "RuntimeHost",
+      "createNodeRuntimeHost",
+      "setRuntimeHost",
+      "getRuntimeHost"
+    ],
+    "imports": []
+  },
+  "src/core/logging/jaegerFormatter.ts": {
+    "relPath": "src/core/logging/jaegerFormatter.ts",
+    "relDir": "src/core/logging",
+    "fileName": "jaegerFormatter.ts",
+    "lineCount": 51,
+    "size": 2059,
+    "mtimeMs": 1797368962000,
+    "exports": [
+      "formatJaegerUiTraces"
+    ],
+    "imports": [
+      "./otlpProtobuf"
+    ]
+  },
+  "src/core/logging/logger.ts": {
+    "relPath": "src/core/logging/logger.ts",
+    "relDir": "src/core/logging",
+    "fileName": "logger.ts",
+    "lineCount": 85,
+    "size": 2546,
+    "mtimeMs": 1797204306000,
+    "exports": [
+      "showLogs",
+      "formatErrorDetails",
+      "logInfo",
+      "logWarn",
+      "logError",
+      "failLoudly"
+    ],
+    "imports": [
+      "../host/runtimeHost"
+    ]
+  },
+  "src/core/logging/otlpProtobuf.ts": {
+    "relPath": "src/core/logging/otlpProtobuf.ts",
+    "relDir": "src/core/logging",
+    "fileName": "otlpProtobuf.ts",
+    "lineCount": 62,
+    "size": 2791,
+    "mtimeMs": 1797464556000,
+    "exports": [
+      "OtlpAttrInput",
+      "OtlpSpanInput",
+      "encodeOtlpTraceRequest"
+    ],
+    "imports": [
+      "./protobufWire"
+    ]
+  },
+  "src/core/logging/otlpSpanBuilder.ts": {
+    "relPath": "src/core/logging/otlpSpanBuilder.ts",
+    "relDir": "src/core/logging",
+    "fileName": "otlpSpanBuilder.ts",
+    "lineCount": 48,
+    "size": 1675,
+    "mtimeMs": 1797464844000,
+    "exports": [
+      "SpanAttrValue",
+      "SpanContext",
+      "ActiveSpan",
+      "encodeSpanAttrs",
+      "buildOtlpSpanRecord"
+    ],
+    "imports": [
+      "./otlpProtobuf"
+    ]
+  },
+  "src/core/logging/protobufWire.ts": {
+    "relPath": "src/core/logging/protobufWire.ts",
+    "relDir": "src/core/logging",
+    "fileName": "protobufWire.ts",
+    "lineCount": 56,
+    "size": 1706,
+    "mtimeMs": 1797368956000,
+    "exports": [
+      "varint",
+      "fixed64",
+      "double64",
+      "concatBytes",
+      "tag",
+      "ld",
+      "strField",
+      "encodeUtf8",
+      "hexBytes"
+    ],
+    "imports": []
+  },
+  "src/core/logging/spanBuffer.ts": {
+    "relPath": "src/core/logging/spanBuffer.ts",
+    "relDir": "src/core/logging",
+    "fileName": "spanBuffer.ts",
+    "lineCount": 36,
+    "size": 973,
+    "mtimeMs": 1797464556000,
+    "exports": [
+      "pushRecentSpan",
+      "pushPendingSpan",
+      "drainPendingSpans",
+      "requeuePendingSpans",
+      "clearPendingSpans",
+      "hasPendingSpans",
+      "getRecentSpans"
+    ],
+    "imports": [
+      "./otlpProtobuf"
+    ]
+  },
+  "src/core/logging/tracer.ts": {
+    "relPath": "src/core/logging/tracer.ts",
+    "relDir": "src/core/logging",
+    "fileName": "tracer.ts",
+    "lineCount": 87,
+    "size": 4689,
+    "mtimeMs": 1797464570000,
+    "exports": [
+      "configureTracer",
+      "getActiveSpanContext",
+      "buildOtlpPayload",
+      "buildRecentOtlpTracesJson",
+      "buildJaegerUiTracesJson",
+      "flushTraces",
+      "startSpan",
+      "withSpan"
+    ],
+    "imports": [
+      "./jaegerFormatter",
+      "./otlpProtobuf",
+      "./otlpSpanBuilder",
+      "./spanBuffer"
+    ]
+  },
+  "src/core/permissions/codeQualityGuard.ts": {
+    "relPath": "src/core/permissions/codeQualityGuard.ts",
+    "relDir": "src/core/permissions",
+    "fileName": "codeQualityGuard.ts",
+    "lineCount": 28,
+    "size": 1714,
+    "mtimeMs": 1797367452000,
+    "exports": [
+      "checkFakeTestFile",
+      "commentPolicyNote"
+    ],
+    "imports": []
+  },
+  "src/core/permissions/decisionEngine.ts": {
+    "relPath": "src/core/permissions/decisionEngine.ts",
+    "relDir": "src/core/permissions",
+    "fileName": "decisionEngine.ts",
+    "lineCount": 93,
+    "size": 4058,
+    "mtimeMs": 1797204490000,
+    "exports": [
+      "DecisionOutcome",
+      "DecisionResult",
+      "ToolDecisionContext",
+      "DecisionEngine",
+      "defaultDecisionEngine"
+    ],
+    "imports": [
+      "../host/runtimeHost",
+      "../../infra/llm/types",
+      "./permissions",
+      "./secretGuard",
+      "./terminalGuardrails",
+      "../../tools/toolSchemas",
+      "../../tools/registry",
+      "../../tools/toolStepExecutor"
+    ]
+  },
+  "src/core/permissions/fileLimitGuard.ts": {
+    "relPath": "src/core/permissions/fileLimitGuard.ts",
+    "relDir": "src/core/permissions",
+    "fileName": "fileLimitGuard.ts",
+    "lineCount": 89,
+    "size": 3862,
+    "mtimeMs": 1797367468000,
+    "exports": [
+      "extractMaxFileLinesLimit",
+      "getEffectiveMaxFileLines",
+      "checkFileLineLimit",
+      "estimateResultingFileLines",
+      "detectShellFileWrite"
+    ],
+    "imports": [
+      "../host/runtimeHost",
+      "../config/contextConfigTypes",
+      "../config/ruleset"
+    ]
+  },
+  "src/core/permissions/permissions.ts": {
+    "relPath": "src/core/permissions/permissions.ts",
+    "relDir": "src/core/permissions",
+    "fileName": "permissions.ts",
+    "lineCount": 75,
+    "size": 2571,
+    "mtimeMs": 1797368648000,
+    "exports": [
+      "extractCommandPrefix",
+      "isCommandAlwaysAllowed",
+      "allowCommandPrefix"
+    ],
+    "imports": [
+      "../host/runtimeHost",
+      "../../infra/storage/workspaceRoot"
+    ]
+  },
+  "src/core/permissions/secretGuard.ts": {
+    "relPath": "src/core/permissions/secretGuard.ts",
+    "relDir": "src/core/permissions",
+    "fileName": "secretGuard.ts",
+    "lineCount": 41,
+    "size": 1462,
+    "mtimeMs": 1797126392000,
+    "exports": [
+      "isSensitiveFilePath"
+    ],
+    "imports": [
+      "../../infra/storage/workspaceRoot"
+    ]
+  },
+  "src/core/permissions/terminalConfig.ts": {
+    "relPath": "src/core/permissions/terminalConfig.ts",
+    "relDir": "src/core/permissions",
+    "fileName": "terminalConfig.ts",
+    "lineCount": 94,
+    "size": 2571,
+    "mtimeMs": 1797369080000,
+    "exports": [
+      "SAFE_PROJECT_PREFIXES",
+      "readProjectSafePrefixes",
+      "ensureTerminalConfig"
+    ],
+    "imports": [
+      "../host/runtimeHost"
+    ]
+  },
+  "src/core/permissions/terminalGuardrails.ts": {
+    "relPath": "src/core/permissions/terminalGuardrails.ts",
+    "relDir": "src/core/permissions",
+    "fileName": "terminalGuardrails.ts",
+    "lineCount": 62,
+    "size": 2466,
+    "mtimeMs": 1797369080000,
+    "exports": [
+      "TerminalGuardrailTier",
+      "TerminalGuardrailResult",
+      "evaluateTerminalCommand"
+    ],
+    "imports": [
+      "./terminalConfig"
+    ]
+  },
+  "src/core/rateLimit/rateLimiter.ts": {
+    "relPath": "src/core/rateLimit/rateLimiter.ts",
+    "relDir": "src/core/rateLimit",
+    "fileName": "rateLimiter.ts",
+    "lineCount": 64,
+    "size": 1733,
+    "mtimeMs": 1797126392000,
+    "exports": [
+      "RateLimitOptions",
+      "RateLimitStats",
+      "RateLimiter",
+      "llmRateLimiter",
+      "toolRateLimiter"
+    ],
+    "imports": []
+  },
+  "src/engine/context/compactor.ts": {
+    "relPath": "src/engine/context/compactor.ts",
+    "relDir": "src/engine/context",
+    "fileName": "compactor.ts",
+    "lineCount": 86,
+    "size": 3389,
+    "mtimeMs": 1797369154000,
+    "exports": [
+      "estimateHistoryTokens",
+      "compactConversation",
+      "emergencyTrimHistory",
+      "compactOrTrimInPlace"
+    ],
+    "imports": [
+      "../../core/config/contextConfig",
+      "../../infra/llm/client",
+      "../../infra/llm/types",
+      "./compactorParser",
+      "./compactorScratchpad",
+      "./context"
+    ]
+  },
+  "src/engine/context/compactorParser.ts": {
+    "relPath": "src/engine/context/compactorParser.ts",
+    "relDir": "src/engine/context",
+    "fileName": "compactorParser.ts",
+    "lineCount": 68,
+    "size": 2526,
+    "mtimeMs": 1797126392000,
+    "exports": [
+      "CompactionEntities",
+      "CompactionResult",
+      "parseCompactionJson"
+    ],
+    "imports": []
+  },
+  "src/engine/context/compactorScratchpad.ts": {
+    "relPath": "src/engine/context/compactorScratchpad.ts",
+    "relDir": "src/engine/context",
+    "fileName": "compactorScratchpad.ts",
+    "lineCount": 84,
+    "size": 4394,
+    "mtimeMs": 1797369148000,
+    "exports": [
+      "CompactionScratchRef",
+      "loadCompactionScratchRef",
+      "buildCompactionMessages",
+      "persistCompactionScratchpad",
+      "buildCompactionAnchor"
+    ],
+    "imports": [
+      "../../core/logging/logger",
+      "../../infra/llm/types",
+      "../../infra/storage/scratchpad",
+      "./compactorParser"
+    ]
+  },
+  "src/engine/context/context.ts": {
+    "relPath": "src/engine/context/context.ts",
+    "relDir": "src/engine/context",
+    "fileName": "context.ts",
+    "lineCount": 34,
+    "size": 974,
+    "mtimeMs": 1797204802000,
+    "exports": [
+      "ActiveSelection",
+      "AttachedFileInfo",
+      "estimateTextTokens",
+      "getWorkspaceSummary"
+    ],
+    "imports": [
+      "../../core/host/runtimeHost"
+    ]
+  },
+  "src/engine/context/groundingPack.ts": {
+    "relPath": "src/engine/context/groundingPack.ts",
+    "relDir": "src/engine/context",
+    "fileName": "groundingPack.ts",
+    "lineCount": 80,
+    "size": 4438,
+    "mtimeMs": 1797382780000,
+    "exports": [
+      "buildGroundingPack"
+    ],
+    "imports": [
+      "../../core/host/runtimeHost",
+      "../../infra/storage/projectIndex",
+      "../routing/preprocess",
+      "../../core/permissions/secretGuard"
+    ]
+  },
+  "src/engine/context/loadingCompanion.ts": {
+    "relPath": "src/engine/context/loadingCompanion.ts",
+    "relDir": "src/engine/context",
+    "fileName": "loadingCompanion.ts",
+    "lineCount": 97,
+    "size": 6224,
+    "mtimeMs": 1797455294000,
+    "exports": [
+      "ProjectFact",
+      "ProjectQuizItem",
+      "LoadingCompanionPack",
+      "collectProjectSnapshot",
+      "buildLocalLoadingPack"
+    ],
+    "imports": [
+      "../../infra/storage/workspaceRoot",
+      "./loadingCompanionFiles"
+    ]
+  },
+  "src/engine/context/loadingCompanionFiles.ts": {
+    "relPath": "src/engine/context/loadingCompanionFiles.ts",
+    "relDir": "src/engine/context",
+    "fileName": "loadingCompanionFiles.ts",
+    "lineCount": 101,
+    "size": 5542,
+    "mtimeMs": 1797455286000,
+    "exports": [
+      "SampledSourceFile",
+      "ProjectInsight",
+      "extractFileSymbols",
+      "sampleRandomSourceFiles",
+      "inferPattern",
+      "buildLocalInsights"
+    ],
+    "imports": []
+  },
+  "src/engine/context/loadingCompanionLlm.ts": {
+    "relPath": "src/engine/context/loadingCompanionLlm.ts",
+    "relDir": "src/engine/context",
+    "fileName": "loadingCompanionLlm.ts",
+    "lineCount": 98,
+    "size": 6631,
+    "mtimeMs": 1797744480000,
+    "exports": [
+      "clearLoadingCompanionCache",
+      "buildFreshLocalLoadingPack",
+      "getOrGenerateLoadingPack"
+    ],
+    "imports": [
+      "../../infra/llm/client",
+      "./loadingCompanion",
+      "./loadingCompanionFiles"
+    ]
+  },
+  "src/engine/context/smartMentions.ts": {
+    "relPath": "src/engine/context/smartMentions.ts",
+    "relDir": "src/engine/context",
+    "fileName": "smartMentions.ts",
+    "lineCount": 43,
+    "size": 1680,
+    "mtimeMs": 1797204802000,
+    "exports": [
+      "resolveSmartMentions"
+    ],
+    "imports": [
+      "../../core/host/runtimeHost",
+      "../../infra/storage/workspaceRoot",
+      "../../tools/terminalExec"
+    ]
+  },
+  "src/engine/context/systemPrompt.ts": {
+    "relPath": "src/engine/context/systemPrompt.ts",
+    "relDir": "src/engine/context",
+    "fileName": "systemPrompt.ts",
+    "lineCount": 98,
+    "size": 7909,
+    "mtimeMs": 1797728080000,
+    "exports": [
+      "buildSystemPrompt"
+    ],
+    "imports": [
+      "../../core/config/contextConfigTypes",
+      "../../core/config/ruleset",
+      "../../core/permissions/fileLimitGuard",
+      "../../infra/llm/types",
+      "../../infra/storage/projectPad",
+      "../../personas/personaPolicy",
+      "../../personas/personas",
+      "../../tools/tools"
+    ]
+  },
+  "src/engine/context/systemPromptContext.ts": {
+    "relPath": "src/engine/context/systemPromptContext.ts",
+    "relDir": "src/engine/context",
+    "fileName": "systemPromptContext.ts",
+    "lineCount": 69,
+    "size": 2988,
+    "mtimeMs": 1797369304000,
+    "exports": [
+      "readRecentScratchDigest",
+      "readCompletedRecordDigest",
+      "readCustomSystemInstructions"
+    ],
+    "imports": [
+      "../../core/host/runtimeHost",
+      "../../core/logging/logger"
+    ]
+  },
+  "src/engine/loop/exploreGuard.ts": {
+    "relPath": "src/engine/loop/exploreGuard.ts",
+    "relDir": "src/engine/loop",
+    "fileName": "exploreGuard.ts",
+    "lineCount": 85,
+    "size": 3615,
+    "mtimeMs": 1797161110000,
+    "exports": [
+      "ExploreGuard",
+      "resolveStepReasoningEffort",
+      "formatLoopStatus"
+    ],
+    "imports": [
+      "../../infra/llm/types",
+      "../../core/config/contextConfigTypes",
+      "../../core/logging/logger"
+    ]
+  },
+  "src/engine/loop/loop.ts": {
+    "relPath": "src/engine/loop/loop.ts",
+    "relDir": "src/engine/loop",
+    "fileName": "loop.ts",
+    "lineCount": 99,
+    "size": 11040,
+    "mtimeMs": 1797507600000,
+    "exports": [
+      "runAgentLoop"
+    ],
+    "imports": [
+      "../../infra/llm/client",
+      "../../infra/llm/types",
+      "../../personas/personas",
+      "../../tools/diffProvider",
+      "../../tools/toolStepExecutor",
+      "../../tools/tools",
+      "../context/systemPrompt",
+      "./exploreGuard"
+    ]
+  },
+  "src/engine/loop/loopHelpers.ts": {
+    "relPath": "src/engine/loop/loopHelpers.ts",
+    "relDir": "src/engine/loop",
+    "fileName": "loopHelpers.ts",
+    "lineCount": 81,
+    "size": 4034,
+    "mtimeMs": 1797369242000,
+    "exports": [
+      "ExploreState",
+      "runSteerAwareStream",
+      "checkRedundantExploreCall",
+      "recordExploreCall"
+    ],
+    "imports": [
+      "../../core/logging/logger",
+      "../../core/logging/tracer",
+      "../../infra/llm/types",
+      "../context/compactor",
+      "./loopStreamRetry",
+      "./loopTypes",
+      "./loopWrapSummary"
+    ]
+  },
+  "src/engine/loop/loopModeSync.ts": {
+    "relPath": "src/engine/loop/loopModeSync.ts",
+    "relDir": "src/engine/loop",
+    "fileName": "loopModeSync.ts",
+    "lineCount": 34,
+    "size": 1323,
+    "mtimeMs": 1797383306000,
+    "exports": [
+      "syncLiveModeInLoop"
+    ],
+    "imports": [
+      "../../infra/llm/types",
+      "../../personas/personas",
+      "../../tools/tools",
+      "../context/systemPrompt"
+    ]
+  },
+  "src/engine/loop/loopSetup.ts": {
+    "relPath": "src/engine/loop/loopSetup.ts",
+    "relDir": "src/engine/loop",
+    "fileName": "loopSetup.ts",
+    "lineCount": 96,
+    "size": 5664,
+    "mtimeMs": 1797507600000,
+    "exports": [
+      "LoopSetup",
+      "initLoopSetup",
+      "pushToolMessage",
+      "abortUnfinishedToolCalls",
+      "compactMidLoopIfNeeded",
+      "finalizeAgentLoop"
+    ],
+    "imports": [
+      "../../core/config/contextConfig",
+      "../../core/config/contextConfigTypes",
+      "../../core/host/runtimeHost",
+      "../../core/logging/logger",
+      "../../infra/llm/client",
+      "../../infra/llm/types",
+      "../../personas/personas",
+      "../../tools/tools"
+    ]
+  },
+  "src/engine/loop/loopStreamRetry.ts": {
+    "relPath": "src/engine/loop/loopStreamRetry.ts",
+    "relDir": "src/engine/loop",
+    "fileName": "loopStreamRetry.ts",
+    "lineCount": 69,
+    "size": 3206,
+    "mtimeMs": 1797466922000,
+    "exports": [
+      "handleSteerOrDropError",
+      "buildStreamOnceRunner"
+    ],
+    "imports": [
+      "../../core/logging/logger",
+      "../../infra/llm/client",
+      "../../infra/llm/clientNetwork",
+      "../../infra/llm/types",
+      "../../tools/toolStepExecutor",
+      "../context/compactor",
+      "./loopTypes"
+    ]
+  },
+  "src/engine/loop/loopTypes.ts": {
+    "relPath": "src/engine/loop/loopTypes.ts",
+    "relDir": "src/engine/loop",
+    "fileName": "loopTypes.ts",
+    "lineCount": 89,
+    "size": 3216,
+    "mtimeMs": 1797379788000,
+    "exports": [
+      "EscalationAttempt",
+      "EscalationInfo",
+      "AgentCallbacks",
+      "AgentLoopOptions",
+      "SteerStreamOptions",
+      "safeParseArgs",
+      "parseToolArgsWithError"
+    ],
+    "imports": [
+      "../../core/config/contextConfigTypes",
+      "../../infra/llm/client",
+      "../../infra/llm/types",
+      "../../tools/tools"
+    ]
+  },
+  "src/engine/loop/loopWrapSummary.ts": {
+    "relPath": "src/engine/loop/loopWrapSummary.ts",
+    "relDir": "src/engine/loop",
+    "fileName": "loopWrapSummary.ts",
+    "lineCount": 53,
+    "size": 2393,
+    "mtimeMs": 1797507484000,
+    "exports": [
+      "LoopWrapSummaryOptions",
+      "runLoopWrapSummary"
+    ],
+    "imports": [
+      "../../core/config/contextConfigTypes",
+      "../../core/logging/logger",
+      "../../core/logging/tracer",
+      "../../infra/llm/client",
+      "../../infra/llm/types",
+      "../../tools/toolStepExecutor"
+    ]
+  },
+  "src/engine/loop/streamBatcher.ts": {
+    "relPath": "src/engine/loop/streamBatcher.ts",
+    "relDir": "src/engine/loop",
+    "fileName": "streamBatcher.ts",
+    "lineCount": 79,
+    "size": 1904,
+    "mtimeMs": 1797126392000,
+    "exports": [
+      "StreamBatcher",
+      "createStreamBatcher"
+    ],
+    "imports": []
+  },
+  "src/engine/modes/auto/autoCommandStep.ts": {
+    "relPath": "src/engine/modes/auto/autoCommandStep.ts",
+    "relDir": "src/engine/modes/auto",
+    "fileName": "autoCommandStep.ts",
+    "lineCount": 62,
+    "size": 2307,
+    "mtimeMs": 1797504226000,
+    "exports": [
+      "runAutoCommandStep"
+    ],
+    "imports": [
+      "../../../infra/llm/client",
+      "../../../tools/terminalExec",
+      "./autoSteps",
+      "./taskLedger"
+    ]
+  },
+  "src/engine/modes/auto/autoStateMachine.ts": {
+    "relPath": "src/engine/modes/auto/autoStateMachine.ts",
+    "relDir": "src/engine/modes/auto",
+    "fileName": "autoStateMachine.ts",
+    "lineCount": 101,
+    "size": 7175,
+    "mtimeMs": 1797715512000,
+    "exports": [
+      "AutoMachineHost",
+      "runAutoStateMachine"
+    ],
+    "imports": [
+      "../../../core/logging/logger",
+      "../../../core/logging/tracer",
+      "../../../core/permissions/fileLimitGuard",
+      "../../../infra/llm/client",
+      "../../../tools/tools",
+      "./autoStepExecutor",
+      "./autoSteps",
+      "./autoVerify"
+    ]
+  },
+  "src/engine/modes/auto/autoStepExecutor.ts": {
+    "relPath": "src/engine/modes/auto/autoStepExecutor.ts",
+    "relDir": "src/engine/modes/auto",
+    "fileName": "autoStepExecutor.ts",
+    "lineCount": 88,
+    "size": 4798,
+    "mtimeMs": 1797666216000,
+    "exports": [
+      "executeAutoStep",
+      "runAutoFixStep"
+    ],
+    "imports": [
+      "../../../core/logging/tracer",
+      "../../../infra/llm/client",
+      "./autoCommandStep",
+      "../../../tools/tools",
+      "./autoSteps",
+      "./taskLedger"
+    ]
+  },
+  "src/engine/modes/auto/autoSteps.ts": {
+    "relPath": "src/engine/modes/auto/autoSteps.ts",
+    "relDir": "src/engine/modes/auto",
+    "fileName": "autoSteps.ts",
+    "lineCount": 64,
+    "size": 2786,
+    "mtimeMs": 1797378828000,
+    "exports": [
+      "RawPlanJson",
+      "stripThinkAndFences",
+      "parseJsonBlock",
+      "readFilesMap",
+      "buildLedgerSteps",
+      "buildAutoPlanPrompt"
+    ],
+    "imports": [
+      "../../../core/logging/logger",
+      "./taskLedger",
+      "./workspaceIndex"
+    ]
+  },
+  "src/engine/modes/auto/autoVerify.ts": {
+    "relPath": "src/engine/modes/auto/autoVerify.ts",
+    "relDir": "src/engine/modes/auto",
+    "fileName": "autoVerify.ts",
+    "lineCount": 42,
+    "size": 1818,
+    "mtimeMs": 1797715512000,
+    "exports": [
+      "getMaxAutoFixAttempts",
+      "isMissingRunnerOutput",
+      "buildPytestFallbackCommand",
+      "runAutoVerifyCommand"
+    ],
+    "imports": [
+      "../../../core/host/runtimeHost",
+      "../../../tools/terminalExec"
+    ]
+  },
+  "src/engine/modes/auto/taskLedger.ts": {
+    "relPath": "src/engine/modes/auto/taskLedger.ts",
+    "relDir": "src/engine/modes/auto",
+    "fileName": "taskLedger.ts",
+    "lineCount": 91,
+    "size": 3211,
+    "mtimeMs": 1797204774000,
+    "exports": [
+      "AutoPhase",
+      "LedgerStep",
+      "AutoTaskLedger",
+      "readAutoLedger",
+      "writeAutoLedger",
+      "clearAutoLedger",
+      "reconcileLedgerWithDisk",
+      "formatLedgerAwareness"
+    ],
+    "imports": [
+      "../../../core/host/runtimeHost"
+    ]
+  },
+  "src/engine/modes/auto/workspaceIndex.ts": {
+    "relPath": "src/engine/modes/auto/workspaceIndex.ts",
+    "relDir": "src/engine/modes/auto",
+    "fileName": "workspaceIndex.ts",
+    "lineCount": 73,
+    "size": 2730,
+    "mtimeMs": 1797250322000,
+    "exports": [
+      "WorkspaceIndex",
+      "buildWorkspaceIndex"
+    ],
+    "imports": [
+      "../../../infra/storage/workspaceFiles",
+      "../../../tools/testTools",
+      "../../../core/permissions/secretGuard"
+    ]
+  },
+  "src/engine/modes/express/express.ts": {
+    "relPath": "src/engine/modes/express/express.ts",
+    "relDir": "src/engine/modes/express",
+    "fileName": "express.ts",
+    "lineCount": 85,
+    "size": 3659,
+    "mtimeMs": 1797369448000,
+    "exports": [
+      "runExpressWorkerLoop"
+    ],
+    "imports": [
+      "../../../infra/llm/client",
+      "../../../infra/llm/types",
+      "../../../infra/storage/scratchpad",
+      "../../../personas/personas",
+      "../../../tools/diffProvider",
+      "../../../tools/tools",
+      "./expressTypes",
+      "./expressWorker"
+    ]
+  },
+  "src/engine/modes/express/expressPlanner.ts": {
+    "relPath": "src/engine/modes/express/expressPlanner.ts",
+    "relDir": "src/engine/modes/express",
+    "fileName": "expressPlanner.ts",
+    "lineCount": 99,
+    "size": 5380,
+    "mtimeMs": 1797382762000,
+    "exports": [
+      "runExpressPlanner"
+    ],
+    "imports": [
+      "../../../core/config/ruleset",
+      "../../../core/permissions/fileLimitGuard",
+      "../../../infra/llm/client",
+      "../../../infra/llm/types",
+      "../../../infra/storage/scratchpad",
+      "../../../personas/personas",
+      "../../../tools/tools",
+      "../../context/context"
+    ]
+  },
+  "src/engine/modes/express/expressPlanRefiner.ts": {
+    "relPath": "src/engine/modes/express/expressPlanRefiner.ts",
+    "relDir": "src/engine/modes/express",
+    "fileName": "expressPlanRefiner.ts",
+    "lineCount": 83,
+    "size": 4089,
+    "mtimeMs": 1797369448000,
+    "exports": [
+      "writeExpressPlanScratchpad",
+      "refineExpressPlan",
+      "summarizeExpressCompletion"
+    ],
+    "imports": [
+      "../../../infra/llm/client",
+      "../../../infra/llm/types",
+      "../../../infra/storage/scratchpad",
+      "./expressTypes"
+    ]
+  },
+  "src/engine/modes/express/expressTypes.ts": {
+    "relPath": "src/engine/modes/express/expressTypes.ts",
+    "relDir": "src/engine/modes/express",
+    "fileName": "expressTypes.ts",
+    "lineCount": 84,
+    "size": 3427,
+    "mtimeMs": 1797149008000,
+    "exports": [
+      "ExpressPlanOutcome",
+      "ExpressCallbacks",
+      "parsePlannerJson"
+    ],
+    "imports": [
+      "../../loop/loopHelpers",
+      "../../../infra/llm/types",
+      "../../../infra/storage/scratchpad",
+      "../../../tools/tools"
+    ]
+  },
+  "src/engine/modes/express/expressWorker.ts": {
+    "relPath": "src/engine/modes/express/expressWorker.ts",
+    "relDir": "src/engine/modes/express",
+    "fileName": "expressWorker.ts",
+    "lineCount": 83,
+    "size": 3598,
+    "mtimeMs": 1797369442000,
+    "exports": [
+      "buildExpressWorkerPrompt",
+      "executeExpressAttempt"
+    ],
+    "imports": [
+      "../../../infra/llm/client",
+      "../../../infra/llm/types",
+      "../../../infra/storage/scratchpad",
+      "../../../personas/personas",
+      "../../../tools/diffProvider",
+      "../../../tools/tools",
+      "../../loop/loop",
+      "./expressTypes"
+    ]
+  },
+  "src/engine/modes/harness/harnessPad.ts": {
+    "relPath": "src/engine/modes/harness/harnessPad.ts",
+    "relDir": "src/engine/modes/harness",
+    "fileName": "harnessPad.ts",
+    "lineCount": 97,
+    "size": 3460,
+    "mtimeMs": 1797369542000,
+    "exports": [
+      "HarnessFile",
+      "HarnessStage",
+      "HarnessCheckpoint",
+      "getHarnessDirPath",
+      "ensureHarnessDir",
+      "writeHarnessFile",
+      "readHarnessFile",
+      "appendHarnessReceipt",
+      "readHarnessCheckpoint",
+      "writeHarnessCheckpoint"
+    ],
+    "imports": [
+      "../../../infra/storage/workspaceRoot",
+      "./harnessTickets"
+    ]
+  },
+  "src/engine/modes/harness/harnessPlanning.ts": {
+    "relPath": "src/engine/modes/harness/harnessPlanning.ts",
+    "relDir": "src/engine/modes/harness",
+    "fileName": "harnessPlanning.ts",
+    "lineCount": 93,
+    "size": 6595,
+    "mtimeMs": 1797456296000,
+    "exports": [
+      "RunStageFn",
+      "SaveCpFn",
+      "runHarnessPlanningStages"
+    ],
+    "imports": [
+      "./harnessPad",
+      "./harnessPrompts",
+      "./harnessSegments",
+      "./harnessStageHost"
+    ]
+  },
+  "src/engine/modes/harness/harnessPrompts.ts": {
+    "relPath": "src/engine/modes/harness/harnessPrompts.ts",
+    "relDir": "src/engine/modes/harness",
+    "fileName": "harnessPrompts.ts",
+    "lineCount": 87,
+    "size": 6243,
+    "mtimeMs": 1797369554000,
+    "exports": [
+      "buildPmPrompt",
+      "buildArchitectPrompt",
+      "buildDevTicketPrompt",
+      "buildTesterPrompt",
+      "buildSegmentRescuePrompt"
+    ],
+    "imports": [
+      "./harnessPad",
+      "./harnessSegments",
+      "../../../core/permissions/fileLimitGuard",
+      "./harnessQaPrompts"
+    ]
+  },
+  "src/engine/modes/harness/harnessQaPrompts.ts": {
+    "relPath": "src/engine/modes/harness/harnessQaPrompts.ts",
+    "relDir": "src/engine/modes/harness",
+    "fileName": "harnessQaPrompts.ts",
+    "lineCount": 25,
+    "size": 1946,
+    "mtimeMs": 1797369554000,
+    "exports": [
+      "buildQaPlanPrompt",
+      "buildQaSegmentPrompt"
+    ],
+    "imports": []
+  },
+  "src/engine/modes/harness/harnessRunner.ts": {
+    "relPath": "src/engine/modes/harness/harnessRunner.ts",
+    "relDir": "src/engine/modes/harness",
+    "fileName": "harnessRunner.ts",
+    "lineCount": 80,
+    "size": 5320,
+    "mtimeMs": 1797456286000,
+    "exports": [
+      "runHarnessWorkflow"
+    ],
+    "imports": [
+      "../../../core/config/contextConfigTypes",
+      "../../../core/host/runtimeHost",
+      "../../../infra/llm/types",
+      "../../../tools/tools",
+      "../../../infra/storage/projectPad",
+      "../../../infra/storage/projectIndex",
+      "../../../infra/storage/scratchpad",
+      "../../../personas/personas"
+    ]
+  },
+  "src/engine/modes/harness/harnessSegmentDeps.ts": {
+    "relPath": "src/engine/modes/harness/harnessSegmentDeps.ts",
+    "relDir": "src/engine/modes/harness",
+    "fileName": "harnessSegmentDeps.ts",
+    "lineCount": 57,
+    "size": 2244,
+    "mtimeMs": 1797369568000,
+    "exports": [
+      "SegmentLoopDeps",
+      "runSegmentDevVerifyIter"
+    ],
+    "imports": [
+      "../../../tools/tools",
+      "./harnessPad",
+      "./harnessPrompts",
+      "./harnessSegments"
+    ]
+  },
+  "src/engine/modes/harness/harnessSegmentLoop.ts": {
+    "relPath": "src/engine/modes/harness/harnessSegmentLoop.ts",
+    "relDir": "src/engine/modes/harness",
+    "fileName": "harnessSegmentLoop.ts",
+    "lineCount": 97,
+    "size": 5124,
+    "mtimeMs": 1797506874000,
+    "exports": [
+      "runHarnessSegmentsLoop"
+    ],
+    "imports": [
+      "../../../tools/tools",
+      "../../../infra/storage/scratchpad",
+      "./harnessPad",
+      "./harnessPrompts",
+      "./harnessSegments",
+      "./harnessSegmentDeps"
+    ]
+  },
+  "src/engine/modes/harness/harnessSegments.ts": {
+    "relPath": "src/engine/modes/harness/harnessSegments.ts",
+    "relDir": "src/engine/modes/harness",
+    "fileName": "harnessSegments.ts",
+    "lineCount": 90,
+    "size": 3041,
+    "mtimeMs": 1797292992000,
+    "exports": [
+      "HarnessSegment",
+      "HarnessSegmentPlan",
+      "parseHarnessSegments"
+    ],
+    "imports": [
+      "./harnessPad"
+    ]
+  },
+  "src/engine/modes/harness/harnessStageHost.ts": {
+    "relPath": "src/engine/modes/harness/harnessStageHost.ts",
+    "relDir": "src/engine/modes/harness",
+    "fileName": "harnessStageHost.ts",
+    "lineCount": 53,
+    "size": 2868,
+    "mtimeMs": 1797456286000,
+    "exports": [
+      "HarnessHost",
+      "emitHarnessStage",
+      "createHarnessCallbacks"
+    ],
+    "imports": [
+      "../../../infra/llm/client",
+      "../../../infra/llm/types",
+      "../../../tools/diffProvider",
+      "../../../tools/tools",
+      "../../loop/loop",
+      "../../../core/logging/logger",
+      "../../loop/streamBatcher"
+    ]
+  },
+  "src/engine/modes/harness/harnessTickets.ts": {
+    "relPath": "src/engine/modes/harness/harnessTickets.ts",
+    "relDir": "src/engine/modes/harness",
+    "fileName": "harnessTickets.ts",
+    "lineCount": 72,
+    "size": 3291,
+    "mtimeMs": 1797369540000,
+    "exports": [
+      "HarnessTicket",
+      "normalizeDevTicket",
+      "parseHarnessDevTickets",
+      "didTesterReportFailure",
+      "pickFixTicket",
+      "parseHarnessTesterIds"
+    ],
+    "imports": []
+  },
+  "src/engine/modes/inline/codeActions.ts": {
+    "relPath": "src/engine/modes/inline/codeActions.ts",
+    "relDir": "src/engine/modes/inline",
+    "fileName": "codeActions.ts",
+    "lineCount": 59,
+    "size": 1850,
+    "mtimeMs": 1797126392000,
+    "exports": [
+      "StudioCodeActionProvider"
+    ],
+    "imports": []
+  },
+  "src/engine/modes/inline/inlineCompletion.ts": {
+    "relPath": "src/engine/modes/inline/inlineCompletion.ts",
+    "relDir": "src/engine/modes/inline",
+    "fileName": "inlineCompletion.ts",
+    "lineCount": 87,
+    "size": 3403,
+    "mtimeMs": 1797369350000,
+    "exports": [
+      "StudioInlineCompletionProvider"
+    ],
+    "imports": [
+      "../../../core/config/contextConfigTypes",
+      "../../../infra/llm/client",
+      "./inlineContext"
+    ]
+  },
+  "src/engine/modes/inline/inlineContext.ts": {
+    "relPath": "src/engine/modes/inline/inlineContext.ts",
+    "relDir": "src/engine/modes/inline",
+    "fileName": "inlineContext.ts",
+    "lineCount": 62,
+    "size": 2267,
+    "mtimeMs": 1797369346000,
+    "exports": [
+      "cleanCompletionText",
+      "extractFimContext",
+      "requestInlineSuggestion"
+    ],
+    "imports": [
+      "../../../infra/llm/client",
+      "../../../core/logging/logger"
+    ]
+  },
+  "src/engine/modes/inline/inlineEdit.ts": {
+    "relPath": "src/engine/modes/inline/inlineEdit.ts",
+    "relDir": "src/engine/modes/inline",
+    "fileName": "inlineEdit.ts",
+    "lineCount": 86,
+    "size": 3470,
+    "mtimeMs": 1797126392000,
+    "exports": [
+      "runInlineQuickEdit"
+    ],
+    "imports": [
+      "../../../infra/llm/client",
+      "../../../tools/diffProvider"
+    ]
+  },
+  "src/engine/modes/modeRegistry.ts": {
+    "relPath": "src/engine/modes/modeRegistry.ts",
+    "relDir": "src/engine/modes",
+    "fileName": "modeRegistry.ts",
+    "lineCount": 61,
+    "size": 1889,
+    "mtimeMs": 1797231376000,
+    "exports": [
+      "ModeDispatchInput",
+      "ModeRunnerEntry",
+      "ModeRegistry",
+      "defaultModeRegistry"
+    ],
+    "imports": [
+      "../../infra/llm/types"
+    ]
+  },
+  "src/engine/modes/probe/probeLedger.ts": {
+    "relPath": "src/engine/modes/probe/probeLedger.ts",
+    "relDir": "src/engine/modes/probe",
+    "fileName": "probeLedger.ts",
+    "lineCount": 62,
+    "size": 1868,
+    "mtimeMs": 1797231354000,
+    "exports": [
+      "ProbePhase",
+      "ProbeEntry",
+      "ProbeLedger",
+      "readProbeLedger",
+      "writeProbeLedger",
+      "clearProbeLedger",
+      "formatProbeHistory"
+    ],
+    "imports": [
+      "../../../core/host/runtimeHost"
+    ]
+  },
+  "src/engine/modes/probe/probeStateMachine.ts": {
+    "relPath": "src/engine/modes/probe/probeStateMachine.ts",
+    "relDir": "src/engine/modes/probe",
+    "fileName": "probeStateMachine.ts",
+    "lineCount": 100,
+    "size": 8554,
+    "mtimeMs": 1797668532000,
+    "exports": [
+      "ProbeMachineHost",
+      "runProbeStateMachine"
+    ],
+    "imports": [
+      "../../../core/logging/tracer",
+      "../../../core/permissions/fileLimitGuard",
+      "../../../infra/llm/client",
+      "../../../infra/storage/scratchpad",
+      "../../../tools/terminalExec",
+      "../../../tools/tools",
+      "../auto/workspaceIndex",
+      "./probeLedger"
+    ]
+  },
+  "src/engine/modes/probe/probeSteps.ts": {
+    "relPath": "src/engine/modes/probe/probeSteps.ts",
+    "relDir": "src/engine/modes/probe",
+    "fileName": "probeSteps.ts",
+    "lineCount": 100,
+    "size": 3776,
+    "mtimeMs": 1797646680000,
+    "exports": [
+      "RawProbePlan",
+      "RawAdaptDecision",
+      "isProbeActionError",
+      "formatProbeOutcomeDetail",
+      "parseJsonBlock",
+      "readCandidateSnippets",
+      "executeProbeAction"
+    ],
+    "imports": [
+      "../../../tools/terminalExec",
+      "../../../tools/tools"
+    ]
+  },
+  "src/engine/modes/udd/peerCommentary.ts": {
+    "relPath": "src/engine/modes/udd/peerCommentary.ts",
+    "relDir": "src/engine/modes/udd",
+    "fileName": "peerCommentary.ts",
+    "lineCount": 58,
+    "size": 2552,
+    "mtimeMs": 1797729488000,
+    "exports": [
+      "isPeerMode",
+      "formatPeerToolCommentary",
+      "createPeerToolFilter"
+    ],
+    "imports": [
+      "../../../infra/llm/types"
+    ]
+  },
+  "src/engine/modes/udd/uddLedger.ts": {
+    "relPath": "src/engine/modes/udd/uddLedger.ts",
+    "relDir": "src/engine/modes/udd",
+    "fileName": "uddLedger.ts",
+    "lineCount": 68,
+    "size": 2422,
+    "mtimeMs": 1797729346000,
+    "exports": [
+      "UddConceptEntry",
+      "readUddLedger",
+      "updateUddLedger",
+      "getSolidConcepts",
+      "formatUddLedgerDigest"
+    ],
+    "imports": []
+  },
+  "src/engine/modes/udd/uddPrompt.ts": {
+    "relPath": "src/engine/modes/udd/uddPrompt.ts",
+    "relDir": "src/engine/modes/udd",
+    "fileName": "uddPrompt.ts",
+    "lineCount": 67,
+    "size": 4421,
+    "mtimeMs": 1797729668000,
+    "exports": [
+      "UddCheckItem",
+      "UddTerrain",
+      "isConfusionSignal",
+      "buildUddModeNote",
+      "buildUddGuidanceBlock",
+      "buildUddDecomposePrompt"
+    ],
+    "imports": []
+  },
+  "src/engine/modes/udd/uddStateMachine.ts": {
+    "relPath": "src/engine/modes/udd/uddStateMachine.ts",
+    "relDir": "src/engine/modes/udd",
+    "fileName": "uddStateMachine.ts",
+    "lineCount": 67,
+    "size": 3335,
+    "mtimeMs": 1797729410000,
+    "exports": [
+      "NOT_SURE_OPTION",
+      "UddAskAnswer",
+      "UddMachineDeps",
+      "UddMachineResult",
+      "runUddStateMachine"
+    ],
+    "imports": [
+      "../../../infra/llm/client",
+      "./uddLedger",
+      "./uddPrompt",
+      "./uddTerrain"
+    ]
+  },
+  "src/engine/modes/udd/uddTerrain.ts": {
+    "relPath": "src/engine/modes/udd/uddTerrain.ts",
+    "relDir": "src/engine/modes/udd",
+    "fileName": "uddTerrain.ts",
+    "lineCount": 51,
+    "size": 2388,
+    "mtimeMs": 1797729370000,
+    "exports": [
+      "parseUddTerrain",
+      "formatTerrainBrief"
+    ],
+    "imports": [
+      "./uddPrompt"
+    ]
+  },
+  "src/engine/routing/intentClarifier.ts": {
+    "relPath": "src/engine/routing/intentClarifier.ts",
+    "relDir": "src/engine/routing",
+    "fileName": "intentClarifier.ts",
+    "lineCount": 95,
+    "size": 4152,
+    "mtimeMs": 1797382762000,
+    "exports": [
+      "buildIntentClarificationDoubt",
+      "clarifyIntentIfNeeded"
+    ],
+    "imports": [
+      "../../infra/llm/client",
+      "../../infra/llm/types",
+      "./intentClarifyRules"
+    ]
+  },
+  "src/engine/routing/intentClarifyRules.ts": {
+    "relPath": "src/engine/routing/intentClarifyRules.ts",
+    "relDir": "src/engine/routing",
+    "fileName": "intentClarifyRules.ts",
+    "lineCount": 43,
+    "size": 2299,
+    "mtimeMs": 1797382762000,
+    "exports": [
+      "needsIntentClarification",
+      "parseClarifyJson"
+    ],
+    "imports": []
+  },
+  "src/engine/routing/intentDeviation.ts": {
+    "relPath": "src/engine/routing/intentDeviation.ts",
+    "relDir": "src/engine/routing",
+    "fileName": "intentDeviation.ts",
+    "lineCount": 85,
+    "size": 3441,
+    "mtimeMs": 1797666258000,
+    "exports": [
+      "DeviationCheckResult",
+      "hasDeviationSignal",
+      "extractLastUserIntent",
+      "detectIntentDeviation"
+    ],
+    "imports": [
+      "../../infra/llm/client",
+      "../../infra/llm/types"
+    ]
+  },
+  "src/engine/routing/intentRouter.ts": {
+    "relPath": "src/engine/routing/intentRouter.ts",
+    "relDir": "src/engine/routing",
+    "fileName": "intentRouter.ts",
+    "lineCount": 99,
+    "size": 4022,
+    "mtimeMs": 1797369278000,
+    "exports": [
+      "resolveTurnRoute"
+    ],
+    "imports": [
+      "../../core/config/contextConfigTypes",
+      "../../infra/llm/client",
+      "../../infra/llm/types",
+      "./preprocess",
+      "./routeDecision"
+    ]
+  },
+  "src/engine/routing/methodology.ts": {
+    "relPath": "src/engine/routing/methodology.ts",
+    "relDir": "src/engine/routing",
+    "fileName": "methodology.ts",
+    "lineCount": 98,
+    "size": 3850,
+    "mtimeMs": 1797368648000,
+    "exports": [
+      "runMethodologyDiscovery",
+      "saveDiscoveryToScratchpad"
+    ],
+    "imports": [
+      "../../infra/llm/client",
+      "../../infra/llm/types",
+      "../context/context",
+      "../../infra/storage/scratchpad",
+      "./methodologyDefaults"
+    ]
+  },
+  "src/engine/routing/methodologyDefaults.ts": {
+    "relPath": "src/engine/routing/methodologyDefaults.ts",
+    "relDir": "src/engine/routing",
+    "fileName": "methodologyDefaults.ts",
+    "lineCount": 65,
+    "size": 3716,
+    "mtimeMs": 1797369278000,
+    "exports": [
+      "parseDoubtJson",
+      "defaultDoubtFor"
+    ],
+    "imports": [
+      "../../infra/llm/types",
+      "./methodologyPrompts"
+    ]
+  },
+  "src/engine/routing/methodologyPrompts.ts": {
+    "relPath": "src/engine/routing/methodologyPrompts.ts",
+    "relDir": "src/engine/routing",
+    "fileName": "methodologyPrompts.ts",
+    "lineCount": 47,
+    "size": 2031,
+    "mtimeMs": 1797369278000,
+    "exports": [
+      "getMethodologyLabel",
+      "getMethodologyPromptNote"
+    ],
+    "imports": [
+      "../../infra/llm/types"
+    ]
+  },
+  "src/engine/routing/preprocess.ts": {
+    "relPath": "src/engine/routing/preprocess.ts",
+    "relDir": "src/engine/routing",
+    "fileName": "preprocess.ts",
+    "lineCount": 91,
+    "size": 6272,
+    "mtimeMs": 1797647310000,
+    "exports": [
+      "UserIntent",
+      "PreprocessResult",
+      "classifyUserIntent"
+    ],
+    "imports": [
+      "./queryExpanderRules"
+    ]
+  },
+  "src/engine/routing/queryExpander.ts": {
+    "relPath": "src/engine/routing/queryExpander.ts",
+    "relDir": "src/engine/routing",
+    "fileName": "queryExpander.ts",
+    "lineCount": 76,
+    "size": 5753,
+    "mtimeMs": 1797647346000,
+    "exports": [
+      "ExpandQueryOptions",
+      "expandAndClarifyQuery"
+    ],
+    "imports": [
+      "../../infra/llm/client",
+      "../../infra/llm/types",
+      "./queryExpanderRules"
+    ]
+  },
+  "src/engine/routing/queryExpanderRules.ts": {
+    "relPath": "src/engine/routing/queryExpanderRules.ts",
+    "relDir": "src/engine/routing",
+    "fileName": "queryExpanderRules.ts",
+    "lineCount": 64,
+    "size": 2852,
+    "mtimeMs": 1797647292000,
+    "exports": [
+      "MAX_CLARIFY_QUESTIONS",
+      "needsQueryExpansion",
+      "ExpansionParseResult",
+      "parseExpansionJson"
+    ],
+    "imports": []
+  },
+  "src/engine/routing/routeDecision.ts": {
+    "relPath": "src/engine/routing/routeDecision.ts",
+    "relDir": "src/engine/routing",
+    "fileName": "routeDecision.ts",
+    "lineCount": 66,
+    "size": 2596,
+    "mtimeMs": 1797369274000,
+    "exports": [
+      "RouteTier",
+      "RouteDecision",
+      "buildRouteDecision"
+    ],
+    "imports": [
+      "../../core/config/contextConfigTypes",
+      "../../infra/llm/types",
+      "./preprocess"
+    ]
+  },
+  "src/engine/routing/taskDecomposer.ts": {
+    "relPath": "src/engine/routing/taskDecomposer.ts",
+    "relDir": "src/engine/routing",
+    "fileName": "taskDecomposer.ts",
+    "lineCount": 96,
+    "size": 5923,
+    "mtimeMs": 1797648044000,
+    "exports": [
+      "DecomposeResult",
+      "parseDecomposeJson",
+      "parseRequestedStepCount",
+      "decomposeOrClarify"
+    ],
+    "imports": [
+      "../../infra/llm/types",
+      "./queryExpander"
+    ]
+  },
+  "src/extension.ts": {
+    "relPath": "src/extension.ts",
+    "relDir": "src",
+    "fileName": "extension.ts",
+    "lineCount": 96,
+    "size": 7955,
+    "mtimeMs": 1797668712000,
+    "exports": [
+      "activate",
+      "deactivate"
+    ],
+    "imports": [
+      "./ui/sidebar/SidebarProvider",
+      "./tools/diffProvider",
+      "./engine/modes/inline/codeActions",
+      "./engine/modes/inline/inlineCompletion",
+      "./core/logging/logger",
+      "./core/host/runtimeHost",
+      "./infra/platform/vscodeHost",
+      "./infra/platform/troubleshootingGuide"
+    ]
+  },
+  "src/extensions/extensionRegistry.ts": {
+    "relPath": "src/extensions/extensionRegistry.ts",
+    "relDir": "src/extensions",
+    "fileName": "extensionRegistry.ts",
+    "lineCount": 49,
+    "size": 1400,
+    "mtimeMs": 1797126392000,
+    "exports": [
+      "SlashCommandExtension",
+      "StudioExtension",
+      "ExtensionRegistry",
+      "extensionRegistry"
+    ],
+    "imports": [
+      "../tools/registry"
+    ]
+  },
+  "src/extensions/promptsLoader.ts": {
+    "relPath": "src/extensions/promptsLoader.ts",
+    "relDir": "src/extensions",
+    "fileName": "promptsLoader.ts",
+    "lineCount": 82,
+    "size": 3149,
+    "mtimeMs": 1797232110000,
+    "exports": [
+      "PromptTemplate",
+      "ensureStarterPrompt",
+      "listPromptTemplates",
+      "tryExpandPromptTemplate"
+    ],
+    "imports": [
+      "../infra/storage/workspaceRoot",
+      "../infra/storage/companionPaths"
+    ]
+  },
+  "src/extensions/skillParser.ts": {
+    "relPath": "src/extensions/skillParser.ts",
+    "relDir": "src/extensions",
+    "fileName": "skillParser.ts",
+    "lineCount": 52,
+    "size": 1650,
+    "mtimeMs": 1797369126000,
+    "exports": [
+      "SkillDefinition",
+      "parseFrontmatter",
+      "readSkillFromEntry"
+    ],
+    "imports": []
+  },
+  "src/extensions/skillsLoader.ts": {
+    "relPath": "src/extensions/skillsLoader.ts",
+    "relDir": "src/extensions",
+    "fileName": "skillsLoader.ts",
+    "lineCount": 82,
+    "size": 3058,
+    "mtimeMs": 1797369126000,
+    "exports": [
+      "ensureStarterSkill",
+      "listSkills",
+      "resolveSkillsForPrompt"
+    ],
+    "imports": [
+      "../infra/storage/workspaceRoot",
+      "../infra/storage/companionPaths",
+      "./skillParser"
+    ]
+  },
+  "src/infra/llm/client.ts": {
+    "relPath": "src/infra/llm/client.ts",
+    "relDir": "src/infra/llm",
+    "fileName": "client.ts",
+    "lineCount": 93,
+    "size": 4048,
+    "mtimeMs": 1797369130000,
+    "exports": [
+      "LMStudioClient"
+    ],
+    "imports": [
+      "./types",
+      "../../core/config/contextConfigTypes",
+      "./modelApi",
+      "./providerDetect",
+      "./providerAdapter",
+      "./clientNetwork"
+    ]
+  },
+  "src/infra/llm/clientNetwork.ts": {
+    "relPath": "src/infra/llm/clientNetwork.ts",
+    "relDir": "src/infra/llm",
+    "fileName": "clientNetwork.ts",
+    "lineCount": 70,
+    "size": 3566,
+    "mtimeMs": 1797466918000,
+    "exports": [
+      "RECOVERABLE_CONN_RE",
+      "CONN_REFUSED_RE",
+      "isConnectionRefusedError",
+      "isRecoverableConnectionError",
+      "computeBackoffMs",
+      "abortableDelay",
+      "readClientConfig",
+      "buildAuthHeaders",
+      "safeFetchWithHint"
+    ],
+    "imports": [
+      "../../core/host/runtimeHost",
+      "../../core/config/contextConfigTypes",
+      "../../core/logging/logger",
+      "./providerDetect"
+    ]
+  },
+  "src/infra/llm/fimClient.ts": {
+    "relPath": "src/infra/llm/fimClient.ts",
+    "relDir": "src/infra/llm",
+    "fileName": "fimClient.ts",
+    "lineCount": 86,
+    "size": 2940,
+    "mtimeMs": 1797148488000,
+    "exports": [
+      "InlineCompletionParams",
+      "requestInlineCompletion"
+    ],
+    "imports": [
+      "./providerDetect",
+      "./types"
+    ]
+  },
+  "src/infra/llm/modelApi.ts": {
+    "relPath": "src/infra/llm/modelApi.ts",
+    "relDir": "src/infra/llm",
+    "fileName": "modelApi.ts",
+    "lineCount": 79,
+    "size": 4778,
+    "mtimeMs": 1797369218000,
+    "exports": [
+      "postLoadModel",
+      "postUnloadModel"
+    ],
+    "imports": [
+      "../../core/config/contextConfig",
+      "../../core/logging/logger",
+      "../../core/logging/tracer",
+      "./providerDetect",
+      "./modelListApi"
+    ]
+  },
+  "src/infra/llm/modelListApi.ts": {
+    "relPath": "src/infra/llm/modelListApi.ts",
+    "relDir": "src/infra/llm",
+    "fileName": "modelListApi.ts",
+    "lineCount": 55,
+    "size": 2547,
+    "mtimeMs": 1797369218000,
+    "exports": [
+      "fetchModelsList"
+    ],
+    "imports": [
+      "./types",
+      "../../core/logging/logger",
+      "./providerDetect"
+    ]
+  },
+  "src/infra/llm/ollamaChat.ts": {
+    "relPath": "src/infra/llm/ollamaChat.ts",
+    "relDir": "src/infra/llm",
+    "fileName": "ollamaChat.ts",
+    "lineCount": 95,
+    "size": 4267,
+    "mtimeMs": 1797369110000,
+    "exports": [
+      "streamOllamaChat",
+      "completeOllamaOnce"
+    ],
+    "imports": [
+      "./types",
+      "../../core/config/contextConfigTypes",
+      "./providerDetect",
+      "./ollamaMessages"
+    ]
+  },
+  "src/infra/llm/ollamaMessages.ts": {
+    "relPath": "src/infra/llm/ollamaMessages.ts",
+    "relDir": "src/infra/llm",
+    "fileName": "ollamaMessages.ts",
+    "lineCount": 75,
+    "size": 2714,
+    "mtimeMs": 1797369106000,
+    "exports": [
+      "OllamaStreamChunk",
+      "toOllamaMessages",
+      "applyOllamaChunk"
+    ],
+    "imports": [
+      "./types"
+    ]
+  },
+  "src/infra/llm/providerAdapter.ts": {
+    "relPath": "src/infra/llm/providerAdapter.ts",
+    "relDir": "src/infra/llm",
+    "fileName": "providerAdapter.ts",
+    "lineCount": 90,
+    "size": 6000,
+    "mtimeMs": 1797369258000,
+    "exports": [
+      "openAiCompatibleAdapter"
+    ],
+    "imports": [
+      "./types",
+      "./providerDetect",
+      "./sseStreamParser",
+      "./fimClient",
+      "../../core/logging/logger",
+      "../../core/logging/tracer",
+      "./providerRegistry",
+      "type"
+    ]
+  },
+  "src/infra/llm/providerDetect.ts": {
+    "relPath": "src/infra/llm/providerDetect.ts",
+    "relDir": "src/infra/llm",
+    "fileName": "providerDetect.ts",
+    "lineCount": 88,
+    "size": 4079,
+    "mtimeMs": 1797369148000,
+    "exports": [
+      "SafeFetchFn",
+      "getCachedProvider",
+      "setCachedProvider",
+      "mapOpenAiModels",
+      "fetchOllamaModels"
+    ],
+    "imports": [
+      "./types",
+      "./providerReasoning",
+      "../../core/logging/logger"
+    ]
+  },
+  "src/infra/llm/providerReasoning.ts": {
+    "relPath": "src/infra/llm/providerReasoning.ts",
+    "relDir": "src/infra/llm",
+    "fileName": "providerReasoning.ts",
+    "lineCount": 43,
+    "size": 1729,
+    "mtimeMs": 1797369146000,
+    "exports": [
+      "LocalProvider",
+      "ResolvedProvider",
+      "applyProviderReasoning"
+    ],
+    "imports": [
+      "./types",
+      "../../core/config/contextConfigTypes"
+    ]
+  },
+  "src/infra/llm/providerRegistry.ts": {
+    "relPath": "src/infra/llm/providerRegistry.ts",
+    "relDir": "src/infra/llm",
+    "fileName": "providerRegistry.ts",
+    "lineCount": 54,
+    "size": 2979,
+    "mtimeMs": 1797369254000,
+    "exports": [
+      "ProviderCallContext",
+      "LlmProviderAdapter",
+      "registerProviderAdapter",
+      "resolveProviderAdapter"
+    ],
+    "imports": [
+      "./types",
+      "../../core/config/contextConfigTypes",
+      "./providerDetect",
+      "./ollamaChat",
+      "./fimClient",
+      "./providerAdapter"
+    ]
+  },
+  "src/infra/llm/sseStreamParser.ts": {
+    "relPath": "src/infra/llm/sseStreamParser.ts",
+    "relDir": "src/infra/llm",
+    "fileName": "sseStreamParser.ts",
+    "lineCount": 90,
+    "size": 4649,
+    "mtimeMs": 1797369236000,
+    "exports": [
+      "readSseChatStream"
+    ],
+    "imports": [
+      "./types",
+      "../../core/logging/logger",
+      "./sseThinkSplitter"
+    ]
+  },
+  "src/infra/llm/sseThinkSplitter.ts": {
+    "relPath": "src/infra/llm/sseThinkSplitter.ts",
+    "relDir": "src/infra/llm",
+    "fileName": "sseThinkSplitter.ts",
+    "lineCount": 91,
+    "size": 2903,
+    "mtimeMs": 1797369236000,
+    "exports": [
+      "SseToolCallDelta",
+      "mergeToolCallDeltas",
+      "ThinkSplitter",
+      "createThinkTagSplitter"
+    ],
+    "imports": [
+      "./types"
+    ]
+  },
+  "src/infra/llm/types.ts": {
+    "relPath": "src/infra/llm/types.ts",
+    "relDir": "src/infra/llm",
+    "fileName": "types.ts",
+    "lineCount": 80,
+    "size": 1844,
+    "mtimeMs": 1797727992000,
+    "exports": [
+      "AgentMode",
+      "MethodologyMode",
+      "InteractiveDoubt",
+      "LMStudioModel",
+      "ToolCallFunction",
+      "ToolCall",
+      "ChatContentPart",
+      "AttachedImageInfo",
+      "ChatMessage",
+      "getMessageTextContent"
+    ],
+    "imports": []
+  },
+  "src/infra/mcp/mcpClientHandle.ts": {
+    "relPath": "src/infra/mcp/mcpClientHandle.ts",
+    "relDir": "src/infra/mcp",
+    "fileName": "mcpClientHandle.ts",
+    "lineCount": 63,
+    "size": 3028,
+    "mtimeMs": 1797383266000,
+    "exports": [
+      "JsonRpcResponse",
+      "RpcRequestFn",
+      "formatMcpCallResult",
+      "formatMcpPromptResult",
+      "formatMcpResourceResult",
+      "buildMcpClientHandle"
+    ],
+    "imports": [
+      "./mcpTypes"
+    ]
+  },
+  "src/infra/mcp/mcpConnector.ts": {
+    "relPath": "src/infra/mcp/mcpConnector.ts",
+    "relDir": "src/infra/mcp",
+    "fileName": "mcpConnector.ts",
+    "lineCount": 48,
+    "size": 2455,
+    "mtimeMs": 1797369230000,
+    "exports": [
+      "connectMcpServer"
+    ],
+    "imports": [
+      "../../tools/registry",
+      "../../core/logging/logger",
+      "./mcpStdioClient",
+      "./mcpTypes"
+    ]
+  },
+  "src/infra/mcp/mcpHttpClient.ts": {
+    "relPath": "src/infra/mcp/mcpHttpClient.ts",
+    "relDir": "src/infra/mcp",
+    "fileName": "mcpHttpClient.ts",
+    "lineCount": 22,
+    "size": 1127,
+    "mtimeMs": 1797369092000,
+    "exports": [
+      "connectHttpMcp"
+    ],
+    "imports": [
+      "./mcpTypes",
+      "./mcpClientHandle"
+    ]
+  },
+  "src/infra/mcp/mcpManager.ts": {
+    "relPath": "src/infra/mcp/mcpManager.ts",
+    "relDir": "src/infra/mcp",
+    "fileName": "mcpManager.ts",
+    "lineCount": 80,
+    "size": 3144,
+    "mtimeMs": 1797369310000,
+    "exports": [
+      "McpManager",
+      "defaultMcpManager"
+    ],
+    "imports": [
+      "../storage/workspaceRoot",
+      "../storage/companionPaths",
+      "../../tools/registry",
+      "./mcpTypes",
+      "./mcpStarterTemplates",
+      "./mcpConnector"
+    ]
+  },
+  "src/infra/mcp/mcpStarterTemplates.ts": {
+    "relPath": "src/infra/mcp/mcpStarterTemplates.ts",
+    "relDir": "src/infra/mcp",
+    "fileName": "mcpStarterTemplates.ts",
+    "lineCount": 62,
+    "size": 2715,
+    "mtimeMs": 1797369316000,
+    "exports": [
+      "resolveMcpConfigPath",
+      "ensureMcpConfigFiles",
+      "readMcpConfigFile"
+    ],
+    "imports": [
+      "../storage/companionPaths",
+      "../../core/logging/logger",
+      "./mcpTypes"
+    ]
+  },
+  "src/infra/mcp/mcpStdioClient.ts": {
+    "relPath": "src/infra/mcp/mcpStdioClient.ts",
+    "relDir": "src/infra/mcp",
+    "fileName": "mcpStdioClient.ts",
+    "lineCount": 42,
+    "size": 1810,
+    "mtimeMs": 1797369354000,
+    "exports": [
+      "connectStdioMcp"
+    ],
+    "imports": [
+      "./mcpTypes",
+      "./mcpClientHandle",
+      "./mcpStdioTransport",
+      "./mcpHttpClient"
+    ]
+  },
+  "src/infra/mcp/mcpStdioTransport.ts": {
+    "relPath": "src/infra/mcp/mcpStdioTransport.ts",
+    "relDir": "src/infra/mcp",
+    "fileName": "mcpStdioTransport.ts",
+    "lineCount": 69,
+    "size": 2973,
+    "mtimeMs": 1797369348000,
+    "exports": [
+      "createStdioRpcTransport"
+    ],
+    "imports": [
+      "./mcpTypes",
+      "./mcpClientHandle",
+      "../../core/logging/logger"
+    ]
+  },
+  "src/infra/mcp/mcpTypes.ts": {
+    "relPath": "src/infra/mcp/mcpTypes.ts",
+    "relDir": "src/infra/mcp",
+    "fileName": "mcpTypes.ts",
+    "lineCount": 57,
+    "size": 1344,
+    "mtimeMs": 1797232096000,
+    "exports": [
+      "McpServerConfig",
+      "McpConfigFile",
+      "McpRemoteTool",
+      "McpPromptInfo",
+      "McpResourceInfo",
+      "McpServerStatus",
+      "McpClientHandle"
+    ],
+    "imports": []
+  },
+  "src/infra/platform/debugManual.ts": {
+    "relPath": "src/infra/platform/debugManual.ts",
+    "relDir": "src/infra/platform",
+    "fileName": "debugManual.ts",
+    "lineCount": 73,
+    "size": 3442,
+    "mtimeMs": 1797203148000,
+    "exports": [
+      "DEBUG_MANUAL_MD",
+      "openDebugManual"
+    ],
+    "imports": []
+  },
+  "src/infra/platform/debugReport.ts": {
+    "relPath": "src/infra/platform/debugReport.ts",
+    "relDir": "src/infra/platform",
+    "fileName": "debugReport.ts",
+    "lineCount": 79,
+    "size": 3202,
+    "mtimeMs": 1797369182000,
+    "exports": [
+      "DebugReportInput",
+      "buildRedactedDebugReport",
+      "createJaegerDebugReportFiles"
+    ],
+    "imports": [
+      "../../core/config/contextConfig",
+      "../../core/logging/tracer",
+      "./debugReportMarkdown"
+    ]
+  },
+  "src/infra/platform/debugReportMarkdown.ts": {
+    "relPath": "src/infra/platform/debugReportMarkdown.ts",
+    "relDir": "src/infra/platform",
+    "fileName": "debugReportMarkdown.ts",
+    "lineCount": 42,
+    "size": 1539,
+    "mtimeMs": 1797369178000,
+    "exports": [
+      "formatDebugReportMarkdown"
+    ],
+    "imports": []
+  },
+  "src/infra/platform/osNotify.ts": {
+    "relPath": "src/infra/platform/osNotify.ts",
+    "relDir": "src/infra/platform",
+    "fileName": "osNotify.ts",
+    "lineCount": 55,
+    "size": 2151,
+    "mtimeMs": 1797368648000,
+    "exports": [
+      "sendOsNotification"
+    ],
+    "imports": []
+  },
+  "src/infra/platform/stt.ts": {
+    "relPath": "src/infra/platform/stt.ts",
+    "relDir": "src/infra/platform",
+    "fileName": "stt.ts",
+    "lineCount": 92,
+    "size": 4625,
+    "mtimeMs": 1797647858000,
+    "exports": [
+      "NativeMicRecorder"
+    ],
+    "imports": [
+      "../../core/logging/logger",
+      "./whisperClient",
+      "./sttRecorderCmd",
+      "./sttLiveSnapshot",
+      "../../core/config/sttConfig"
+    ]
+  },
+  "src/infra/platform/sttLiveSnapshot.ts": {
+    "relPath": "src/infra/platform/sttLiveSnapshot.ts",
+    "relDir": "src/infra/platform",
+    "fileName": "sttLiveSnapshot.ts",
+    "lineCount": 49,
+    "size": 1740,
+    "mtimeMs": 1797647832000,
+    "exports": [
+      "buildWavHeader",
+      "snapshotWavWithHeader"
+    ],
+    "imports": []
+  },
+  "src/infra/platform/sttRecorderCmd.ts": {
+    "relPath": "src/infra/platform/sttRecorderCmd.ts",
+    "relDir": "src/infra/platform",
+    "fileName": "sttRecorderCmd.ts",
+    "lineCount": 33,
+    "size": 2013,
+    "mtimeMs": 1797369182000,
+    "exports": [
+      "resolveRecorderCommand"
+    ],
+    "imports": [
+      "../../core/config/sttConfig"
+    ]
+  },
+  "src/infra/platform/troubleshootingGuide.ts": {
+    "relPath": "src/infra/platform/troubleshootingGuide.ts",
+    "relDir": "src/infra/platform",
+    "fileName": "troubleshootingGuide.ts",
+    "lineCount": 67,
+    "size": 2820,
+    "mtimeMs": 1797126442000,
+    "exports": [
+      "TROUBLESHOOTING_GUIDE_MD",
+      "openTroubleshootingGuide"
+    ],
+    "imports": []
+  },
+  "src/infra/platform/vscodeEditorHost.ts": {
+    "relPath": "src/infra/platform/vscodeEditorHost.ts",
+    "relDir": "src/infra/platform",
+    "fileName": "vscodeEditorHost.ts",
+    "lineCount": 51,
+    "size": 2695,
+    "mtimeMs": 1797369168000,
+    "exports": [
+      "createVscodeEditorHost"
+    ],
+    "imports": [
+      "../../core/host/runtimeHost",
+      "../../tools/diffProvider",
+      "./vscodeEditorNav"
+    ]
+  },
+  "src/infra/platform/vscodeEditorNav.ts": {
+    "relPath": "src/infra/platform/vscodeEditorNav.ts",
+    "relDir": "src/infra/platform",
+    "fileName": "vscodeEditorNav.ts",
+    "lineCount": 68,
+    "size": 3792,
+    "mtimeMs": 1797369168000,
+    "exports": [
+      "resolveEditorUri",
+      "getEditorSymbols",
+      "findEditorReferences",
+      "getEditorDefinition"
+    ],
+    "imports": []
+  },
+  "src/infra/platform/vscodeHost.ts": {
+    "relPath": "src/infra/platform/vscodeHost.ts",
+    "relDir": "src/infra/platform",
+    "fileName": "vscodeHost.ts",
+    "lineCount": 41,
+    "size": 1678,
+    "mtimeMs": 1797204668000,
+    "exports": [
+      "createVscodeRuntimeHost"
+    ],
+    "imports": [
+      "../../core/host/runtimeHost",
+      "../../tools/diffProvider",
+      "./vscodeEditorHost"
+    ]
+  },
+  "src/infra/platform/whisperClient.ts": {
+    "relPath": "src/infra/platform/whisperClient.ts",
+    "relDir": "src/infra/platform",
+    "fileName": "whisperClient.ts",
+    "lineCount": 96,
+    "size": 5252,
+    "mtimeMs": 1797369354000,
+    "exports": [
+      "formatWhisperExecError",
+      "transcribeWavFile"
+    ],
+    "imports": [
+      "../../core/host/runtimeHost",
+      "../../core/logging/logger",
+      "../../core/config/sttConfig",
+      "./whisperTransports"
+    ]
+  },
+  "src/infra/platform/whisperTransports.ts": {
+    "relPath": "src/infra/platform/whisperTransports.ts",
+    "relDir": "src/infra/platform",
+    "fileName": "whisperTransports.ts",
+    "lineCount": 57,
+    "size": 2656,
+    "mtimeMs": 1797369316000,
+    "exports": [
+      "transcribeViaHttp",
+      "transcribeViaWhisperCli"
+    ],
+    "imports": [
+      "../../core/config/sttConfig"
+    ]
+  },
+  "src/infra/platform/workerBridge.ts": {
+    "relPath": "src/infra/platform/workerBridge.ts",
+    "relDir": "src/infra/platform",
+    "fileName": "workerBridge.ts",
+    "lineCount": 48,
+    "size": 1283,
+    "mtimeMs": 1797126392000,
+    "exports": [
+      "runRepoWorkerTask"
+    ],
+    "imports": []
+  },
+  "src/infra/storage/companionPaths.ts": {
+    "relPath": "src/infra/storage/companionPaths.ts",
+    "relDir": "src/infra/storage",
+    "fileName": "companionPaths.ts",
+    "lineCount": 76,
+    "size": 2453,
+    "mtimeMs": 1797232090000,
+    "exports": [
+      "getWorkspaceRootPath",
+      "getConfigDirPath",
+      "getScratchDirPath",
+      "getExtensionsDirPath",
+      "getMcpsDirPath",
+      "getMcpConfigPath",
+      "getSkillsDirPath",
+      "getPromptsDirPath",
+      "getPersonasDirPath",
+      "getLegacyPersonasDirPath"
+    ],
+    "imports": [
+      "../../core/host/runtimeHost"
+    ]
+  },
+  "src/infra/storage/gitIgnoreGuard.ts": {
+    "relPath": "src/infra/storage/gitIgnoreGuard.ts",
+    "relDir": "src/infra/storage",
+    "fileName": "gitIgnoreGuard.ts",
+    "lineCount": 28,
+    "size": 1061,
+    "mtimeMs": 1797668712000,
+    "exports": [
+      "ensureStudioCompanionGitignored",
+      "isStudioCompanionPath"
+    ],
+    "imports": []
+  },
+  "src/infra/storage/projectIndex.ts": {
+    "relPath": "src/infra/storage/projectIndex.ts",
+    "relDir": "src/infra/storage",
+    "fileName": "projectIndex.ts",
+    "lineCount": 92,
+    "size": 3426,
+    "mtimeMs": 1797369000000,
+    "exports": [
+      "runProjectIndex",
+      "ensureProjectIndexReady",
+      "refreshProjectIndexFast",
+      "queryProjectIndex"
+    ],
+    "imports": [
+      "./workspaceRoot",
+      "./projectPadScanner",
+      "../platform/workerBridge",
+      "../../core/logging/logger",
+      "./projectIndexStore",
+      "./projectIndexQuery"
+    ]
+  },
+  "src/infra/storage/projectIndexQuery.ts": {
+    "relPath": "src/infra/storage/projectIndexQuery.ts",
+    "relDir": "src/infra/storage",
+    "fileName": "projectIndexQuery.ts",
+    "lineCount": 40,
+    "size": 1681,
+    "mtimeMs": 1797369000000,
+    "exports": [
+      "scoreProjectIndexEntries"
+    ],
+    "imports": [
+      "./projectIndexStore"
+    ]
+  },
+  "src/infra/storage/projectIndexStore.ts": {
+    "relPath": "src/infra/storage/projectIndexStore.ts",
+    "relDir": "src/infra/storage",
+    "fileName": "projectIndexStore.ts",
+    "lineCount": 74,
+    "size": 2362,
+    "mtimeMs": 1797369000000,
+    "exports": [
+      "ProjectIndexEntry",
+      "ProjectIndexStats",
+      "INDEX_REL",
+      "getIndexDirPath",
+      "setCachedProjectIndex",
+      "readProjectIndexEntriesSync",
+      "loadExistingIndexMap",
+      "writeProjectIndexFiles"
+    ],
+    "imports": [
+      "./workspaceRoot",
+      "./projectIndexTree"
+    ]
+  },
+  "src/infra/storage/projectIndexTree.ts": {
+    "relPath": "src/infra/storage/projectIndexTree.ts",
+    "relDir": "src/infra/storage",
+    "fileName": "projectIndexTree.ts",
+    "lineCount": 32,
+    "size": 1269,
+    "mtimeMs": 1797367930000,
+    "exports": [
+      "formatProjectIndexMarkdown"
+    ],
+    "imports": [
+      "./projectIndex",
+      "type"
+    ]
+  },
+  "src/infra/storage/projectPad.ts": {
+    "relPath": "src/infra/storage/projectPad.ts",
+    "relDir": "src/infra/storage",
+    "fileName": "projectPad.ts",
+    "lineCount": 83,
+    "size": 4124,
+    "mtimeMs": 1797369072000,
+    "exports": [
+      "ensureProjectPadReady",
+      "refreshProjectPadFast",
+      "runProjectRead"
+    ],
+    "imports": [
+      "./workspaceRoot",
+      "../llm/client",
+      "../../core/logging/logger",
+      "./projectPadScanner",
+      "./projectRunInfo",
+      "../platform/workerBridge",
+      "./projectPadSummarizer",
+      "./projectPadWriter"
+    ]
+  },
+  "src/infra/storage/projectPadExtractors.ts": {
+    "relPath": "src/infra/storage/projectPadExtractors.ts",
+    "relDir": "src/infra/storage",
+    "fileName": "projectPadExtractors.ts",
+    "lineCount": 72,
+    "size": 2162,
+    "mtimeMs": 1797368974000,
+    "exports": [
+      "ScannedFileInfo",
+      "extractImports",
+      "extractExports",
+      "readScannedFileInfo"
+    ],
+    "imports": []
+  },
+  "src/infra/storage/projectPadScanner.ts": {
+    "relPath": "src/infra/storage/projectPadScanner.ts",
+    "relDir": "src/infra/storage",
+    "fileName": "projectPadScanner.ts",
+    "lineCount": 79,
+    "size": 3122,
+    "mtimeMs": 1797368976000,
+    "exports": [
+      "scanProjectCodeFiles",
+      "splitDirectoryClusters",
+      "dirToPadSlug"
+    ],
+    "imports": [
+      "./projectPadExtractors"
+    ]
+  },
+  "src/infra/storage/projectPadSummarizer.ts": {
+    "relPath": "src/infra/storage/projectPadSummarizer.ts",
+    "relDir": "src/infra/storage",
+    "fileName": "projectPadSummarizer.ts",
+    "lineCount": 86,
+    "size": 3307,
+    "mtimeMs": 1797368990000,
+    "exports": [
+      "ManifestEntry",
+      "loadManifest",
+      "buildFallbackSummary",
+      "summarizeBatch",
+      "populateManifestSummaries"
+    ],
+    "imports": [
+      "../llm/client",
+      "../../core/config/contextConfig",
+      "../llm/types",
+      "../../core/logging/logger",
+      "./projectPadScanner"
+    ]
+  },
+  "src/infra/storage/projectPadWriter.ts": {
+    "relPath": "src/infra/storage/projectPadWriter.ts",
+    "relDir": "src/infra/storage",
+    "fileName": "projectPadWriter.ts",
+    "lineCount": 79,
+    "size": 3168,
+    "mtimeMs": 1797369072000,
+    "exports": [
+      "PAD_REL",
+      "setCachedPadIndex",
+      "readProjectPadIndexSync",
+      "writeDirectoryPads"
+    ],
+    "imports": [
+      "./workspaceRoot",
+      "./projectPadScanner",
+      "./projectPadSummarizer"
+    ]
+  },
+  "src/infra/storage/projectRunInfo.ts": {
+    "relPath": "src/infra/storage/projectRunInfo.ts",
+    "relDir": "src/infra/storage",
+    "fileName": "projectRunInfo.ts",
+    "lineCount": 43,
+    "size": 1935,
+    "mtimeMs": 1797286486000,
+    "exports": [
+      "extractProjectRunSection"
+    ],
+    "imports": [
+      "./projectPadScanner"
+    ]
+  },
+  "src/infra/storage/scratchpad.ts": {
+    "relPath": "src/infra/storage/scratchpad.ts",
+    "relDir": "src/infra/storage",
+    "fileName": "scratchpad.ts",
+    "lineCount": 92,
+    "size": 2559,
+    "mtimeMs": 1797369036000,
+    "exports": [
+      "ScratchPadFile",
+      "HandoffTask",
+      "getScratchFilePath",
+      "ensureScratchPadDir",
+      "writeScratchFile",
+      "readScratchFile",
+      "parseHandoffTasks",
+      "markHandoffTaskDone"
+    ],
+    "imports": [
+      "./workspaceRoot",
+      "./scratchpadProblems",
+      "./scratchpadLogs"
+    ]
+  },
+  "src/infra/storage/scratchpadLogs.ts": {
+    "relPath": "src/infra/storage/scratchpadLogs.ts",
+    "relDir": "src/infra/storage",
+    "fileName": "scratchpadLogs.ts",
+    "lineCount": 98,
+    "size": 3898,
+    "mtimeMs": 1797369034000,
+    "exports": [
+      "appendLastEdited",
+      "markLastEditedCompleted",
+      "clearLastEdited",
+      "appendCompletedRecord",
+      "appendWorkLog",
+      "appendUserQuery"
+    ],
+    "imports": [
+      "./scratchpad",
+      "../../core/logging/logger",
+      "./scratchpadReset"
+    ]
+  },
+  "src/infra/storage/scratchpadProblems.ts": {
+    "relPath": "src/infra/storage/scratchpadProblems.ts",
+    "relDir": "src/infra/storage",
+    "fileName": "scratchpadProblems.ts",
+    "lineCount": 34,
+    "size": 1273,
+    "mtimeMs": 1797369036000,
+    "exports": [
+      "appendProblemFaced",
+      "updateLastProblemSolution",
+      "getRecentProblemsSlice"
+    ],
+    "imports": [
+      "./scratchpad"
+    ]
+  },
+  "src/infra/storage/scratchpadReset.ts": {
+    "relPath": "src/infra/storage/scratchpadReset.ts",
+    "relDir": "src/infra/storage",
+    "fileName": "scratchpadReset.ts",
+    "lineCount": 72,
+    "size": 2660,
+    "mtimeMs": 1797369032000,
+    "exports": [
+      "clearSessionScratchFiles",
+      "getSavedTargetFolder",
+      "setSavedTargetFolder",
+      "snapshotSessionScratchFiles",
+      "restoreSessionScratchFiles"
+    ],
+    "imports": [
+      "./scratchpad",
+      "../../core/logging/logger"
+    ]
+  },
+  "src/infra/storage/sessions.ts": {
+    "relPath": "src/infra/storage/sessions.ts",
+    "relDir": "src/infra/storage",
+    "fileName": "sessions.ts",
+    "lineCount": 69,
+    "size": 2415,
+    "mtimeMs": 1797369218000,
+    "exports": [
+      "SESSIONS_REL",
+      "generateSessionTitle",
+      "createSessionId",
+      "listSessions",
+      "loadLatestSession",
+      "deleteSession",
+      "deleteSessions"
+    ],
+    "imports": [
+      "../llm/types",
+      "../../core/logging/logger",
+      "./sessionTypes",
+      "./sessionStore"
+    ]
+  },
+  "src/infra/storage/sessionStore.ts": {
+    "relPath": "src/infra/storage/sessionStore.ts",
+    "relDir": "src/infra/storage",
+    "fileName": "sessionStore.ts",
+    "lineCount": 62,
+    "size": 2175,
+    "mtimeMs": 1797369214000,
+    "exports": [
+      "getSessionsDirPath",
+      "saveSession",
+      "loadSession",
+      "listSessionIdsByMtime"
+    ],
+    "imports": [
+      "./workspaceRoot",
+      "../../core/logging/logger",
+      "./sessionTypes",
+      "./sessions"
+    ]
+  },
+  "src/infra/storage/sessionTypes.ts": {
+    "relPath": "src/infra/storage/sessionTypes.ts",
+    "relDir": "src/infra/storage",
+    "fileName": "sessionTypes.ts",
+    "lineCount": 72,
+    "size": 3065,
+    "mtimeMs": 1797369020000,
+    "exports": [
+      "UiMessageRecord",
+      "PendingChangeRecord",
+      "ChatSession",
+      "compactSessionForStorage",
+      "normalizeLoadedSession"
+    ],
+    "imports": [
+      "../llm/types",
+      "../../engine/context/compactor",
+      "../../tools/tools"
+    ]
+  },
+  "src/infra/storage/stateStore.ts": {
+    "relPath": "src/infra/storage/stateStore.ts",
+    "relDir": "src/infra/storage",
+    "fileName": "stateStore.ts",
+    "lineCount": 47,
+    "size": 2050,
+    "mtimeMs": 1797666278000,
+    "exports": [
+      "StateStore",
+      "MemoryStateStore",
+      "ActiveCheckpoint",
+      "WorkspaceCheckpointStore",
+      "defaultCheckpointStore"
+    ],
+    "imports": [
+      "../../engine/modes/harness/harnessPad",
+      "../../pipelines/pipelineRunner",
+      "../../engine/modes/auto/taskLedger",
+      "../../engine/modes/probe/probeLedger"
+    ]
+  },
+  "src/infra/storage/workspaceFiles.ts": {
+    "relPath": "src/infra/storage/workspaceFiles.ts",
+    "relDir": "src/infra/storage",
+    "fileName": "workspaceFiles.ts",
+    "lineCount": 51,
+    "size": 1846,
+    "mtimeMs": 1797204716000,
+    "exports": [
+      "findWorkspaceFiles"
+    ],
+    "imports": [
+      "../../core/host/runtimeHost"
+    ]
+  },
+  "src/infra/storage/workspaceRoot.ts": {
+    "relPath": "src/infra/storage/workspaceRoot.ts",
+    "relDir": "src/infra/storage",
+    "fileName": "workspaceRoot.ts",
+    "lineCount": 6,
+    "size": 178,
+    "mtimeMs": 1797204682000,
+    "exports": [
+      "getActiveWorkspaceRootPath"
+    ],
+    "imports": [
+      "../../core/host/runtimeHost"
+    ]
+  },
+  "src/infra/voice/kokoroOnnxWorker.ts": {
+    "relPath": "src/infra/voice/kokoroOnnxWorker.ts",
+    "relDir": "src/infra/voice",
+    "fileName": "kokoroOnnxWorker.ts",
+    "lineCount": 95,
+    "size": 4502,
+    "mtimeMs": 1797744850000,
+    "exports": [
+      "synthOnnxWarm"
+    ],
+    "imports": [
+      "../../core/logging/logger"
+    ]
+  },
+  "src/infra/voice/kokoroTts.ts": {
+    "relPath": "src/infra/voice/kokoroTts.ts",
+    "relDir": "src/infra/voice",
+    "fileName": "kokoroTts.ts",
+    "lineCount": 51,
+    "size": 1851,
+    "mtimeMs": 1797744850000,
+    "exports": [
+      "KokoroProvider",
+      "KokoroConfig",
+      "sanitizeForSpeech",
+      "synthesizeKokoro"
+    ],
+    "imports": [
+      "../../core/logging/logger",
+      "./kokoroOnnxWorker"
+    ]
+  },
+  "src/infra/voice/nativeAudioPlayer.ts": {
+    "relPath": "src/infra/voice/nativeAudioPlayer.ts",
+    "relDir": "src/infra/voice",
+    "fileName": "nativeAudioPlayer.ts",
+    "lineCount": 68,
+    "size": 3001,
+    "mtimeMs": 1797745544000,
+    "exports": [
+      "stopNativeAudio",
+      "hasNativePlayer",
+      "playWavNative"
+    ],
+    "imports": [
+      "../../core/logging/logger"
+    ]
+  },
+  "src/personas/personaDir.ts": {
+    "relPath": "src/personas/personaDir.ts",
+    "relDir": "src/personas",
+    "fileName": "personaDir.ts",
+    "lineCount": 44,
+    "size": 1553,
+    "mtimeMs": 1797369090000,
+    "exports": [
+      "ensurePersonasDir",
+      "refreshStarterPersonas"
+    ],
+    "imports": [
+      "../core/logging/logger",
+      "./personaParser",
+      "./personas"
+    ]
+  },
+  "src/personas/personaParser.ts": {
+    "relPath": "src/personas/personaParser.ts",
+    "relDir": "src/personas",
+    "fileName": "personaParser.ts",
+    "lineCount": 64,
+    "size": 2422,
+    "mtimeMs": 1797126392000,
+    "exports": [
+      "PersonaInfo",
+      "ActivePersona",
+      "parsePersonaMetadata"
+    ],
+    "imports": [
+      "./personaPolicy",
+      "./starterPersonas"
+    ]
+  },
+  "src/personas/personaPolicy.ts": {
+    "relPath": "src/personas/personaPolicy.ts",
+    "relDir": "src/personas",
+    "fileName": "personaPolicy.ts",
+    "lineCount": 73,
+    "size": 3165,
+    "mtimeMs": 1797293646000,
+    "exports": [
+      "PersonaToolPolicy",
+      "matchesGlobPattern",
+      "isPathAllowedByGlobs",
+      "checkPersonaToolPolicy"
+    ],
+    "imports": []
+  },
+  "src/personas/personaResolver.ts": {
+    "relPath": "src/personas/personaResolver.ts",
+    "relDir": "src/personas",
+    "fileName": "personaResolver.ts",
+    "lineCount": 87,
+    "size": 2957,
+    "mtimeMs": 1797368978000,
+    "exports": [
+      "resolvePersonaFromPrompt"
+    ],
+    "imports": [
+      "../core/logging/logger",
+      "./personaParser"
+    ]
+  },
+  "src/personas/personas.ts": {
+    "relPath": "src/personas/personas.ts",
+    "relDir": "src/personas",
+    "fileName": "personas.ts",
+    "lineCount": 74,
+    "size": 2788,
+    "mtimeMs": 1797369092000,
+    "exports": [
+      "getPersonasDirPath",
+      "isPersonaFilePath",
+      "listPersonas",
+      "getPersonaById",
+      "resolvePersonaFromPrompt"
+    ],
+    "imports": [
+      "../core/host/runtimeHost",
+      "../core/logging/logger",
+      "./personaParser",
+      "./personaDir",
+      "./personaResolver"
+    ]
+  },
+  "src/personas/starterPersonaRules.ts": {
+    "relPath": "src/personas/starterPersonaRules.ts",
+    "relDir": "src/personas",
+    "fileName": "starterPersonaRules.ts",
+    "lineCount": 16,
+    "size": 2376,
+    "mtimeMs": 1797368962000,
+    "exports": [
+      "ZERO_COMMENT_RULE",
+      "TESTER_SHARED_RULES",
+      "DEV_SHARED_RULES"
+    ],
+    "imports": []
+  },
+  "src/personas/starterPersonas.ts": {
+    "relPath": "src/personas/starterPersonas.ts",
+    "relDir": "src/personas",
+    "fileName": "starterPersonas.ts",
+    "lineCount": 91,
+    "size": 5504,
+    "mtimeMs": 1797368962000,
+    "exports": [
+      "STARTER_PERSONAS"
+    ],
+    "imports": [
+      "./starterPersonaRules"
+    ]
+  },
+  "src/pipelines/pipelineCheckpoint.ts": {
+    "relPath": "src/pipelines/pipelineCheckpoint.ts",
+    "relDir": "src/pipelines",
+    "fileName": "pipelineCheckpoint.ts",
+    "lineCount": 32,
+    "size": 968,
+    "mtimeMs": 1797369048000,
+    "exports": [
+      "PipelineCheckpoint",
+      "readPipelineCheckpoint",
+      "writePipelineCheckpoint"
+    ],
+    "imports": [
+      "./pipelines"
+    ]
+  },
+  "src/pipelines/pipelineInterfaces.ts": {
+    "relPath": "src/pipelines/pipelineInterfaces.ts",
+    "relDir": "src/pipelines",
+    "fileName": "pipelineInterfaces.ts",
+    "lineCount": 39,
+    "size": 794,
+    "mtimeMs": 1797369126000,
+    "exports": [
+      "StageSandboxPolicy",
+      "PipelineStateTransition",
+      "PipelineStage",
+      "PipelineInfo"
+    ],
+    "imports": []
+  },
+  "src/pipelines/pipelineParser.ts": {
+    "relPath": "src/pipelines/pipelineParser.ts",
+    "relDir": "src/pipelines",
+    "fileName": "pipelineParser.ts",
+    "lineCount": 39,
+    "size": 1551,
+    "mtimeMs": 1797369034000,
+    "exports": [
+      "parsePipelineFile"
+    ],
+    "imports": [
+      "./pipelineTypes"
+    ]
+  },
+  "src/pipelines/pipelinePolicy.ts": {
+    "relPath": "src/pipelines/pipelinePolicy.ts",
+    "relDir": "src/pipelines",
+    "fileName": "pipelinePolicy.ts",
+    "lineCount": 61,
+    "size": 2253,
+    "mtimeMs": 1797126392000,
+    "exports": [
+      "mergeStageSandboxPolicy",
+      "checkStageSandboxPolicy"
+    ],
+    "imports": [
+      "../personas/personaPolicy",
+      "./pipelineTypes"
+    ]
+  },
+  "src/pipelines/pipelineRunner.ts": {
+    "relPath": "src/pipelines/pipelineRunner.ts",
+    "relDir": "src/pipelines",
+    "fileName": "pipelineRunner.ts",
+    "lineCount": 100,
+    "size": 5253,
+    "mtimeMs": 1797369048000,
+    "exports": [
+      "runCustomPipeline"
+    ],
+    "imports": [
+      "../engine/modes/harness/harnessPad",
+      "../infra/storage/projectIndex",
+      "../infra/storage/projectPad",
+      "../infra/storage/scratchpad",
+      "./pipelineCheckpoint",
+      "./pipelineStageRunner",
+      "./pipelineTypes"
+    ]
+  },
+  "src/pipelines/pipelines.ts": {
+    "relPath": "src/pipelines/pipelines.ts",
+    "relDir": "src/pipelines",
+    "fileName": "pipelines.ts",
+    "lineCount": 78,
+    "size": 3260,
+    "mtimeMs": 1797369036000,
+    "exports": [
+      "getPipelinesDirPath",
+      "isPipelineFilePath",
+      "ensurePipelinesDir",
+      "listPipelines",
+      "getPipelineById"
+    ],
+    "imports": [
+      "../core/logging/logger",
+      "../infra/storage/workspaceRoot",
+      "./pipelineParser",
+      "./pipelineTypes"
+    ]
+  },
+  "src/pipelines/pipelineStageRunner.ts": {
+    "relPath": "src/pipelines/pipelineStageRunner.ts",
+    "relDir": "src/pipelines",
+    "fileName": "pipelineStageRunner.ts",
+    "lineCount": 98,
+    "size": 5025,
+    "mtimeMs": 1797369048000,
+    "exports": [
+      "PipelineHost",
+      "findStageByState",
+      "hasStageFailure",
+      "executePipelineStage"
+    ],
+    "imports": [
+      "../core/config/contextConfigTypes",
+      "../core/host/runtimeHost",
+      "../engine/loop/loop",
+      "../engine/loop/streamBatcher",
+      "../infra/llm/client",
+      "../infra/llm/types",
+      "../personas/personas",
+      "../tools/diffProvider"
+    ]
+  },
+  "src/pipelines/pipelineTypes.ts": {
+    "relPath": "src/pipelines/pipelineTypes.ts",
+    "relDir": "src/pipelines",
+    "fileName": "pipelineTypes.ts",
+    "lineCount": 51,
+    "size": 1874,
+    "mtimeMs": 1797369628000,
+    "exports": [
+      "PipelineStateMachine",
+      "PipelineDefinition",
+      "STARTER_PIPELINES"
+    ],
+    "imports": [
+      "./pipelineInterfaces",
+      "./starterStagePresets"
+    ]
+  },
+  "src/pipelines/starterStagePresets.ts": {
+    "relPath": "src/pipelines/starterStagePresets.ts",
+    "relDir": "src/pipelines",
+    "fileName": "starterStagePresets.ts",
+    "lineCount": 67,
+    "size": 2151,
+    "mtimeMs": 1797369626000,
+    "exports": [
+      "TDD_STRICT_STAGES",
+      "SECURITY_AUDIT_STAGES",
+      "REVIEW_FIX_STAGES"
+    ],
+    "imports": [
+      "./pipelineInterfaces"
+    ]
+  },
+  "src/shared/ipcContract.ts": {
+    "relPath": "src/shared/ipcContract.ts",
+    "relDir": "src/shared",
+    "fileName": "ipcContract.ts",
+    "lineCount": 30,
+    "size": 1495,
+    "mtimeMs": 1797149660000,
+    "exports": [
+      "HostToWebviewMessage",
+      "WebviewToHostMessage"
+    ],
+    "imports": [
+      "../infra/llm/types",
+      "../engine/loop/loopHelpers"
+    ]
+  },
+  "src/test/autoStateMachine.test.mjs": {
+    "relPath": "src/test/autoStateMachine.test.mjs",
+    "relDir": "src/test",
+    "fileName": "autoStateMachine.test.mjs",
+    "lineCount": 27,
+    "size": 1448,
+    "mtimeMs": 1797229450000,
+    "exports": [],
+    "imports": [
+      "test",
+      "assert",
+      "fs",
+      "path"
+    ]
+  },
+  "src/test/autoVerify.test.mjs": {
+    "relPath": "src/test/autoVerify.test.mjs",
+    "relDir": "src/test",
+    "fileName": "autoVerify.test.mjs",
+    "lineCount": 21,
+    "size": 963,
+    "mtimeMs": 1797250864000,
+    "exports": [],
+    "imports": [
+      "test",
+      "assert",
+      "fs",
+      "path"
+    ]
+  },
+  "src/test/codeStandards.test.mjs": {
+    "relPath": "src/test/codeStandards.test.mjs",
+    "relDir": "src/test",
+    "fileName": "codeStandards.test.mjs",
+    "lineCount": 66,
+    "size": 2336,
+    "mtimeMs": 1797369686000,
+    "exports": [],
+    "imports": [
+      "test",
+      "assert",
+      "fs",
+      "path"
+    ]
+  },
+  "src/test/configAndTools.test.mjs": {
+    "relPath": "src/test/configAndTools.test.mjs",
+    "relDir": "src/test",
+    "fileName": "configAndTools.test.mjs",
+    "lineCount": 201,
+    "size": 10837,
+    "mtimeMs": 1797153152000,
+    "exports": [
+      "executeTool"
+    ],
+    "imports": [
+      "test",
+      "assert",
+      "fs",
+      "path"
+    ]
+  },
+  "src/test/core.test.mjs": {
+    "relPath": "src/test/core.test.mjs",
+    "relDir": "src/test",
+    "fileName": "core.test.mjs",
+    "lineCount": 129,
+    "size": 4870,
+    "mtimeMs": 1796986804000,
+    "exports": [],
+    "imports": [
+      "test",
+      "assert"
+    ]
+  },
+  "src/test/deepAuditAndIndex.test.mjs": {
+    "relPath": "src/test/deepAuditAndIndex.test.mjs",
+    "relDir": "src/test",
+    "fileName": "deepAuditAndIndex.test.mjs",
+    "lineCount": 60,
+    "size": 3627,
+    "mtimeMs": 1797369686000,
+    "exports": [
+      "queryProjectIndex",
+      "parseToolArgsWithError"
+    ],
+    "imports": [
+      "test",
+      "assert",
+      "fs",
+      "path"
+    ]
+  },
+  "src/test/extensionsOpenness.test.mjs": {
+    "relPath": "src/test/extensionsOpenness.test.mjs",
+    "relDir": "src/test",
+    "fileName": "extensionsOpenness.test.mjs",
+    "lineCount": 52,
+    "size": 2404,
+    "mtimeMs": 1797369698000,
+    "exports": [],
+    "imports": [
+      "test",
+      "assert",
+      "fs",
+      "path"
+    ]
+  },
+  "src/test/featureSliceAndHarness.test.mjs": {
+    "relPath": "src/test/featureSliceAndHarness.test.mjs",
+    "relDir": "src/test",
+    "fileName": "featureSliceAndHarness.test.mjs",
+    "lineCount": 72,
+    "size": 3067,
+    "mtimeMs": 1797382796000,
+    "exports": [],
+    "imports": [
+      "test",
+      "assert",
+      "fs",
+      "path"
+    ]
+  },
+  "src/test/groundingAndMemory.test.mjs": {
+    "relPath": "src/test/groundingAndMemory.test.mjs",
+    "relDir": "src/test",
+    "fileName": "groundingAndMemory.test.mjs",
+    "lineCount": 44,
+    "size": 2116,
+    "mtimeMs": 1797159820000,
+    "exports": [
+      "buildGroundingPack"
+    ],
+    "imports": [
+      "test",
+      "assert",
+      "fs",
+      "path"
+    ]
+  },
+  "src/test/harnessAndProjectPad.test.mjs": {
+    "relPath": "src/test/harnessAndProjectPad.test.mjs",
+    "relDir": "src/test",
+    "fileName": "harnessAndProjectPad.test.mjs",
+    "lineCount": 72,
+    "size": 3659,
+    "mtimeMs": 1797126442000,
+    "exports": [],
+    "imports": [
+      "test",
+      "assert"
+    ]
+  },
+  "src/test/harnessAutoResume.test.mjs": {
+    "relPath": "src/test/harnessAutoResume.test.mjs",
+    "relDir": "src/test",
+    "fileName": "harnessAutoResume.test.mjs",
+    "lineCount": 66,
+    "size": 3129,
+    "mtimeMs": 1797467028000,
+    "exports": [
+      "RECOVERABLE_CONN_RE",
+      "isConnectionRefusedError",
+      "isRecoverableConnectionError",
+      "computeBackoffMs",
+      "abortableDelay"
+    ],
+    "imports": [
+      "test",
+      "assert",
+      "fs",
+      "path"
+    ]
+  },
+  "src/test/harnessFixes.test.mjs": {
+    "relPath": "src/test/harnessFixes.test.mjs",
+    "relDir": "src/test",
+    "fileName": "harnessFixes.test.mjs",
+    "lineCount": 86,
+    "size": 4622,
+    "mtimeMs": 1797293094000,
+    "exports": [],
+    "imports": [
+      "test",
+      "assert",
+      "fs",
+      "path"
+    ]
+  },
+  "src/test/harnessResume.test.mjs": {
+    "relPath": "src/test/harnessResume.test.mjs",
+    "relDir": "src/test",
+    "fileName": "harnessResume.test.mjs",
+    "lineCount": 23,
+    "size": 1099,
+    "mtimeMs": 1797059228000,
+    "exports": [],
+    "imports": [
+      "test",
+      "assert"
+    ]
+  },
+  "src/test/importExports.test.mjs": {
+    "relPath": "src/test/importExports.test.mjs",
+    "relDir": "src/test",
+    "fileName": "importExports.test.mjs",
+    "lineCount": 91,
+    "size": 3234,
+    "mtimeMs": 1797383332000,
+    "exports": [],
+    "imports": [
+      "assert",
+      "fs",
+      "path"
+    ]
+  },
+  "src/test/intentDeviation.test.mjs": {
+    "relPath": "src/test/intentDeviation.test.mjs",
+    "relDir": "src/test",
+    "fileName": "intentDeviation.test.mjs",
+    "lineCount": 30,
+    "size": 1380,
+    "mtimeMs": 1797666278000,
+    "exports": [],
+    "imports": [
+      "test",
+      "assert",
+      "fs",
+      "path"
+    ]
+  },
+  "src/test/intentRouter.test.mjs": {
+    "relPath": "src/test/intentRouter.test.mjs",
+    "relDir": "src/test",
+    "fileName": "intentRouter.test.mjs",
+    "lineCount": 139,
+    "size": 5894,
+    "mtimeMs": 1797071096000,
+    "exports": [],
+    "imports": [
+      "test",
+      "assert"
+    ]
+  },
+  "src/test/kokoroTts.test.mjs": {
+    "relPath": "src/test/kokoroTts.test.mjs",
+    "relDir": "src/test",
+    "fileName": "kokoroTts.test.mjs",
+    "lineCount": 47,
+    "size": 2093,
+    "mtimeMs": 1797744870000,
+    "exports": [
+      "sanitizeForSpeech",
+      "synthesizeKokoro"
+    ],
+    "imports": [
+      "assert",
+      "fs",
+      "path",
+      "test"
+    ]
+  },
+  "src/test/loadingCompanion.test.mjs": {
+    "relPath": "src/test/loadingCompanion.test.mjs",
+    "relDir": "src/test",
+    "fileName": "loadingCompanion.test.mjs",
+    "lineCount": 51,
+    "size": 2677,
+    "mtimeMs": 1797455356000,
+    "exports": [],
+    "imports": [
+      "test",
+      "assert",
+      "fs",
+      "path"
+    ]
+  },
+  "src/test/markdownSafety.test.mjs": {
+    "relPath": "src/test/markdownSafety.test.mjs",
+    "relDir": "src/test",
+    "fileName": "markdownSafety.test.mjs",
+    "lineCount": 90,
+    "size": 3124,
+    "mtimeMs": 1797118928000,
+    "exports": [
+      "formatInline",
+      "renderMarkdown"
+    ],
+    "imports": [
+      "test",
+      "assert",
+      "fs",
+      "path"
+    ]
+  },
+  "src/test/maxFileLines.test.mjs": {
+    "relPath": "src/test/maxFileLines.test.mjs",
+    "relDir": "src/test",
+    "fileName": "maxFileLines.test.mjs",
+    "lineCount": 54,
+    "size": 2547,
+    "mtimeMs": 1797234180000,
+    "exports": [],
+    "imports": [
+      "test",
+      "assert",
+      "fs",
+      "path"
+    ]
+  },
+  "src/test/maxSteps.test.mjs": {
+    "relPath": "src/test/maxSteps.test.mjs",
+    "relDir": "src/test",
+    "fileName": "maxSteps.test.mjs",
+    "lineCount": 52,
+    "size": 2267,
+    "mtimeMs": 1797159068000,
+    "exports": [],
+    "imports": [
+      "test",
+      "assert",
+      "fs",
+      "path"
+    ]
+  },
+  "src/test/modeRegistry.test.mjs": {
+    "relPath": "src/test/modeRegistry.test.mjs",
+    "relDir": "src/test",
+    "fileName": "modeRegistry.test.mjs",
+    "lineCount": 34,
+    "size": 1577,
+    "mtimeMs": 1797231386000,
+    "exports": [
+      "defaultModeRegistry"
+    ],
+    "imports": [
+      "test",
+      "assert",
+      "fs",
+      "path"
+    ]
+  },
+  "src/test/pipelines.test.mjs": {
+    "relPath": "src/test/pipelines.test.mjs",
+    "relDir": "src/test",
+    "fileName": "pipelines.test.mjs",
+    "lineCount": 61,
+    "size": 2542,
+    "mtimeMs": 1797057094000,
+    "exports": [],
+    "imports": [
+      "test",
+      "assert"
+    ]
+  },
+  "src/test/preprocess.test.mjs": {
+    "relPath": "src/test/preprocess.test.mjs",
+    "relDir": "src/test",
+    "fileName": "preprocess.test.mjs",
+    "lineCount": 90,
+    "size": 5251,
+    "mtimeMs": 1797367848000,
+    "exports": [],
+    "imports": [
+      "fs",
+      "path",
+      "test",
+      "assert"
+    ]
+  },
+  "src/test/probeFix.test.mjs": {
+    "relPath": "src/test/probeFix.test.mjs",
+    "relDir": "src/test",
+    "fileName": "probeFix.test.mjs",
+    "lineCount": 27,
+    "size": 1243,
+    "mtimeMs": 1797287452000,
+    "exports": [],
+    "imports": [
+      "test",
+      "assert",
+      "fs",
+      "path"
+    ]
+  },
+  "src/test/projectPadAuto.test.mjs": {
+    "relPath": "src/test/projectPadAuto.test.mjs",
+    "relDir": "src/test",
+    "fileName": "projectPadAuto.test.mjs",
+    "lineCount": 29,
+    "size": 1635,
+    "mtimeMs": 1797385888000,
+    "exports": [
+      "refreshProjectPadFast"
+    ],
+    "imports": [
+      "test",
+      "assert",
+      "fs",
+      "path"
+    ]
+  },
+  "src/test/providerSync.test.mjs": {
+    "relPath": "src/test/providerSync.test.mjs",
+    "relDir": "src/test",
+    "fileName": "providerSync.test.mjs",
+    "lineCount": 27,
+    "size": 1201,
+    "mtimeMs": 1797202878000,
+    "exports": [
+      "resolveBaseUrlForProviderChange",
+      "resolveProviderForUrlChange"
+    ],
+    "imports": [
+      "test",
+      "assert",
+      "fs",
+      "path"
+    ]
+  },
+  "src/test/queryExpander.test.mjs": {
+    "relPath": "src/test/queryExpander.test.mjs",
+    "relDir": "src/test",
+    "fileName": "queryExpander.test.mjs",
+    "lineCount": 50,
+    "size": 2520,
+    "mtimeMs": 1797648044000,
+    "exports": [],
+    "imports": [
+      "test",
+      "assert",
+      "fs",
+      "path"
+    ]
+  },
+  "src/test/revertTracking.test.mjs": {
+    "relPath": "src/test/revertTracking.test.mjs",
+    "relDir": "src/test",
+    "fileName": "revertTracking.test.mjs",
+    "lineCount": 40,
+    "size": 1955,
+    "mtimeMs": 1797666232000,
+    "exports": [],
+    "imports": [
+      "test",
+      "assert",
+      "fs",
+      "path"
+    ]
+  },
+  "src/test/runtimeHost.test.mjs": {
+    "relPath": "src/test/runtimeHost.test.mjs",
+    "relDir": "src/test",
+    "fileName": "runtimeHost.test.mjs",
+    "lineCount": 56,
+    "size": 1755,
+    "mtimeMs": 1797204852000,
+    "exports": [],
+    "imports": [
+      "test",
+      "assert",
+      "fs",
+      "path"
+    ]
+  },
+  "src/test/secretGuard.test.mjs": {
+    "relPath": "src/test/secretGuard.test.mjs",
+    "relDir": "src/test",
+    "fileName": "secretGuard.test.mjs",
+    "lineCount": 72,
+    "size": 3109,
+    "mtimeMs": 1797056728000,
+    "exports": [],
+    "imports": [
+      "test",
+      "assert",
+      "fs",
+      "os",
+      "path"
+    ]
+  },
+  "src/test/sseStreamDone.test.mjs": {
+    "relPath": "src/test/sseStreamDone.test.mjs",
+    "relDir": "src/test",
+    "fileName": "sseStreamDone.test.mjs",
+    "lineCount": 21,
+    "size": 980,
+    "mtimeMs": 1797162018000,
+    "exports": [],
+    "imports": [
+      "test",
+      "assert",
+      "fs",
+      "path"
+    ]
+  },
+  "src/test/sttWhisper.test.mjs": {
+    "relPath": "src/test/sttWhisper.test.mjs",
+    "relDir": "src/test",
+    "fileName": "sttWhisper.test.mjs",
+    "lineCount": 20,
+    "size": 1006,
+    "mtimeMs": 1797250050000,
+    "exports": [
+      "formatWhisperExecError"
+    ],
+    "imports": [
+      "test",
+      "assert",
+      "fs",
+      "path"
+    ]
+  },
+  "src/test/terminalCwd.test.mjs": {
+    "relPath": "src/test/terminalCwd.test.mjs",
+    "relDir": "src/test",
+    "fileName": "terminalCwd.test.mjs",
+    "lineCount": 67,
+    "size": 3004,
+    "mtimeMs": 1797039042000,
+    "exports": [],
+    "imports": [
+      "test",
+      "assert",
+      "fs",
+      "os",
+      "path"
+    ]
+  },
+  "src/test/terminalExec.test.mjs": {
+    "relPath": "src/test/terminalExec.test.mjs",
+    "relDir": "src/test",
+    "fileName": "terminalExec.test.mjs",
+    "lineCount": 39,
+    "size": 1807,
+    "mtimeMs": 1797504236000,
+    "exports": [],
+    "imports": [
+      "test",
+      "assert",
+      "fs",
+      "path"
+    ]
+  },
+  "src/test/tracer.test.mjs": {
+    "relPath": "src/test/tracer.test.mjs",
+    "relDir": "src/test",
+    "fileName": "tracer.test.mjs",
+    "lineCount": 60,
+    "size": 3403,
+    "mtimeMs": 1797656004000,
+    "exports": [
+      "withSpan",
+      "flushTraces",
+      "buildJaegerUiTracesJson",
+      "createJaegerDebugReportFiles"
+    ],
+    "imports": [
+      "test",
+      "assert",
+      "fs",
+      "path"
+    ]
+  },
+  "src/test/uddMode.test.mjs": {
+    "relPath": "src/test/uddMode.test.mjs",
+    "relDir": "src/test",
+    "fileName": "uddMode.test.mjs",
+    "lineCount": 56,
+    "size": 2623,
+    "mtimeMs": 1797729496000,
+    "exports": [],
+    "imports": [
+      "assert",
+      "fs",
+      "path",
+      "test"
+    ]
+  },
+  "src/test/uiContract.test.mjs": {
+    "relPath": "src/test/uiContract.test.mjs",
+    "relDir": "src/test",
+    "fileName": "uiContract.test.mjs",
+    "lineCount": 46,
+    "size": 2261,
+    "mtimeMs": 1797656028000,
+    "exports": [],
+    "imports": [
+      "test",
+      "assert",
+      "fs",
+      "path"
+    ]
+  },
+  "src/test/webSearch.test.mjs": {
+    "relPath": "src/test/webSearch.test.mjs",
+    "relDir": "src/test",
+    "fileName": "webSearch.test.mjs",
+    "lineCount": 77,
+    "size": 3621,
+    "mtimeMs": 1797507380000,
+    "exports": [],
+    "imports": [
+      "test",
+      "assert",
+      "fs",
+      "path"
+    ]
+  },
+  "src/test/webviewQol.test.mjs": {
+    "relPath": "src/test/webviewQol.test.mjs",
+    "relDir": "src/test",
+    "fileName": "webviewQol.test.mjs",
+    "lineCount": 54,
+    "size": 2589,
+    "mtimeMs": 1797126470000,
+    "exports": [
+      "PromptHistoryController",
+      "createPromptHistory"
+    ],
+    "imports": [
+      "test",
+      "assert",
+      "fs",
+      "path"
+    ]
+  },
+  "src/tools/builtinPacks.ts": {
+    "relPath": "src/tools/builtinPacks.ts",
+    "relDir": "src/tools",
+    "fileName": "builtinPacks.ts",
+    "lineCount": 41,
+    "size": 1655,
+    "mtimeMs": 1797506814000,
+    "exports": [
+      "NamedToolExecutor",
+      "ensureBuiltinToolPacks"
+    ],
+    "imports": [
+      "../infra/llm/types",
+      "./toolSchemas",
+      "./registry"
+    ]
+  },
+  "src/tools/coreEditSchemas.ts": {
+    "relPath": "src/tools/coreEditSchemas.ts",
+    "relDir": "src/tools",
+    "fileName": "coreEditSchemas.ts",
+    "lineCount": 68,
+    "size": 2406,
+    "mtimeMs": 1797369182000,
+    "exports": [
+      "CORE_EDIT_TOOLS"
+    ],
+    "imports": [
+      "../infra/llm/types"
+    ]
+  },
+  "src/tools/coreReadSchemas.ts": {
+    "relPath": "src/tools/coreReadSchemas.ts",
+    "relDir": "src/tools",
+    "fileName": "coreReadSchemas.ts",
+    "lineCount": 73,
+    "size": 2246,
+    "mtimeMs": 1797369182000,
+    "exports": [
+      "CORE_READ_TOOLS"
+    ],
+    "imports": [
+      "../infra/llm/types"
+    ]
+  },
+  "src/tools/coreToolSchemas.ts": {
+    "relPath": "src/tools/coreToolSchemas.ts",
+    "relDir": "src/tools",
+    "fileName": "coreToolSchemas.ts",
+    "lineCount": 6,
+    "size": 246,
+    "mtimeMs": 1797369182000,
+    "exports": [
+      "CORE_TOOLS"
+    ],
+    "imports": [
+      "../infra/llm/types",
+      "./coreEditSchemas",
+      "./coreReadSchemas"
+    ]
+  },
+  "src/tools/diffPreview.ts": {
+    "relPath": "src/tools/diffPreview.ts",
+    "relDir": "src/tools",
+    "fileName": "diffPreview.ts",
+    "lineCount": 58,
+    "size": 1918,
+    "mtimeMs": 1797369208000,
+    "exports": [
+      "openDiffPreview"
+    ],
+    "imports": [
+      "../core/host/runtimeHost",
+      "./snapshotDiff"
+    ]
+  },
+  "src/tools/diffProvider.ts": {
+    "relPath": "src/tools/diffProvider.ts",
+    "relDir": "src/tools",
+    "fileName": "diffProvider.ts",
+    "lineCount": 33,
+    "size": 1167,
+    "mtimeMs": 1797126392000,
+    "exports": [
+      "DiffContentProvider"
+    ],
+    "imports": []
+  },
+  "src/tools/fileSnapshots.ts": {
+    "relPath": "src/tools/fileSnapshots.ts",
+    "relDir": "src/tools",
+    "fileName": "fileSnapshots.ts",
+    "lineCount": 72,
+    "size": 2204,
+    "mtimeMs": 1797666216000,
+    "exports": [
+      "FileSnapshot",
+      "captureSnapshot",
+      "revertSnapshots",
+      "computeFileDiffFromSnapshot",
+      "openSnapshotDiff"
+    ],
+    "imports": [
+      "../core/host/runtimeHost",
+      "./snapshotDiff"
+    ]
+  },
+  "src/tools/gitSelfChanges.ts": {
+    "relPath": "src/tools/gitSelfChanges.ts",
+    "relDir": "src/tools",
+    "fileName": "gitSelfChanges.ts",
+    "lineCount": 46,
+    "size": 1637,
+    "mtimeMs": 1797204760000,
+    "exports": [
+      "commitSelfChangesAndPush"
+    ],
+    "imports": [
+      "../core/host/runtimeHost",
+      "./tools"
+    ]
+  },
+  "src/tools/gitTools.ts": {
+    "relPath": "src/tools/gitTools.ts",
+    "relDir": "src/tools",
+    "fileName": "gitTools.ts",
+    "lineCount": 67,
+    "size": 3429,
+    "mtimeMs": 1797668712000,
+    "exports": [
+      "executeGitTool"
+    ],
+    "imports": [
+      "../core/host/runtimeHost",
+      "../infra/storage/gitIgnoreGuard",
+      "./gitWorkflow"
+    ]
+  },
+  "src/tools/gitToolSchemas.ts": {
+    "relPath": "src/tools/gitToolSchemas.ts",
+    "relDir": "src/tools",
+    "fileName": "gitToolSchemas.ts",
+    "lineCount": 87,
+    "size": 2355,
+    "mtimeMs": 1797126392000,
+    "exports": [
+      "GIT_TOOLS"
+    ],
+    "imports": [
+      "../infra/llm/types"
+    ]
+  },
+  "src/tools/gitWorkflow.ts": {
+    "relPath": "src/tools/gitWorkflow.ts",
+    "relDir": "src/tools",
+    "fileName": "gitWorkflow.ts",
+    "lineCount": 76,
+    "size": 2417,
+    "mtimeMs": 1797369180000,
+    "exports": [
+      "isGitRepo",
+      "getCurrentGitBranch",
+      "createExpressBranch",
+      "commitExpressHandoff",
+      "pushGitBranch"
+    ],
+    "imports": [
+      "../core/host/runtimeHost"
+    ]
+  },
+  "src/tools/lspTools.ts": {
+    "relPath": "src/tools/lspTools.ts",
+    "relDir": "src/tools",
+    "fileName": "lspTools.ts",
+    "lineCount": 48,
+    "size": 2071,
+    "mtimeMs": 1797204746000,
+    "exports": [
+      "runLspTool"
+    ],
+    "imports": [
+      "../core/host/runtimeHost",
+      "../core/permissions/secretGuard"
+    ]
+  },
+  "src/tools/proToolSchemas.ts": {
+    "relPath": "src/tools/proToolSchemas.ts",
+    "relDir": "src/tools",
+    "fileName": "proToolSchemas.ts",
+    "lineCount": 93,
+    "size": 3061,
+    "mtimeMs": 1797126392000,
+    "exports": [
+      "PRO_TOOLS"
+    ],
+    "imports": [
+      "../infra/llm/types"
+    ]
+  },
+  "src/tools/readTools.ts": {
+    "relPath": "src/tools/readTools.ts",
+    "relDir": "src/tools",
+    "fileName": "readTools.ts",
+    "lineCount": 86,
+    "size": 4024,
+    "mtimeMs": 1797369296000,
+    "exports": [
+      "executeReadTool"
+    ],
+    "imports": [
+      "../core/host/runtimeHost",
+      "../core/permissions/secretGuard",
+      "../infra/storage/projectIndex",
+      "../infra/storage/workspaceFiles",
+      "./searchTextHelper",
+      "./snapshotDiff",
+      "./tools",
+      "type"
+    ]
+  },
+  "src/tools/registry.ts": {
+    "relPath": "src/tools/registry.ts",
+    "relDir": "src/tools",
+    "fileName": "registry.ts",
+    "lineCount": 95,
+    "size": 2151,
+    "mtimeMs": 1797153126000,
+    "exports": [
+      "CapabilityScope",
+      "ToolExecutionContext",
+      "ToolExecutionResult",
+      "ToolHandler",
+      "RegisteredTool",
+      "ToolPack",
+      "ToolRegistry",
+      "defaultToolRegistry"
+    ],
+    "imports": [
+      "../infra/llm/types"
+    ]
+  },
+  "src/tools/searchTextHelper.ts": {
+    "relPath": "src/tools/searchTextHelper.ts",
+    "relDir": "src/tools",
+    "fileName": "searchTextHelper.ts",
+    "lineCount": 47,
+    "size": 2119,
+    "mtimeMs": 1797369296000,
+    "exports": [
+      "searchWorkspaceText"
+    ],
+    "imports": [
+      "../core/host/runtimeHost",
+      "../core/permissions/secretGuard",
+      "../infra/platform/workerBridge",
+      "../infra/storage/workspaceFiles",
+      "./snapshotDiff"
+    ]
+  },
+  "src/tools/snapshotDiff.ts": {
+    "relPath": "src/tools/snapshotDiff.ts",
+    "relDir": "src/tools",
+    "fileName": "snapshotDiff.ts",
+    "lineCount": 68,
+    "size": 2201,
+    "mtimeMs": 1797369212000,
+    "exports": [
+      "DiffSummary",
+      "resolveWorkspacePath",
+      "buildDiffSummary"
+    ],
+    "imports": [
+      "../core/host/runtimeHost",
+      "./diffPreview",
+      "./fileSnapshots"
+    ]
+  },
+  "src/tools/terminalCwd.ts": {
+    "relPath": "src/tools/terminalCwd.ts",
+    "relDir": "src/tools",
+    "fileName": "terminalCwd.ts",
+    "lineCount": 58,
+    "size": 2007,
+    "mtimeMs": 1797126392000,
+    "exports": [
+      "ResolvedTerminalTarget",
+      "resolveTerminalCommandAndCwd"
+    ],
+    "imports": []
+  },
+  "src/tools/terminalExec.ts": {
+    "relPath": "src/tools/terminalExec.ts",
+    "relDir": "src/tools",
+    "fileName": "terminalExec.ts",
+    "lineCount": 90,
+    "size": 3514,
+    "mtimeMs": 1797504226000,
+    "exports": [
+      "runStreamingTerminal"
+    ],
+    "imports": [
+      "../core/logging/logger",
+      "./terminalProcessRegistry"
+    ]
+  },
+  "src/tools/terminalProcessRegistry.ts": {
+    "relPath": "src/tools/terminalProcessRegistry.ts",
+    "relDir": "src/tools",
+    "fileName": "terminalProcessRegistry.ts",
+    "lineCount": 79,
+    "size": 2731,
+    "mtimeMs": 1797400574000,
+    "exports": [
+      "getLastTerminalOutput",
+      "registerTerminalProcess",
+      "unregisterTerminalProcess",
+      "getTerminalTimeoutMs",
+      "formatTerminalResult",
+      "killTerminalProcess"
+    ],
+    "imports": [
+      "../core/config/contextConfig",
+      "../core/config/contextConfigTypes",
+      "../core/host/runtimeHost",
+      "../core/logging/logger"
+    ]
+  },
+  "src/tools/terminalRunner.ts": {
+    "relPath": "src/tools/terminalRunner.ts",
+    "relDir": "src/tools",
+    "fileName": "terminalRunner.ts",
+    "lineCount": 29,
+    "size": 736,
+    "mtimeMs": 1797126392000,
+    "exports": [
+      "runInSecondaryTerminal"
+    ],
+    "imports": [
+      "../infra/storage/workspaceRoot"
+    ]
+  },
+  "src/tools/testOutputParser.ts": {
+    "relPath": "src/tools/testOutputParser.ts",
+    "relDir": "src/tools",
+    "fileName": "testOutputParser.ts",
+    "lineCount": 44,
+    "size": 1589,
+    "mtimeMs": 1797369214000,
+    "exports": [
+      "parseTestOutput"
+    ],
+    "imports": []
+  },
+  "src/tools/testTools.ts": {
+    "relPath": "src/tools/testTools.ts",
+    "relDir": "src/tools",
+    "fileName": "testTools.ts",
+    "lineCount": 82,
+    "size": 4309,
+    "mtimeMs": 1797369216000,
+    "exports": [
+      "DetectedRunner",
+      "detectRunnerInDir",
+      "runTestTool"
+    ],
+    "imports": [
+      "./terminalCwd",
+      "./terminalExec",
+      "./testOutputParser"
+    ]
+  },
+  "src/tools/toolFileHelpers.ts": {
+    "relPath": "src/tools/toolFileHelpers.ts",
+    "relDir": "src/tools",
+    "fileName": "toolFileHelpers.ts",
+    "lineCount": 69,
+    "size": 2582,
+    "mtimeMs": 1797369252000,
+    "exports": [
+      "validateFileTarget",
+      "readBeforeOrEmpty",
+      "replaceExactText",
+      "spliceLineRange",
+      "commitFileWrite"
+    ],
+    "imports": [
+      "../core/permissions/codeQualityGuard",
+      "../core/permissions/secretGuard",
+      "./snapshotDiff"
+    ]
+  },
+  "src/tools/toolLoopHelpers.ts": {
+    "relPath": "src/tools/toolLoopHelpers.ts",
+    "relDir": "src/tools",
+    "fileName": "toolLoopHelpers.ts",
+    "lineCount": 35,
+    "size": 1544,
+    "mtimeMs": 1797369250000,
+    "exports": [
+      "handleLoadToolsCall"
+    ],
+    "imports": [
+      "../infra/llm/types",
+      "../engine/loop/loop",
+      "type"
+    ]
+  },
+  "src/tools/toolMiddleware.ts": {
+    "relPath": "src/tools/toolMiddleware.ts",
+    "relDir": "src/tools",
+    "fileName": "toolMiddleware.ts",
+    "lineCount": 39,
+    "size": 1222,
+    "mtimeMs": 1797149676000,
+    "exports": [
+      "ToolMiddlewareContext",
+      "ToolMiddleware",
+      "composeToolMiddleware"
+    ],
+    "imports": [
+      "../infra/llm/types",
+      "../personas/personas",
+      "./diffProvider",
+      "./snapshotDiff",
+      "../engine/loop/loop",
+      "type"
+    ]
+  },
+  "src/tools/toolPipelineSteps.ts": {
+    "relPath": "src/tools/toolPipelineSteps.ts",
+    "relDir": "src/tools",
+    "fileName": "toolPipelineSteps.ts",
+    "lineCount": 88,
+    "size": 3989,
+    "mtimeMs": 1797666216000,
+    "exports": [
+      "runToolPipeline"
+    ],
+    "imports": [
+      "../core/events/eventBus",
+      "../core/logging/logger",
+      "../core/permissions/decisionEngine",
+      "../personas/personaPolicy",
+      "./toolMiddleware",
+      "./tools"
+    ]
+  },
+  "src/tools/tools.ts": {
+    "relPath": "src/tools/tools.ts",
+    "relDir": "src/tools",
+    "fileName": "tools.ts",
+    "lineCount": 101,
+    "size": 5616,
+    "mtimeMs": 1797664674000,
+    "exports": [
+      "ToolExecutionResult",
+      "executeTool"
+    ],
+    "imports": [
+      "../core/host/runtimeHost",
+      "../core/permissions/fileLimitGuard",
+      "../core/permissions/secretGuard",
+      "./builtinPacks",
+      "./gitTools",
+      "./lspTools",
+      "./readTools",
+      "./registry"
+    ]
+  },
+  "src/tools/toolSchemas.ts": {
+    "relPath": "src/tools/toolSchemas.ts",
+    "relDir": "src/tools",
+    "fileName": "toolSchemas.ts",
+    "lineCount": 76,
+    "size": 2851,
+    "mtimeMs": 1797506814000,
+    "exports": [
+      "isMutatingTool",
+      "ALL_TOOLS",
+      "LOAD_TOOLS_DEF",
+      "getToolsForMode",
+      "getToolCatalogPrompt"
+    ],
+    "imports": [
+      "../infra/llm/types",
+      "./coreToolSchemas",
+      "./gitToolSchemas",
+      "./registry",
+      "./proToolSchemas",
+      "./webToolSchemas"
+    ]
+  },
+  "src/tools/toolStepExecutor.ts": {
+    "relPath": "src/tools/toolStepExecutor.ts",
+    "relDir": "src/tools",
+    "fileName": "toolStepExecutor.ts",
+    "lineCount": 82,
+    "size": 3666,
+    "mtimeMs": 1797464844000,
+    "exports": [
+      "trimOlderToolOutputs",
+      "isOutsideProjectPath",
+      "evaluateToolApproval",
+      "executeApprovedToolCall"
+    ],
+    "imports": [
+      "../core/logging/tracer",
+      "../core/permissions/decisionEngine",
+      "../infra/llm/types",
+      "../personas/personas",
+      "./diffProvider",
+      "./toolLoopHelpers",
+      "./toolPipelineSteps",
+      "./tools"
+    ]
+  },
+  "src/tools/webHtml.ts": {
+    "relPath": "src/tools/webHtml.ts",
+    "relDir": "src/tools",
+    "fileName": "webHtml.ts",
+    "lineCount": 70,
+    "size": 2755,
+    "mtimeMs": 1797506800000,
+    "exports": [
+      "WebSearchResult",
+      "decodeHtmlEntities",
+      "stripHtmlToText",
+      "unwrapDdgUrl",
+      "parseDdgHtml",
+      "formatSearchResults"
+    ],
+    "imports": []
+  },
+  "src/tools/webTools.ts": {
+    "relPath": "src/tools/webTools.ts",
+    "relDir": "src/tools",
+    "fileName": "webTools.ts",
+    "lineCount": 87,
+    "size": 4909,
+    "mtimeMs": 1797506800000,
+    "exports": [
+      "executeWebTool"
+    ],
+    "imports": [
+      "../core/host/runtimeHost",
+      "./registry",
+      "./webHtml"
+    ]
+  },
+  "src/tools/webToolSchemas.ts": {
+    "relPath": "src/tools/webToolSchemas.ts",
+    "relDir": "src/tools",
+    "fileName": "webToolSchemas.ts",
+    "lineCount": 35,
+    "size": 1148,
+    "mtimeMs": 1797506800000,
+    "exports": [
+      "WEB_TOOLS"
+    ],
+    "imports": [
+      "../infra/llm/types"
+    ]
+  },
+  "src/ui/controllers/agentTurnHostFactory.ts": {
+    "relPath": "src/ui/controllers/agentTurnHostFactory.ts",
+    "relDir": "src/ui/controllers",
+    "fileName": "agentTurnHostFactory.ts",
+    "lineCount": 56,
+    "size": 2692,
+    "mtimeMs": 1797379788000,
+    "exports": [
+      "appendUserTurnToHistory",
+      "createAgentTurnHost"
+    ],
+    "imports": [
+      "../../infra/llm/types",
+      "../runners/agentTurnRunner",
+      "./providerHosts"
+    ]
+  },
+  "src/ui/controllers/contextViewer.ts": {
+    "relPath": "src/ui/controllers/contextViewer.ts",
+    "relDir": "src/ui/controllers",
+    "fileName": "contextViewer.ts",
+    "lineCount": 67,
+    "size": 2840,
+    "mtimeMs": 1797745512000,
+    "exports": [
+      "ContextInspectorInput",
+      "formatContextInspectorMarkdown",
+      "openContextInspectorDocument"
+    ],
+    "imports": [
+      "../../infra/llm/types",
+      "../../engine/context/context",
+      "../../engine/context/compactor",
+      "../../engine/loop/loop"
+    ]
+  },
+  "src/ui/controllers/deviationGuard.ts": {
+    "relPath": "src/ui/controllers/deviationGuard.ts",
+    "relDir": "src/ui/controllers",
+    "fileName": "deviationGuard.ts",
+    "lineCount": 30,
+    "size": 1223,
+    "mtimeMs": 1797666258000,
+    "exports": [
+      "clearOlderIntentIfDeviated"
+    ],
+    "imports": [
+      "../../engine/routing/intentDeviation",
+      "../../infra/storage/stateStore",
+      "../../core/logging/logger",
+      "./providerContextTypes"
+    ]
+  },
+  "src/ui/controllers/modelController.ts": {
+    "relPath": "src/ui/controllers/modelController.ts",
+    "relDir": "src/ui/controllers",
+    "fileName": "modelController.ts",
+    "lineCount": 94,
+    "size": 4181,
+    "mtimeMs": 1797369096000,
+    "exports": [
+      "ModelController"
+    ],
+    "imports": [
+      "../../infra/llm/client",
+      "../../infra/llm/types",
+      "../../core/config/contextConfig",
+      "../../core/logging/logger",
+      "../sidebar/settingsSync",
+      "./modelUsage"
+    ]
+  },
+  "src/ui/controllers/modelUsage.ts": {
+    "relPath": "src/ui/controllers/modelUsage.ts",
+    "relDir": "src/ui/controllers",
+    "fileName": "modelUsage.ts",
+    "lineCount": 58,
+    "size": 2396,
+    "mtimeMs": 1797369096000,
+    "exports": [
+      "pickDefaultModelId",
+      "resolveModelTargetContext",
+      "buildContextUsagePayload"
+    ],
+    "imports": [
+      "../../infra/llm/types",
+      "../../engine/context/context",
+      "../../engine/context/compactor",
+      "../../engine/loop/loop",
+      "../../core/config/contextConfig"
+    ]
+  },
+  "src/ui/controllers/providerContext.ts": {
+    "relPath": "src/ui/controllers/providerContext.ts",
+    "relDir": "src/ui/controllers",
+    "fileName": "providerContext.ts",
+    "lineCount": 86,
+    "size": 4987,
+    "mtimeMs": 1797369122000,
+    "exports": [
+      "createExpressHost",
+      "createSlashHost"
+    ],
+    "imports": [
+      "../../infra/llm/types",
+      "../../personas/personas",
+      "../../infra/storage/projectIndex",
+      "../../infra/storage/projectPad",
+      "../runners/expressRunner",
+      "./providerContextTypes",
+      "./slashCommands",
+      "./turnSetup"
+    ]
+  },
+  "src/ui/controllers/providerContextTypes.ts": {
+    "relPath": "src/ui/controllers/providerContextTypes.ts",
+    "relDir": "src/ui/controllers",
+    "fileName": "providerContextTypes.ts",
+    "lineCount": 47,
+    "size": 2397,
+    "mtimeMs": 1797369118000,
+    "exports": [
+      "ProviderContext"
+    ],
+    "imports": [
+      "../../infra/llm/client",
+      "../../infra/llm/types",
+      "../../infra/platform/stt",
+      "../../personas/personas",
+      "../../tools/diffProvider",
+      "../workspace/attachments",
+      "./modelController",
+      "./sessionController"
+    ]
+  },
+  "src/ui/controllers/providerHosts.ts": {
+    "relPath": "src/ui/controllers/providerHosts.ts",
+    "relDir": "src/ui/controllers",
+    "fileName": "providerHosts.ts",
+    "lineCount": 94,
+    "size": 6261,
+    "mtimeMs": 1797745512000,
+    "exports": [
+      "createRouterHost"
+    ],
+    "imports": [
+      "./contextViewer",
+      "../../core/logging/logger",
+      "../../infra/llm/types",
+      "../../infra/storage/scratchpad",
+      "../../core/permissions/permissions",
+      "../../engine/context/loadingCompanionLlm",
+      "../runners/expressRunner",
+      "../sidebar/messageRouter"
+    ]
+  },
+  "src/ui/controllers/revertTracking.ts": {
+    "relPath": "src/ui/controllers/revertTracking.ts",
+    "relDir": "src/ui/controllers",
+    "fileName": "revertTracking.ts",
+    "lineCount": 25,
+    "size": 1563,
+    "mtimeMs": 1797664662000,
+    "exports": [
+      "undoFileAndRecordHistory",
+      "undoAllFilesAndRecordHistory"
+    ],
+    "imports": [
+      "./providerContextTypes"
+    ]
+  },
+  "src/ui/controllers/routerSessionActions.ts": {
+    "relPath": "src/ui/controllers/routerSessionActions.ts",
+    "relDir": "src/ui/controllers",
+    "fileName": "routerSessionActions.ts",
+    "lineCount": 56,
+    "size": 2351,
+    "mtimeMs": 1797379788000,
+    "exports": [
+      "applySelectedSession",
+      "steerActiveTurn",
+      "clearActiveChat"
+    ],
+    "imports": [
+      "../../infra/storage/scratchpad",
+      "../../infra/storage/scratchpadLogs",
+      "../../infra/storage/sessions",
+      "./providerContext"
+    ]
+  },
+  "src/ui/controllers/sessionController.ts": {
+    "relPath": "src/ui/controllers/sessionController.ts",
+    "relDir": "src/ui/controllers",
+    "fileName": "sessionController.ts",
+    "lineCount": 95,
+    "size": 5416,
+    "mtimeMs": 1797729488000,
+    "exports": [
+      "SessionController"
+    ],
+    "imports": [
+      "../../infra/llm/types",
+      "../../tools/diffProvider",
+      "../../infra/storage/scratchpad",
+      "../../infra/storage/sessions",
+      "../../tools/tools",
+      "../workspace/changedFiles",
+      "../workspace/sessionPicker",
+      "./sessionHelpers"
+    ]
+  },
+  "src/ui/controllers/sessionHelpers.ts": {
+    "relPath": "src/ui/controllers/sessionHelpers.ts",
+    "relDir": "src/ui/controllers",
+    "fileName": "sessionHelpers.ts",
+    "lineCount": 67,
+    "size": 2426,
+    "mtimeMs": 1797369234000,
+    "exports": [
+      "mapRestoredPendingChanges",
+      "trimBoundedMap",
+      "buildChatSessionRecord",
+      "revertTurnSnapshots"
+    ],
+    "imports": [
+      "../../infra/llm/types",
+      "../../infra/storage/scratchpad",
+      "../../infra/storage/sessions",
+      "../../tools/tools",
+      "../workspace/changedFiles"
+    ]
+  },
+  "src/ui/controllers/slashCommands.ts": {
+    "relPath": "src/ui/controllers/slashCommands.ts",
+    "relDir": "src/ui/controllers",
+    "fileName": "slashCommands.ts",
+    "lineCount": 67,
+    "size": 3722,
+    "mtimeMs": 1797369096000,
+    "exports": [
+      "tryHandleSlashCommand"
+    ],
+    "imports": [
+      "../../infra/storage/scratchpad",
+      "../../core/config/themeConfig",
+      "../../tools/gitSelfChanges",
+      "../../extensions/extensionRegistry",
+      "./slashCommandTypes",
+      "./slashExtensionCommands"
+    ]
+  },
+  "src/ui/controllers/slashCommandTypes.ts": {
+    "relPath": "src/ui/controllers/slashCommandTypes.ts",
+    "relDir": "src/ui/controllers",
+    "fileName": "slashCommandTypes.ts",
+    "lineCount": 23,
+    "size": 721,
+    "mtimeMs": 1797369090000,
+    "exports": [
+      "SlashCommandHost",
+      "BuiltinSlashHandler"
+    ],
+    "imports": [
+      "../../infra/llm/types"
+    ]
+  },
+  "src/ui/controllers/slashExtensionCommands.ts": {
+    "relPath": "src/ui/controllers/slashExtensionCommands.ts",
+    "relDir": "src/ui/controllers",
+    "fileName": "slashExtensionCommands.ts",
+    "lineCount": 73,
+    "size": 4767,
+    "mtimeMs": 1797369092000,
+    "exports": [
+      "handlePipelineSlash",
+      "handlePersonaSlash",
+      "handleMcpSlash",
+      "handleSkillsSlash",
+      "handlePromptsSlash",
+      "handleRefreshPersonasSlash",
+      "handleRulesetSlash"
+    ],
+    "imports": [
+      "../../core/config/ruleset",
+      "../../extensions/promptsLoader",
+      "../../extensions/skillsLoader",
+      "../../infra/mcp/mcpManager",
+      "../../personas/personas",
+      "../../pipelines/pipelines",
+      "./slashCommandTypes"
+    ]
+  },
+  "src/ui/controllers/ttsController.ts": {
+    "relPath": "src/ui/controllers/ttsController.ts",
+    "relDir": "src/ui/controllers",
+    "fileName": "ttsController.ts",
+    "lineCount": 80,
+    "size": 3807,
+    "mtimeMs": 1797745544000,
+    "exports": [
+      "isTtsEnabled",
+      "setTtsEnabled",
+      "setTtsSpeed",
+      "stopTts",
+      "speakPeerText"
+    ],
+    "imports": [
+      "../../core/logging/logger",
+      "../../infra/voice/kokoroTts",
+      "../../infra/voice/nativeAudioPlayer"
+    ]
+  },
+  "src/ui/controllers/ttsStreamBuffer.ts": {
+    "relPath": "src/ui/controllers/ttsStreamBuffer.ts",
+    "relDir": "src/ui/controllers",
+    "fileName": "ttsStreamBuffer.ts",
+    "lineCount": 48,
+    "size": 1386,
+    "mtimeMs": 1797745544000,
+    "exports": [
+      "TtsStreamBuffer",
+      "createTtsStreamBuffer"
+    ],
+    "imports": []
+  },
+  "src/ui/controllers/turnContextBuilder.ts": {
+    "relPath": "src/ui/controllers/turnContextBuilder.ts",
+    "relDir": "src/ui/controllers",
+    "fileName": "turnContextBuilder.ts",
+    "lineCount": 92,
+    "size": 4665,
+    "mtimeMs": 1797728020000,
+    "exports": [
+      "assembleTurnContextBlocks",
+      "createDoubtWaiter",
+      "compactHistoryIfNearLimit",
+      "emitTurnLoadingPulse",
+      "runMethodologyDiscovery"
+    ],
+    "imports": [
+      "../../infra/llm/types",
+      "../../engine/context/context",
+      "../../engine/context/compactor",
+      "../../engine/loop/loop",
+      "../../engine/context/loadingCompanionLlm",
+      "../../engine/context/smartMentions",
+      "../../engine/modes/udd/uddPrompt",
+      "../../extensions/skillsLoader"
+    ]
+  },
+  "src/ui/controllers/turnSetup.ts": {
+    "relPath": "src/ui/controllers/turnSetup.ts",
+    "relDir": "src/ui/controllers",
+    "fileName": "turnSetup.ts",
+    "lineCount": 47,
+    "size": 2278,
+    "mtimeMs": 1797369088000,
+    "exports": [
+      "buildRecentChatDigest",
+      "runMethodologyDiscoveryStep"
+    ],
+    "imports": [
+      "../../infra/llm/client",
+      "../../infra/llm/types",
+      "../../engine/routing/methodology",
+      "../workspace/projectSetup",
+      "../workspace/targetFolderPicker"
+    ]
+  },
+  "src/ui/controllers/userMessagePipeline.ts": {
+    "relPath": "src/ui/controllers/userMessagePipeline.ts",
+    "relDir": "src/ui/controllers",
+    "fileName": "userMessagePipeline.ts",
+    "lineCount": 101,
+    "size": 9898,
+    "mtimeMs": 1797666258000,
+    "exports": [
+      "UserMessagePipelineState",
+      "runUserMessagePipeline"
+    ],
+    "imports": [
+      "../../infra/llm/types",
+      "../../engine/routing/intentRouter",
+      "../../engine/routing/intentClarifier",
+      "../../engine/routing/taskDecomposer",
+      "../../personas/personas",
+      "../../engine/context/groundingPack",
+      "../../infra/storage/projectPad",
+      "../../infra/storage/scratchpadLogs"
+    ]
+  },
+  "src/ui/runners/agentTurnPostActions.ts": {
+    "relPath": "src/ui/runners/agentTurnPostActions.ts",
+    "relDir": "src/ui/runners",
+    "fileName": "agentTurnPostActions.ts",
+    "lineCount": 67,
+    "size": 3452,
+    "mtimeMs": 1797369158000,
+    "exports": [
+      "reportMaxStepsReached",
+      "runPostTurnVerify",
+      "recordTaskTurnCompletion"
+    ],
+    "imports": [
+      "../../infra/llm/types",
+      "../../personas/personas",
+      "../../core/config/contextConfigTypes",
+      "../../core/config/contextConfig",
+      "../../infra/storage/scratchpad",
+      "../../tools/terminalExec",
+      "../../tools/tools",
+      "./agentTurnTypes"
+    ]
+  },
+  "src/ui/runners/agentTurnRunner.ts": {
+    "relPath": "src/ui/runners/agentTurnRunner.ts",
+    "relDir": "src/ui/runners",
+    "fileName": "agentTurnRunner.ts",
+    "lineCount": 101,
+    "size": 7435,
+    "mtimeMs": 1797745544000,
+    "exports": [
+      "runNormalAgentTurn"
+    ],
+    "imports": [
+      "../../infra/llm/types",
+      "../../engine/loop/loop",
+      "../../core/config/contextConfigTypes",
+      "../../personas/personas",
+      "../../engine/routing/preprocess",
+      "../../infra/storage/scratchpad",
+      "../../engine/loop/streamBatcher",
+      "../../core/config/contextConfig"
+    ]
+  },
+  "src/ui/runners/agentTurnTypes.ts": {
+    "relPath": "src/ui/runners/agentTurnTypes.ts",
+    "relDir": "src/ui/runners",
+    "fileName": "agentTurnTypes.ts",
+    "lineCount": 29,
+    "size": 1317,
+    "mtimeMs": 1797379788000,
+    "exports": [
+      "AgentTurnHost"
+    ],
+    "imports": [
+      "../../engine/loop/loopHelpers",
+      "../../infra/llm/client",
+      "../../infra/llm/types",
+      "../../tools/diffProvider",
+      "../../infra/storage/sessions",
+      "../../tools/tools"
+    ]
+  },
+  "src/ui/runners/autoHost.ts": {
+    "relPath": "src/ui/runners/autoHost.ts",
+    "relDir": "src/ui/runners",
+    "fileName": "autoHost.ts",
+    "lineCount": 53,
+    "size": 1803,
+    "mtimeMs": 1797385862000,
+    "exports": [
+      "runAutoTurn"
+    ],
+    "imports": [
+      "../../core/host/runtimeHost",
+      "../../engine/modes/auto/autoStateMachine",
+      "../../engine/modes/auto/taskLedger",
+      "../controllers/providerContext",
+      "./runnerHelpers"
+    ]
+  },
+  "src/ui/runners/expressCompletion.ts": {
+    "relPath": "src/ui/runners/expressCompletion.ts",
+    "relDir": "src/ui/runners",
+    "fileName": "expressCompletion.ts",
+    "lineCount": 53,
+    "size": 2735,
+    "mtimeMs": 1797369162000,
+    "exports": [
+      "finalizeExpressExecution",
+      "handlePushSelfChanges"
+    ],
+    "imports": [
+      "../../engine/modes/express/express",
+      "../../infra/storage/projectIndex",
+      "../../infra/storage/projectPad",
+      "../../infra/storage/scratchpad",
+      "../../tools/gitSelfChanges",
+      "./expressPlanRunner"
+    ]
+  },
+  "src/ui/runners/expressPlanRunner.ts": {
+    "relPath": "src/ui/runners/expressPlanRunner.ts",
+    "relDir": "src/ui/runners",
+    "fileName": "expressPlanRunner.ts",
+    "lineCount": 98,
+    "size": 3967,
+    "mtimeMs": 1797149008000,
+    "exports": [
+      "ExpressHost",
+      "startOrRefineExpressPlan"
+    ],
+    "imports": [
+      "../../engine/loop/loopHelpers",
+      "../../infra/llm/client",
+      "../../infra/llm/types",
+      "../../tools/diffProvider",
+      "../../personas/personas",
+      "../../engine/modes/express/express",
+      "../../engine/routing/methodology",
+      "../../tools/tools"
+    ]
+  },
+  "src/ui/runners/expressRunner.ts": {
+    "relPath": "src/ui/runners/expressRunner.ts",
+    "relDir": "src/ui/runners",
+    "fileName": "expressRunner.ts",
+    "lineCount": 82,
+    "size": 3937,
+    "mtimeMs": 1797369162000,
+    "exports": [
+      "executeExpressPlan"
+    ],
+    "imports": [
+      "../../core/config/contextConfigTypes",
+      "../../infra/llm/types",
+      "../../engine/modes/express/express",
+      "../../infra/storage/scratchpad",
+      "../../engine/loop/streamBatcher",
+      "../../core/logging/logger",
+      "./expressCompletion",
+      "./expressPlanRunner"
+    ]
+  },
+  "src/ui/runners/harnessAutoResume.ts": {
+    "relPath": "src/ui/runners/harnessAutoResume.ts",
+    "relDir": "src/ui/runners",
+    "fileName": "harnessAutoResume.ts",
+    "lineCount": 71,
+    "size": 3290,
+    "mtimeMs": 1797467028000,
+    "exports": [
+      "runWithAutoResume"
+    ],
+    "imports": [
+      "../../infra/llm/clientNetwork"
+    ]
+  },
+  "src/ui/runners/harnessHost.ts": {
+    "relPath": "src/ui/runners/harnessHost.ts",
+    "relDir": "src/ui/runners",
+    "fileName": "harnessHost.ts",
+    "lineCount": 95,
+    "size": 4803,
+    "mtimeMs": 1797506874000,
+    "exports": [
+      "runHarnessTurn"
+    ],
+    "imports": [
+      "../../infra/llm/types",
+      "../../engine/modes/harness/harnessRunner",
+      "../../tools/webTools",
+      "../controllers/providerContext",
+      "./harnessAutoResume",
+      "./runnerHelpers"
+    ]
+  },
+  "src/ui/runners/modeInputTypes.ts": {
+    "relPath": "src/ui/runners/modeInputTypes.ts",
+    "relDir": "src/ui/runners",
+    "fileName": "modeInputTypes.ts",
+    "lineCount": 15,
+    "size": 453,
+    "mtimeMs": 1797369150000,
+    "exports": [
+      "UiModeInput"
+    ],
+    "imports": [
+      "../../personas/personas",
+      "../../engine/modes/modeRegistry",
+      "../controllers/providerHosts"
+    ]
+  },
+  "src/ui/runners/pipelineHost.ts": {
+    "relPath": "src/ui/runners/pipelineHost.ts",
+    "relDir": "src/ui/runners",
+    "fileName": "pipelineHost.ts",
+    "lineCount": 86,
+    "size": 3494,
+    "mtimeMs": 1797287184000,
+    "exports": [
+      "runPipelineTurn"
+    ],
+    "imports": [
+      "../../infra/llm/types",
+      "../../pipelines/pipelines",
+      "../../pipelines/pipelineRunner",
+      "../controllers/providerContext"
+    ]
+  },
+  "src/ui/runners/probeHost.ts": {
+    "relPath": "src/ui/runners/probeHost.ts",
+    "relDir": "src/ui/runners",
+    "fileName": "probeHost.ts",
+    "lineCount": 53,
+    "size": 1809,
+    "mtimeMs": 1797385864000,
+    "exports": [
+      "runProbeTurn"
+    ],
+    "imports": [
+      "../../core/host/runtimeHost",
+      "../../engine/modes/probe/probeLedger",
+      "../../engine/modes/probe/probeStateMachine",
+      "../controllers/providerContext",
+      "./runnerHelpers"
+    ]
+  },
+  "src/ui/runners/registerModes.ts": {
+    "relPath": "src/ui/runners/registerModes.ts",
+    "relDir": "src/ui/runners",
+    "fileName": "registerModes.ts",
+    "lineCount": 83,
+    "size": 4328,
+    "mtimeMs": 1797729370000,
+    "exports": [
+      "ensureBuiltinModesRegistered"
+    ],
+    "imports": [
+      "../../engine/modes/modeRegistry",
+      "../../engine/modes/auto/taskLedger",
+      "../../engine/modes/probe/probeLedger",
+      "../controllers/providerHosts",
+      "./autoHost",
+      "./expressRunner",
+      "./harnessHost",
+      "./modeInputTypes"
+    ]
+  },
+  "src/ui/runners/runnerHelpers.ts": {
+    "relPath": "src/ui/runners/runnerHelpers.ts",
+    "relDir": "src/ui/runners",
+    "fileName": "runnerHelpers.ts",
+    "lineCount": 54,
+    "size": 1976,
+    "mtimeMs": 1797385858000,
+    "exports": [
+      "createRunnerPostWithHistory",
+      "finalizeStateMachineTurn"
+    ],
+    "imports": [
+      "../../infra/storage/projectIndex",
+      "../../infra/storage/projectPad",
+      "../../infra/storage/scratchpad",
+      "../../tools/tools",
+      "../controllers/providerContext"
+    ]
+  },
+  "src/ui/runners/uddHost.ts": {
+    "relPath": "src/ui/runners/uddHost.ts",
+    "relDir": "src/ui/runners",
+    "fileName": "uddHost.ts",
+    "lineCount": 67,
+    "size": 2709,
+    "mtimeMs": 1797730588000,
+    "exports": [
+      "runUddTurn"
+    ],
+    "imports": [
+      "../controllers/ttsController",
+      "../../core/host/runtimeHost",
+      "../../engine/modes/udd/uddStateMachine",
+      "../../tools/webTools",
+      "../controllers/providerContext",
+      "./runnerHelpers"
+    ]
+  },
+  "src/ui/sidebar/attentionNotifier.ts": {
+    "relPath": "src/ui/sidebar/attentionNotifier.ts",
+    "relDir": "src/ui/sidebar",
+    "fileName": "attentionNotifier.ts",
+    "lineCount": 66,
+    "size": 2113,
+    "mtimeMs": 1797293458000,
+    "exports": [
+      "AttentionNotifier"
+    ],
+    "imports": []
+  },
+  "src/ui/sidebar/messageRouter.ts": {
+    "relPath": "src/ui/sidebar/messageRouter.ts",
+    "relDir": "src/ui/sidebar",
+    "fileName": "messageRouter.ts",
+    "lineCount": 100,
+    "size": 6315,
+    "mtimeMs": 1797745512000,
+    "exports": [
+      "routeWebviewMessage",
+      "showWebviewErrorToast"
+    ],
+    "imports": [
+      "../controllers/ttsController",
+      "../../infra/llm/types",
+      "../../core/config/themeConfig",
+      "../../tools/terminalRunner",
+      "../../tools/terminalExec",
+      "../../core/logging/logger",
+      "./settingsSync",
+      "./messageRouterTypes"
+    ]
+  },
+  "src/ui/sidebar/messageRouterTypes.ts": {
+    "relPath": "src/ui/sidebar/messageRouterTypes.ts",
+    "relDir": "src/ui/sidebar",
+    "fileName": "messageRouterTypes.ts",
+    "lineCount": 50,
+    "size": 2134,
+    "mtimeMs": 1797745512000,
+    "exports": [
+      "MessageRouterHost"
+    ],
+    "imports": [
+      "../../infra/llm/types"
+    ]
+  },
+  "src/ui/sidebar/settingsHtml.ts": {
+    "relPath": "src/ui/sidebar/settingsHtml.ts",
+    "relDir": "src/ui/sidebar",
+    "fileName": "settingsHtml.ts",
+    "lineCount": 89,
+    "size": 12325,
+    "mtimeMs": 1797656004000,
+    "exports": [
+      "renderSettingsPopoverHtml"
+    ],
+    "imports": []
+  },
+  "src/ui/sidebar/settingsPayload.ts": {
+    "relPath": "src/ui/sidebar/settingsPayload.ts",
+    "relDir": "src/ui/sidebar",
+    "fileName": "settingsPayload.ts",
+    "lineCount": 90,
+    "size": 3706,
+    "mtimeMs": 1797506814000,
+    "exports": [
+      "PerformanceProfile",
+      "LoadingGameMode",
+      "UiSettingsPayload",
+      "PERF_PRESETS",
+      "pickModelForSetting"
+    ],
+    "imports": []
+  },
+  "src/ui/sidebar/settingsSync.ts": {
+    "relPath": "src/ui/sidebar/settingsSync.ts",
+    "relDir": "src/ui/sidebar",
+    "fileName": "settingsSync.ts",
+    "lineCount": 89,
+    "size": 5428,
+    "mtimeMs": 1797506814000,
+    "exports": [
+      "readUiSettingsPayload",
+      "applyUiSettingUpdate"
+    ],
+    "imports": [
+      "../../core/config/themeConfig",
+      "../../core/config/settingsSchema",
+      "../../core/config/providerSync",
+      "./settingsPayload"
+    ]
+  },
+  "src/ui/sidebar/sidebarContext.ts": {
+    "relPath": "src/ui/sidebar/sidebarContext.ts",
+    "relDir": "src/ui/sidebar",
+    "fileName": "sidebarContext.ts",
+    "lineCount": 96,
+    "size": 4395,
+    "mtimeMs": 1797369072000,
+    "exports": [
+      "SidebarStateAccess",
+      "buildSidebarProviderContext"
+    ],
+    "imports": [
+      "../../infra/llm/client",
+      "../../infra/llm/types",
+      "../../infra/platform/stt",
+      "../../personas/personas",
+      "../../tools/diffProvider",
+      "../controllers/modelController",
+      "../controllers/providerHosts",
+      "../controllers/sessionController"
+    ]
+  },
+  "src/ui/sidebar/sidebarDebugReport.ts": {
+    "relPath": "src/ui/sidebar/sidebarDebugReport.ts",
+    "relDir": "src/ui/sidebar",
+    "fileName": "sidebarDebugReport.ts",
+    "lineCount": 45,
+    "size": 1852,
+    "mtimeMs": 1797369220000,
+    "exports": [
+      "copySidebarDebugReport",
+      "createSidebarDebugReport"
+    ],
+    "imports": [
+      "../../infra/llm/types",
+      "../../infra/platform/debugReport",
+      "../controllers/modelController"
+    ]
+  },
+  "src/ui/sidebar/sidebarLifecycle.ts": {
+    "relPath": "src/ui/sidebar/sidebarLifecycle.ts",
+    "relDir": "src/ui/sidebar",
+    "fileName": "sidebarLifecycle.ts",
+    "lineCount": 95,
+    "size": 4801,
+    "mtimeMs": 1797381128000,
+    "exports": [
+      "SidebarLifecycleDeps",
+      "initializeSidebarView",
+      "runSidebarCompaction"
+    ],
+    "imports": [
+      "../../infra/llm/client",
+      "../../infra/llm/types",
+      "../../engine/context/compactor",
+      "../../engine/context/loadingCompanion",
+      "../../engine/context/loadingCompanionLlm",
+      "../../core/logging/logger",
+      "../../core/config/themeConfig",
+      "../../infra/storage/sessions"
+    ]
+  },
+  "src/ui/sidebar/SidebarProvider.ts": {
+    "relPath": "src/ui/sidebar/SidebarProvider.ts",
+    "relDir": "src/ui/sidebar",
+    "fileName": "SidebarProvider.ts",
+    "lineCount": 101,
+    "size": 7923,
+    "mtimeMs": 1797656004000,
+    "exports": [
+      "SidebarProvider"
+    ],
+    "imports": [
+      "../../infra/llm/client",
+      "../../infra/llm/types",
+      "../../tools/diffProvider",
+      "../../engine/modes/inline/inlineEdit",
+      "../../infra/platform/stt",
+      "../../personas/personas",
+      "./attentionNotifier",
+      "../workspace/attachments"
+    ]
+  },
+  "src/ui/sidebar/sidebarWebviewMount.ts": {
+    "relPath": "src/ui/sidebar/sidebarWebviewMount.ts",
+    "relDir": "src/ui/sidebar",
+    "fileName": "sidebarWebviewMount.ts",
+    "lineCount": 41,
+    "size": 1945,
+    "mtimeMs": 1797369388000,
+    "exports": [
+      "SidebarWebviewMountDeps",
+      "mountSidebarWebview",
+      "attachActiveEditorSelection"
+    ],
+    "imports": [
+      "../../core/logging/logger",
+      "../controllers/providerHosts",
+      "../workspace/editorContext",
+      "./attentionNotifier",
+      "./messageRouter",
+      "./sidebarLifecycle",
+      "./webviewHtml"
+    ]
+  },
+  "src/ui/sidebar/statusBarMenu.ts": {
+    "relPath": "src/ui/sidebar/statusBarMenu.ts",
+    "relDir": "src/ui/sidebar",
+    "fileName": "statusBarMenu.ts",
+    "lineCount": 34,
+    "size": 1160,
+    "mtimeMs": 1797656004000,
+    "exports": [
+      "showStudioCompanionQuickMenu",
+      "createStudioCompanionStatusBar"
+    ],
+    "imports": [
+      "./statusBarQuickPick"
+    ]
+  },
+  "src/ui/sidebar/statusBarMenuData.ts": {
+    "relPath": "src/ui/sidebar/statusBarMenuData.ts",
+    "relDir": "src/ui/sidebar",
+    "fileName": "statusBarMenuData.ts",
+    "lineCount": 76,
+    "size": 5097,
+    "mtimeMs": 1797656004000,
+    "exports": [
+      "MenuEntry",
+      "MenuCategory",
+      "MENU_CATEGORIES"
+    ],
+    "imports": []
+  },
+  "src/ui/sidebar/statusBarQuickPick.ts": {
+    "relPath": "src/ui/sidebar/statusBarQuickPick.ts",
+    "relDir": "src/ui/sidebar",
+    "fileName": "statusBarQuickPick.ts",
+    "lineCount": 91,
+    "size": 2911,
+    "mtimeMs": 1797369046000,
+    "exports": [
+      "stripCodicon",
+      "pickMenuEntry",
+      "buildAllCommandsItems",
+      "pickMenuCategory"
+    ],
+    "imports": [
+      "./statusBarMenuData"
+    ]
+  },
+  "src/ui/sidebar/webviewHtml.ts": {
+    "relPath": "src/ui/sidebar/webviewHtml.ts",
+    "relDir": "src/ui/sidebar",
+    "fileName": "webviewHtml.ts",
+    "lineCount": 96,
+    "size": 8032,
+    "mtimeMs": 1797745512000,
+    "exports": [
+      "getNonce",
+      "getWebviewHtml"
+    ],
+    "imports": [
+      "./settingsHtml",
+      "./webviewIcons"
+    ]
+  },
+  "src/ui/sidebar/webviewIcons.ts": {
+    "relPath": "src/ui/sidebar/webviewIcons.ts",
+    "relDir": "src/ui/sidebar",
+    "fileName": "webviewIcons.ts",
+    "lineCount": 14,
+    "size": 1816,
+    "mtimeMs": 1797369054000,
+    "exports": [
+      "ICON_REFRESH",
+      "ICON_SESSIONS",
+      "ICON_SETTINGS",
+      "ICON_PLUS",
+      "ICON_ATTACH",
+      "ICON_MIC",
+      "ICON_SEND"
+    ],
+    "imports": []
+  },
+  "src/ui/workspace/attachmentContext.ts": {
+    "relPath": "src/ui/workspace/attachmentContext.ts",
+    "relDir": "src/ui/workspace",
+    "fileName": "attachmentContext.ts",
+    "lineCount": 38,
+    "size": 1865,
+    "mtimeMs": 1797369178000,
+    "exports": [
+      "computeAttachmentTokens",
+      "buildAttachmentContextBlocks"
+    ],
+    "imports": [
+      "../../engine/context/context",
+      "../../core/permissions/secretGuard",
+      "../../infra/llm/types"
+    ]
+  },
+  "src/ui/workspace/attachmentIO.ts": {
+    "relPath": "src/ui/workspace/attachmentIO.ts",
+    "relDir": "src/ui/workspace",
+    "fileName": "attachmentIO.ts",
+    "lineCount": 84,
+    "size": 3089,
+    "mtimeMs": 1797369178000,
+    "exports": [
+      "tryReadImageUri",
+      "loadAttachmentsFromList",
+      "parseRawToUri",
+      "reportAttachFailure"
+    ],
+    "imports": [
+      "../../engine/context/context",
+      "./editorContext",
+      "../../core/permissions/secretGuard",
+      "../../tools/tools",
+      "../../core/logging/logger",
+      "./attachmentPicker"
+    ]
+  },
+  "src/ui/workspace/attachmentPicker.ts": {
+    "relPath": "src/ui/workspace/attachmentPicker.ts",
+    "relDir": "src/ui/workspace",
+    "fileName": "attachmentPicker.ts",
+    "lineCount": 28,
+    "size": 1133,
+    "mtimeMs": 1797369172000,
+    "exports": [
+      "pickWorkspaceFilesForAttachment"
+    ],
+    "imports": [
+      "../../engine/context/context",
+      "../../core/permissions/secretGuard",
+      "./editorContext"
+    ]
+  },
+  "src/ui/workspace/attachments.ts": {
+    "relPath": "src/ui/workspace/attachments.ts",
+    "relDir": "src/ui/workspace",
+    "fileName": "attachments.ts",
+    "lineCount": 98,
+    "size": 6336,
+    "mtimeMs": 1797369252000,
+    "exports": [
+      "AttachmentUpdateHost",
+      "AttachmentManager"
+    ],
+    "imports": [
+      "../../engine/context/context",
+      "./editorContext",
+      "../../core/permissions/secretGuard",
+      "../../tools/tools",
+      "../../infra/llm/types",
+      "./attachmentIO",
+      "./attachmentContext"
+    ]
+  },
+  "src/ui/workspace/changedFileRecords.ts": {
+    "relPath": "src/ui/workspace/changedFileRecords.ts",
+    "relDir": "src/ui/workspace",
+    "fileName": "changedFileRecords.ts",
+    "lineCount": 54,
+    "size": 1462,
+    "mtimeMs": 1797729792000,
+    "exports": [
+      "ChangedFileRecord",
+      "recordSnapshotDeltas"
+    ],
+    "imports": [
+      "../../infra/storage/scratchpad",
+      "../../tools/tools"
+    ]
+  },
+  "src/ui/workspace/changedFiles.ts": {
+    "relPath": "src/ui/workspace/changedFiles.ts",
+    "relDir": "src/ui/workspace",
+    "fileName": "changedFiles.ts",
+    "lineCount": 70,
+    "size": 2317,
+    "mtimeMs": 1797729792000,
+    "exports": [
+      "ChangedFilesManager"
+    ],
+    "imports": [
+      "../../tools/diffProvider",
+      "../../tools/tools",
+      "./changedFileRecords"
+    ]
+  },
+  "src/ui/workspace/editorContext.ts": {
+    "relPath": "src/ui/workspace/editorContext.ts",
+    "relDir": "src/ui/workspace",
+    "fileName": "editorContext.ts",
+    "lineCount": 62,
+    "size": 2085,
+    "mtimeMs": 1797204804000,
+    "exports": [
+      "getActiveSelection",
+      "getActiveFileSnapshot",
+      "readUriAsAttachment"
+    ],
+    "imports": [
+      "../../engine/context/context"
+    ]
+  },
+  "src/ui/workspace/extensionConfigCommands.ts": {
+    "relPath": "src/ui/workspace/extensionConfigCommands.ts",
+    "relDir": "src/ui/workspace",
+    "fileName": "extensionConfigCommands.ts",
+    "lineCount": 72,
+    "size": 4927,
+    "mtimeMs": 1797369222000,
+    "exports": [
+      "createPersonaCommand",
+      "createPipelineCommand",
+      "editThemeConfigCommand",
+      "editDesignRulesCommand",
+      "editRulesetCommand",
+      "editSystemPromptCommand"
+    ],
+    "imports": [
+      "../../core/config/ruleset",
+      "../../core/config/themeConfig",
+      "../../personas/personas",
+      "../../pipelines/pipelines"
+    ]
+  },
+  "src/ui/workspace/extensionProjectCommands.ts": {
+    "relPath": "src/ui/workspace/extensionProjectCommands.ts",
+    "relDir": "src/ui/workspace",
+    "fileName": "extensionProjectCommands.ts",
+    "lineCount": 49,
+    "size": 2465,
+    "mtimeMs": 1797369012000,
+    "exports": [
+      "buildProjectFileIndexCommand",
+      "indexProjectCommand",
+      "launchPhoenixCommand"
+    ],
+    "imports": [
+      "../../core/config/sttConfig",
+      "../../core/logging/logger",
+      "../../infra/storage/projectIndex",
+      "../../infra/storage/projectPad",
+      "../sidebar/SidebarProvider"
+    ]
+  },
+  "src/ui/workspace/projectSetup.ts": {
+    "relPath": "src/ui/workspace/projectSetup.ts",
+    "relDir": "src/ui/workspace",
+    "fileName": "projectSetup.ts",
+    "lineCount": 68,
+    "size": 3105,
+    "mtimeMs": 1797204534000,
+    "exports": [
+      "ensureProjectGuidance",
+      "exportChatTranscript"
+    ],
+    "imports": [
+      "../../infra/llm/client",
+      "../../infra/llm/types",
+      "../../core/config/ruleset",
+      "../../infra/storage/sessions"
+    ]
+  },
+  "src/ui/workspace/searxngCommand.ts": {
+    "relPath": "src/ui/workspace/searxngCommand.ts",
+    "relDir": "src/ui/workspace",
+    "fileName": "searxngCommand.ts",
+    "lineCount": 65,
+    "size": 2717,
+    "mtimeMs": 1797506814000,
+    "exports": [
+      "setupSearxngCommand"
+    ],
+    "imports": [
+      "../../core/config/sttConfig"
+    ]
+  },
+  "src/ui/workspace/sessionPicker.ts": {
+    "relPath": "src/ui/workspace/sessionPicker.ts",
+    "relDir": "src/ui/workspace",
+    "fileName": "sessionPicker.ts",
+    "lineCount": 61,
+    "size": 1982,
+    "mtimeMs": 1797369198000,
+    "exports": [
+      "showSessionsQuickPick"
+    ],
+    "imports": [
+      "../../infra/storage/sessions",
+      "./sessionPickerActions"
+    ]
+  },
+  "src/ui/workspace/sessionPickerActions.ts": {
+    "relPath": "src/ui/workspace/sessionPickerActions.ts",
+    "relDir": "src/ui/workspace",
+    "fileName": "sessionPickerActions.ts",
+    "lineCount": 72,
+    "size": 3192,
+    "mtimeMs": 1797369196000,
+    "exports": [
+      "SessionPickerHost",
+      "SessionPickItem",
+      "buildSessionPickItems",
+      "deleteAllOlderSessions",
+      "deleteSelectedSessions"
+    ],
+    "imports": [
+      "../../infra/storage/sessions"
+    ]
+  },
+  "src/ui/workspace/shortcutActions.ts": {
+    "relPath": "src/ui/workspace/shortcutActions.ts",
+    "relDir": "src/ui/workspace",
+    "fileName": "shortcutActions.ts",
+    "lineCount": 32,
+    "size": 1566,
+    "mtimeMs": 1797655994000,
+    "exports": [
+      "registerAquariumShortcutCommands"
+    ],
+    "imports": [
+      "../sidebar/SidebarProvider",
+      "type"
+    ]
+  },
+  "src/ui/workspace/targetFolderPicker.ts": {
+    "relPath": "src/ui/workspace/targetFolderPicker.ts",
+    "relDir": "src/ui/workspace",
+    "fileName": "targetFolderPicker.ts",
+    "lineCount": 69,
+    "size": 3338,
+    "mtimeMs": 1797369084000,
+    "exports": [
+      "resolveTargetFolderIfNeeded"
+    ],
+    "imports": [
+      "../../infra/llm/types",
+      "../../infra/storage/scratchpad"
+    ]
+  },
+  "src/ui/workspace/workspaceActions.ts": {
+    "relPath": "src/ui/workspace/workspaceActions.ts",
+    "relDir": "src/ui/workspace",
+    "fileName": "workspaceActions.ts",
+    "lineCount": 78,
+    "size": 4034,
+    "mtimeMs": 1797655994000,
+    "exports": [
+      "emitWorkspaceFileList",
+      "emitPersonaList",
+      "emitPipelineList",
+      "openWorkspaceFilePath",
+      "openHandoffDoc",
+      "insertCodeInEditor",
+      "startMicRecording",
+      "stopMicRecording",
+      "toggleMicRecording"
+    ],
+    "imports": [
+      "../../personas/personas",
+      "../../pipelines/pipelines",
+      "../../infra/storage/scratchpad",
+      "../../infra/platform/stt",
+      "../../tools/tools",
+      "../../core/logging/logger"
+    ]
+  },
+  "src/ui/workspace/workspaceEvents.ts": {
+    "relPath": "src/ui/workspace/workspaceEvents.ts",
+    "relDir": "src/ui/workspace",
+    "fileName": "workspaceEvents.ts",
+    "lineCount": 83,
+    "size": 3685,
+    "mtimeMs": 1797369194000,
+    "exports": [
+      "registerWorkspaceWatchers"
+    ],
+    "imports": [
+      "../../infra/llm/client",
+      "../../core/config/contextConfig",
+      "../../personas/personas",
+      "../../pipelines/pipelines",
+      "../../core/config/ruleset",
+      "../../core/config/themeConfig",
+      "../../tools/tools",
+      "./workspaceActions"
+    ]
+  },
+  "src/workers/repoWorker.ts": {
+    "relPath": "src/workers/repoWorker.ts",
+    "relDir": "src/workers",
+    "fileName": "repoWorker.ts",
+    "lineCount": 77,
+    "size": 2763,
+    "mtimeMs": 1797126392000,
+    "exports": [],
+    "imports": [
+      "../infra/storage/projectPadScanner"
+    ]
+  },
+  "tsconfig.json": {
+    "relPath": "tsconfig.json",
+    "relDir": "(root)",
+    "fileName": "tsconfig.json",
+    "lineCount": 16,
+    "size": 355,
+    "mtimeMs": 1796959694000,
+    "exports": [],
+    "imports": []
+  },
+  "webview-ui/autocomplete.ts": {
+    "relPath": "webview-ui/autocomplete.ts",
+    "relDir": "webview-ui",
+    "fileName": "autocomplete.ts",
+    "lineCount": 94,
+    "size": 3713,
+    "mtimeMs": 1797369214000,
+    "exports": [
+      "AutocompleteController",
+      "createAutocompleteController"
+    ],
+    "imports": [
+      "./autocompleteMatch",
+      "./autocompleteMenuDom"
+    ]
+  },
+  "webview-ui/autocompleteMatch.ts": {
+    "relPath": "webview-ui/autocompleteMatch.ts",
+    "relDir": "webview-ui",
+    "fileName": "autocompleteMatch.ts",
+    "lineCount": 74,
+    "size": 3083,
+    "mtimeMs": 1797369208000,
+    "exports": [
+      "SMART_MENTIONS",
+      "matchWorkspaceFiles",
+      "AutocompleteMatchResult",
+      "resolveAutocompleteMatch",
+      "resolveInsertedToken"
+    ],
+    "imports": [
+      "./autocompleteMenuDom",
+      "type"
+    ]
+  },
+  "webview-ui/autocompleteMenuDom.ts": {
+    "relPath": "webview-ui/autocompleteMenuDom.ts",
+    "relDir": "webview-ui",
+    "fileName": "autocompleteMenuDom.ts",
+    "lineCount": 71,
+    "size": 2247,
+    "mtimeMs": 1797369062000,
+    "exports": [
+      "PersonaItem",
+      "SlashItem",
+      "AutocompleteMode",
+      "renderAutocompleteMenu"
+    ],
+    "imports": []
+  },
+  "webview-ui/changedFilesTray.ts": {
+    "relPath": "webview-ui/changedFilesTray.ts",
+    "relDir": "webview-ui",
+    "fileName": "changedFilesTray.ts",
+    "lineCount": 84,
+    "size": 3240,
+    "mtimeMs": 1797385390000,
+    "exports": [
+      "renderChangedFilesTray"
+    ],
+    "imports": [
+      "./collapsibleCard",
+      "./types"
+    ]
+  },
+  "webview-ui/chatMessageDom.ts": {
+    "relPath": "webview-ui/chatMessageDom.ts",
+    "relDir": "webview-ui",
+    "fileName": "chatMessageDom.ts",
+    "lineCount": 101,
+    "size": 4442,
+    "mtimeMs": 1797741516000,
+    "exports": [
+      "AppendHooks",
+      "attachMsgHoverActions",
+      "appendChatMessage"
+    ],
+    "imports": [
+      "./markdown",
+      "./types"
+    ]
+  },
+  "webview-ui/chipsUi.ts": {
+    "relPath": "webview-ui/chipsUi.ts",
+    "relDir": "webview-ui",
+    "fileName": "chipsUi.ts",
+    "lineCount": 86,
+    "size": 2970,
+    "mtimeMs": 1797031812000,
+    "exports": [
+      "ChipsState",
+      "renderChips"
+    ],
+    "imports": [
+      "./types"
+    ]
+  },
+  "webview-ui/collapsibleCard.ts": {
+    "relPath": "webview-ui/collapsibleCard.ts",
+    "relDir": "webview-ui",
+    "fileName": "collapsibleCard.ts",
+    "lineCount": 45,
+    "size": 1572,
+    "mtimeMs": 1797385388000,
+    "exports": [
+      "CollapseState",
+      "createCollapseState",
+      "applyCollapsedState",
+      "collapseButtonMeta",
+      "createCollapseButton",
+      "renderCollapseButtonHtml"
+    ],
+    "imports": []
+  },
+  "webview-ui/diffBox.ts": {
+    "relPath": "webview-ui/diffBox.ts",
+    "relDir": "webview-ui",
+    "fileName": "diffBox.ts",
+    "lineCount": 41,
+    "size": 1241,
+    "mtimeMs": 1797369030000,
+    "exports": [
+      "DiffSummaryItem",
+      "renderDiffBox"
+    ],
+    "imports": []
+  },
+  "webview-ui/domEvents.ts": {
+    "relPath": "webview-ui/domEvents.ts",
+    "relDir": "webview-ui",
+    "fileName": "domEvents.ts",
+    "lineCount": 100,
+    "size": 6095,
+    "mtimeMs": 1797745512000,
+    "exports": [
+      "bindWebviewDomEvents"
+    ],
+    "imports": [
+      "./ttsPlayer",
+      "./autocomplete",
+      "./promptHistory",
+      "./types",
+      "./webviewHandlers",
+      "type"
+    ]
+  },
+  "webview-ui/doubtCard.ts": {
+    "relPath": "webview-ui/doubtCard.ts",
+    "relDir": "webview-ui",
+    "fileName": "doubtCard.ts",
+    "lineCount": 100,
+    "size": 3532,
+    "mtimeMs": 1797031792000,
+    "exports": [
+      "renderDoubtCard"
+    ],
+    "imports": [
+      "./markdown",
+      "./expressCards",
+      "type"
+    ]
+  },
+  "webview-ui/dragDrop.ts": {
+    "relPath": "webview-ui/dragDrop.ts",
+    "relDir": "webview-ui",
+    "fileName": "dragDrop.ts",
+    "lineCount": 70,
+    "size": 1686,
+    "mtimeMs": 1797369048000,
+    "exports": [
+      "setupDragAndDrop"
+    ],
+    "imports": [
+      "./dragDropPayload"
+    ]
+  },
+  "webview-ui/dragDropPayload.ts": {
+    "relPath": "webview-ui/dragDropPayload.ts",
+    "relDir": "webview-ui",
+    "fileName": "dragDropPayload.ts",
+    "lineCount": 76,
+    "size": 2322,
+    "mtimeMs": 1797369048000,
+    "exports": [
+      "hasDroppablePayload",
+      "extractUrisFromTransfer",
+      "dispatchDroppedFiles"
+    ],
+    "imports": []
+  },
+  "webview-ui/emptyState.ts": {
+    "relPath": "webview-ui/emptyState.ts",
+    "relDir": "webview-ui",
+    "fileName": "emptyState.ts",
+    "lineCount": 92,
+    "size": 2908,
+    "mtimeMs": 1797656004000,
+    "exports": [
+      "getSavedLanguage",
+      "setSavedLanguage",
+      "renderEmptyState"
+    ],
+    "imports": [
+      "./emptyStatePresets"
+    ]
+  },
+  "webview-ui/emptyStatePresets.ts": {
+    "relPath": "webview-ui/emptyStatePresets.ts",
+    "relDir": "webview-ui",
+    "fileName": "emptyStatePresets.ts",
+    "lineCount": 79,
+    "size": 3907,
+    "mtimeMs": 1797369016000,
+    "exports": [
+      "LanguagePreset",
+      "LANGUAGE_PRESETS"
+    ],
+    "imports": []
+  },
+  "webview-ui/expressCards.ts": {
+    "relPath": "webview-ui/expressCards.ts",
+    "relDir": "webview-ui",
+    "fileName": "expressCards.ts",
+    "lineCount": 94,
+    "size": 3630,
+    "mtimeMs": 1797507376000,
+    "exports": [
+      "renderExpressEscalationCard"
+    ],
+    "imports": [
+      "./markdown",
+      "./expressPushCard"
+    ]
+  },
+  "webview-ui/expressPlanCard.ts": {
+    "relPath": "webview-ui/expressPlanCard.ts",
+    "relDir": "webview-ui",
+    "fileName": "expressPlanCard.ts",
+    "lineCount": 92,
+    "size": 3124,
+    "mtimeMs": 1797031770000,
+    "exports": [
+      "renderExpressPlanCard"
+    ],
+    "imports": [
+      "./markdown",
+      "./expressCards",
+      "type"
+    ]
+  },
+  "webview-ui/expressProgressPanel.ts": {
+    "relPath": "webview-ui/expressProgressPanel.ts",
+    "relDir": "webview-ui",
+    "fileName": "expressProgressPanel.ts",
+    "lineCount": 94,
+    "size": 4288,
+    "mtimeMs": 1797466292000,
+    "exports": [
+      "resetExpressProgress",
+      "updateExpressProgress"
+    ],
+    "imports": [
+      "./collapsibleCard",
+      "./markdown"
+    ]
+  },
+  "webview-ui/expressPushCard.ts": {
+    "relPath": "webview-ui/expressPushCard.ts",
+    "relDir": "webview-ui",
+    "fileName": "expressPushCard.ts",
+    "lineCount": 44,
+    "size": 1699,
+    "mtimeMs": 1797369020000,
+    "exports": [
+      "CardContext",
+      "renderExpressPushCard"
+    ],
+    "imports": [
+      "./markdown",
+      "./types"
+    ]
+  },
+  "webview-ui/loadingGame.ts": {
+    "relPath": "webview-ui/loadingGame.ts",
+    "relDir": "webview-ui",
+    "fileName": "loadingGame.ts",
+    "lineCount": 90,
+    "size": 4638,
+    "mtimeMs": 1797507320000,
+    "exports": [
+      "createLoadingGameController"
+    ],
+    "imports": [
+      "./collapsibleCard",
+      "./loadingGameRender",
+      "./types",
+      "type"
+    ]
+  },
+  "webview-ui/loadingGameRender.ts": {
+    "relPath": "webview-ui/loadingGameRender.ts",
+    "relDir": "webview-ui",
+    "fileName": "loadingGameRender.ts",
+    "lineCount": 77,
+    "size": 4618,
+    "mtimeMs": 1797455468000,
+    "exports": [
+      "LoadingGameMode",
+      "LoadingGameInsight",
+      "LoadingGamePack",
+      "renderFactsBody",
+      "renderQuizBody",
+      "renderInsightsBody",
+      "renderLoadingGameShell"
+    ],
+    "imports": [
+      "./collapsibleCard",
+      "./markdown"
+    ]
+  },
+  "webview-ui/main.ts": {
+    "relPath": "webview-ui/main.ts",
+    "relDir": "webview-ui",
+    "fileName": "main.ts",
+    "lineCount": 99,
+    "size": 7503,
+    "mtimeMs": 1797504064000,
+    "exports": [],
+    "imports": [
+      "./scrollManager",
+      "./emptyState",
+      "./dragDrop",
+      "./autocomplete",
+      "./chipsUi",
+      "./changedFilesTray",
+      "./webviewHandlers",
+      "./streamState"
+    ]
+  },
+  "webview-ui/markdown.ts": {
+    "relPath": "webview-ui/markdown.ts",
+    "relDir": "webview-ui",
+    "fileName": "markdown.ts",
+    "lineCount": 101,
+    "size": 4548,
+    "mtimeMs": 1797730694000,
+    "exports": [
+      "MarkdownHooks",
+      "formatInline",
+      "parseMarkdownBlock",
+      "renderMarkdown"
+    ],
+    "imports": [
+      "./markdownCodeBlock",
+      "./markdownIncremental",
+      "type"
+    ]
+  },
+  "webview-ui/markdownCodeBlock.ts": {
+    "relPath": "webview-ui/markdownCodeBlock.ts",
+    "relDir": "webview-ui",
+    "fileName": "markdownCodeBlock.ts",
+    "lineCount": 63,
+    "size": 1791,
+    "mtimeMs": 1797035448000,
+    "exports": [
+      "escapeHtml",
+      "createCodeBlockElement"
+    ],
+    "imports": [
+      "./markdown",
+      "type"
+    ]
+  },
+  "webview-ui/markdownIncremental.ts": {
+    "relPath": "webview-ui/markdownIncremental.ts",
+    "relDir": "webview-ui",
+    "fileName": "markdownIncremental.ts",
+    "lineCount": 37,
+    "size": 1302,
+    "mtimeMs": 1797369006000,
+    "exports": [
+      "IncrementalMarkdownState",
+      "renderMarkdownIncremental"
+    ],
+    "imports": [
+      "./markdown",
+      "type"
+    ]
+  },
+  "webview-ui/modelSelectorUi.ts": {
+    "relPath": "webview-ui/modelSelectorUi.ts",
+    "relDir": "webview-ui",
+    "fileName": "modelSelectorUi.ts",
+    "lineCount": 25,
+    "size": 929,
+    "mtimeMs": 1797369110000,
+    "exports": [
+      "renderModelSelector"
+    ],
+    "imports": [
+      "./types",
+      "./webviewTypes",
+      "type"
+    ]
+  },
+  "webview-ui/promptHistory.ts": {
+    "relPath": "webview-ui/promptHistory.ts",
+    "relDir": "webview-ui",
+    "fileName": "promptHistory.ts",
+    "lineCount": 77,
+    "size": 2296,
+    "mtimeMs": 1797119142000,
+    "exports": [
+      "PromptHistoryController",
+      "createPromptHistory"
+    ],
+    "imports": []
+  },
+  "webview-ui/promptSubmitter.ts": {
+    "relPath": "webview-ui/promptSubmitter.ts",
+    "relDir": "webview-ui",
+    "fileName": "promptSubmitter.ts",
+    "lineCount": 76,
+    "size": 2868,
+    "mtimeMs": 1797369184000,
+    "exports": [
+      "createPromptSubmitter"
+    ],
+    "imports": [
+      "./toolCards",
+      "./sessionRestore",
+      "./autocomplete",
+      "./promptHistory",
+      "./types",
+      "./webviewTypes",
+      "type"
+    ]
+  },
+  "webview-ui/scrollManager.ts": {
+    "relPath": "webview-ui/scrollManager.ts",
+    "relDir": "webview-ui",
+    "fileName": "scrollManager.ts",
+    "lineCount": 57,
+    "size": 1257,
+    "mtimeMs": 1797117654000,
+    "exports": [
+      "ScrollManager",
+      "createScrollManager"
+    ],
+    "imports": []
+  },
+  "webview-ui/sessionRestore.ts": {
+    "relPath": "webview-ui/sessionRestore.ts",
+    "relDir": "webview-ui",
+    "fileName": "sessionRestore.ts",
+    "lineCount": 55,
+    "size": 1957,
+    "mtimeMs": 1797369048000,
+    "exports": [
+      "restoreSessionMessages"
+    ],
+    "imports": [
+      "./chatMessageDom",
+      "./toolCards",
+      "./summaryCards"
+    ]
+  },
+  "webview-ui/settingsBindings.ts": {
+    "relPath": "webview-ui/settingsBindings.ts",
+    "relDir": "webview-ui",
+    "fileName": "settingsBindings.ts",
+    "lineCount": 81,
+    "size": 3488,
+    "mtimeMs": 1797369164000,
+    "exports": [
+      "el",
+      "updateGranularityLabel",
+      "populateModelSelect",
+      "bindSelect",
+      "bindAllNumbers",
+      "bindChk"
+    ],
+    "imports": [
+      "./types",
+      "type"
+    ]
+  },
+  "webview-ui/settingsPanel.ts": {
+    "relPath": "webview-ui/settingsPanel.ts",
+    "relDir": "webview-ui",
+    "fileName": "settingsPanel.ts",
+    "lineCount": 93,
+    "size": 5104,
+    "mtimeMs": 1797506814000,
+    "exports": [
+      "syncSettingsPanelModels",
+      "applyUiSettings",
+      "initSettingsPanel"
+    ],
+    "imports": [
+      "./settingsBindings",
+      "./types",
+      "type"
+    ]
+  },
+  "webview-ui/streamState.ts": {
+    "relPath": "webview-ui/streamState.ts",
+    "relDir": "webview-ui",
+    "fileName": "streamState.ts",
+    "lineCount": 96,
+    "size": 4396,
+    "mtimeMs": 1797369222000,
+    "exports": [
+      "createStreamController"
+    ],
+    "imports": [
+      "./markdown",
+      "./sessionRestore",
+      "./streamUiDom",
+      "./webviewHandlers",
+      "type"
+    ]
+  },
+  "webview-ui/streamUiDom.ts": {
+    "relPath": "webview-ui/streamUiDom.ts",
+    "relDir": "webview-ui",
+    "fileName": "streamUiDom.ts",
+    "lineCount": 67,
+    "size": 2373,
+    "mtimeMs": 1797369222000,
+    "exports": [
+      "setGeneratingUiState",
+      "createThinkCardController",
+      "createStreamMetrics"
+    ],
+    "imports": [
+      "./types",
+      "./webviewHandlers",
+      "type"
+    ]
+  },
+  "webview-ui/styles.css": {
+    "relPath": "webview-ui/styles.css",
+    "relDir": "webview-ui",
+    "fileName": "styles.css",
+    "lineCount": 2099,
+    "size": 48560,
+    "mtimeMs": 1797741516000,
+    "exports": [],
+    "imports": []
+  },
+  "webview-ui/summaryCards.ts": {
+    "relPath": "webview-ui/summaryCards.ts",
+    "relDir": "webview-ui",
+    "fileName": "summaryCards.ts",
+    "lineCount": 90,
+    "size": 3690,
+    "mtimeMs": 1797669780000,
+    "exports": [
+      "renderCompactedCard",
+      "renderTurnCompleteCard"
+    ],
+    "imports": [
+      "./types",
+      "./expressCards",
+      "type"
+    ]
+  },
+  "webview-ui/toolApprovalActions.ts": {
+    "relPath": "webview-ui/toolApprovalActions.ts",
+    "relDir": "webview-ui",
+    "fileName": "toolApprovalActions.ts",
+    "lineCount": 77,
+    "size": 2881,
+    "mtimeMs": 1797400578000,
+    "exports": [
+      "attachTerminalStreamControls",
+      "attachToolApprovalActions"
+    ],
+    "imports": [
+      "./webviewHandlers",
+      "type"
+    ]
+  },
+  "webview-ui/toolCards.ts": {
+    "relPath": "webview-ui/toolCards.ts",
+    "relDir": "webview-ui",
+    "fileName": "toolCards.ts",
+    "lineCount": 95,
+    "size": 2993,
+    "mtimeMs": 1797369034000,
+    "exports": [
+      "createCollapsibleToolCard",
+      "collapseOlderToolCards"
+    ],
+    "imports": [
+      "./diffBox"
+    ]
+  },
+  "webview-ui/toolMessageHandlers.ts": {
+    "relPath": "webview-ui/toolMessageHandlers.ts",
+    "relDir": "webview-ui",
+    "fileName": "toolMessageHandlers.ts",
+    "lineCount": 68,
+    "size": 3015,
+    "mtimeMs": 1797400578000,
+    "exports": [
+      "handleToolStart",
+      "handleToolOutput",
+      "handleToolFinish"
+    ],
+    "imports": [
+      "./toolCards",
+      "./toolApprovalActions",
+      "./webviewHandlers",
+      "type"
+    ]
+  },
+  "webview-ui/transport.ts": {
+    "relPath": "webview-ui/transport.ts",
+    "relDir": "webview-ui",
+    "fileName": "transport.ts",
+    "lineCount": 59,
+    "size": 2005,
+    "mtimeMs": 1797204522000,
+    "exports": [
+      "ClientTransport",
+      "createVsCodeTransport",
+      "createWebSocketTransport",
+      "resolveClientTransport"
+    ],
+    "imports": [
+      "./types",
+      "type"
+    ]
+  },
+  "webview-ui/ttsPlayer.ts": {
+    "relPath": "webview-ui/ttsPlayer.ts",
+    "relDir": "webview-ui",
+    "fileName": "ttsPlayer.ts",
+    "lineCount": 90,
+    "size": 3650,
+    "mtimeMs": 1797744888000,
+    "exports": [
+      "setTtsLogger",
+      "unlockTtsAudio",
+      "enqueueTtsAudio",
+      "stopTtsPlayback",
+      "setTtsPlaybackRate",
+      "applyTtsState",
+      "syncTtsControlsVisibility"
+    ],
+    "imports": [
+      "./webviewTypes",
+      "type"
+    ]
+  },
+  "webview-ui/types.ts": {
+    "relPath": "webview-ui/types.ts",
+    "relDir": "webview-ui",
+    "fileName": "types.ts",
+    "lineCount": 66,
+    "size": 2159,
+    "mtimeMs": 1797727992000,
+    "exports": [
+      "AgentMode",
+      "VsCodeApi",
+      "ModelItem",
+      "SelectionAttachment",
+      "FileChip",
+      "ImageChip",
+      "ChangedFileEntry",
+      "SLASH_COMMANDS",
+      "DEFAULT_PLACEHOLDER",
+      "STEERING_PLACEHOLDER"
+    ],
+    "imports": [
+      "./autocomplete",
+      "type"
+    ]
+  },
+  "webview-ui/uiStatusHandlers.ts": {
+    "relPath": "webview-ui/uiStatusHandlers.ts",
+    "relDir": "webview-ui",
+    "fileName": "uiStatusHandlers.ts",
+    "lineCount": 46,
+    "size": 2282,
+    "mtimeMs": 1797039618000,
+    "exports": [
+      "applyThemeMessage",
+      "applyMicState",
+      "applyContextUsage"
+    ],
+    "imports": [
+      "./types",
+      "./webviewHandlers",
+      "type"
+    ]
+  },
+  "webview-ui/webviewDomRefs.ts": {
+    "relPath": "webview-ui/webviewDomRefs.ts",
+    "relDir": "webview-ui",
+    "fileName": "webviewDomRefs.ts",
+    "lineCount": 67,
+    "size": 2706,
+    "mtimeMs": 1797730588000,
+    "exports": [
+      "attachGlobalErrorHandlers",
+      "getWebviewUiRefs",
+      "getAuxiliaryNodes",
+      "createJumpLatestButton"
+    ],
+    "imports": [
+      "./types",
+      "./webviewTypes",
+      "type"
+    ]
+  },
+  "webview-ui/webviewHandlers.ts": {
+    "relPath": "webview-ui/webviewHandlers.ts",
+    "relDir": "webview-ui",
+    "fileName": "webviewHandlers.ts",
+    "lineCount": 93,
+    "size": 5948,
+    "mtimeMs": 1797742672000,
+    "exports": [
+      "handleExtensionMessage"
+    ],
+    "imports": [
+      "./ttsPlayer",
+      "./toolCards",
+      "./expressCards",
+      "./doubtCard",
+      "./summaryCards",
+      "./expressPlanCard",
+      "./sessionRestore",
+      "./toolMessageHandlers"
+    ]
+  },
+  "webview-ui/webviewSessionHandlers.ts": {
+    "relPath": "webview-ui/webviewSessionHandlers.ts",
+    "relDir": "webview-ui",
+    "fileName": "webviewSessionHandlers.ts",
+    "lineCount": 68,
+    "size": 2997,
+    "mtimeMs": 1797466292000,
+    "exports": [
+      "updateCustomPipelineOptions",
+      "handleRestoreSession",
+      "handleExpressProgress",
+      "handleAttentionAlert"
+    ],
+    "imports": [
+      "./expressProgressPanel",
+      "./sessionRestore",
+      "./webviewTypes",
+      "type"
+    ]
+  },
+  "webview-ui/webviewTypes.ts": {
+    "relPath": "webview-ui/webviewTypes.ts",
+    "relDir": "webview-ui",
+    "fileName": "webviewTypes.ts",
+    "lineCount": 57,
+    "size": 2010,
+    "mtimeMs": 1797730588000,
+    "exports": [
+      "WebviewUiRefs",
+      "HandlerCallbacks"
+    ],
+    "imports": [
+      "./expressCards",
+      "./loadingGame",
+      "./sessionRestore",
+      "type"
+    ]
+  },
+  "workflows/ci.yml": {
+    "relPath": "workflows/ci.yml",
+    "relDir": "workflows",
+    "fileName": "ci.yml",
+    "lineCount": 23,
+    "size": 432,
+    "mtimeMs": 1797056658000,
+    "exports": [],
+    "imports": []
+  }
+}

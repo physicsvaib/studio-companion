@@ -1,0 +1,46 @@
+# Directory: src/test (part2)
+
+Intent: Holds 18 module(s) under `src/test`. Read individual files only when editing them.
+
+- **markdownSafety.test.mjs** (90L) — Defines formatInline, renderMarkdown.
+  - Exports: `formatInline`, `renderMarkdown`
+  - Calls: `test`, `assert`, `fs`, `path`
+- **maxFileLines.test.mjs** (54L) — Module (54 lines).
+  - Calls: `test`, `assert`, `fs`, `path`
+- **maxSteps.test.mjs** (52L) — Module (52 lines).
+  - Calls: `test`, `assert`, `fs`, `path`
+- **modeRegistry.test.mjs** (34L) — Defines defaultModeRegistry.
+  - Exports: `defaultModeRegistry`
+  - Calls: `test`, `assert`, `fs`, `path`
+- **pipelines.test.mjs** (61L) — Module (61 lines).
+  - Calls: `test`, `assert`
+- **preprocess.test.mjs** (90L) — Module (90 lines).
+  - Calls: `fs`, `path`, `test`, `assert`
+- **probeFix.test.mjs** (27L) — Module (27 lines).
+  - Calls: `test`, `assert`, `fs`, `path`
+- **projectPadAuto.test.mjs** (29L) — Defines refreshProjectPadFast.
+  - Exports: `refreshProjectPadFast`
+  - Calls: `test`, `assert`, `fs`, `path`
+- **providerSync.test.mjs** (27L) — Defines resolveBaseUrlForProviderChange, resolveProviderForUrlChange.
+  - Exports: `resolveBaseUrlForProviderChange`, `resolveProviderForUrlChange`
+  - Calls: `test`, `assert`, `fs`, `path`
+- **queryExpander.test.mjs** (50L) — Module (50 lines).
+  - Calls: `test`, `assert`, `fs`, `path`
+- **revertTracking.test.mjs** (40L) — Module (40 lines).
+  - Calls: `test`, `assert`, `fs`, `path`
+- **runtimeHost.test.mjs** (56L) — Module (56 lines).
+  - Calls: `test`, `assert`, `fs`, `path`
+- **secretGuard.test.mjs** (72L) — Module (72 lines).
+  - Calls: `test`, `assert`, `fs`, `os`, `path`
+- **sseStreamDone.test.mjs** (21L) — Module (21 lines).
+  - Calls: `test`, `assert`, `fs`, `path`
+- **sttWhisper.test.mjs** (20L) — Defines formatWhisperExecError.
+  - Exports: `formatWhisperExecError`
+  - Calls: `test`, `assert`, `fs`, `path`
+- **terminalCwd.test.mjs** (67L) — Module (67 lines).
+  - Calls: `test`, `assert`, `fs`, `os`, `path`
+- **terminalExec.test.mjs** (39L) — Module (39 lines).
+  - Calls: `test`, `assert`, `fs`, `path`
+- **tracer.test.mjs** (60L) — Defines withSpan, flushTraces, buildJaegerUiTracesJson, createJaegerDebugReportFiles.
+  - Exports: `withSpan`, `flushTraces`, `buildJaegerUiTracesJson`, `createJaegerDebugReportFiles`
+  - Calls: `test`, `assert`, `fs`, `path`

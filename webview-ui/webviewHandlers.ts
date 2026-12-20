@@ -1,3 +1,4 @@
+import { applyTtsState, enqueueTtsAudio, stopTtsPlayback, syncTtsControlsVisibility } from './ttsPlayer';
 import { collapseOlderToolCards } from './toolCards';
 import { renderExpressEscalationCard, renderExpressPushCard } from './expressCards';
 import { renderDoubtCard } from './doubtCard';
@@ -32,6 +33,7 @@ export function handleExtensionMessage(msg: any, cb: HandlerCallbacks) {
     case 'initMode':
       refs.modeSelect.value = [...refs.modeSelect.options].some((o) => o.value === msg.mode) ? msg.mode : 'manual';
       if (msg.methodology) refs.methodologySelect.value = msg.methodology;
+      syncTtsControlsVisibility(refs);
       break;
     case 'pipelines': updateCustomPipelineOptions(refs.modeSelect, Array.isArray(msg.pipelines) ? msg.pipelines : []); break;
     case 'restoreSession': handleRestoreSession(msg.session, cb); break;
@@ -49,6 +51,9 @@ export function handleExtensionMessage(msg: any, cb: HandlerCallbacks) {
       break;
     case 'sttPartial': applyTranscriptText(refs, String(msg.text || ''), cb, false); break;
     case 'sttTranscript': applyTranscriptText(refs, String(msg.text || ''), cb, true); break;
+    case 'ttsState': applyTtsState(refs, Boolean(msg.enabled), typeof msg.speed === 'number' ? msg.speed : undefined); break;
+    case 'ttsAudio': enqueueTtsAudio(String(msg.dataUrl || ''), typeof msg.speed === 'number' ? msg.speed : undefined, (e) => { appendChatMessage(refs.chatLog, 'error', e, cb.appendHooks); cb.cardCtx.scrollToBottomIfPinned(); }); break;
+    case 'ttsStop': stopTtsPlayback(); break;
     case 'attachmentsUpdated': cb.onAttachments(msg); break;
     case 'changedFilesUpdated': cb.onChangedFiles(msg.files || [], Boolean(msg.isExpress)); break;
     case 'selectionAttached': cb.onSelection(msg.selection); break;
@@ -81,7 +86,8 @@ export function handleExtensionMessage(msg: any, cb: HandlerCallbacks) {
     case 'generationEnd': cb.onGenerationEnd(); collapseOlderToolCards(refs.chatLog); break;
     case 'attentionAlert': handleAttentionAlert(msg, cb.onForceScroll); break;
     case 'clearAttention': document.getElementById('attentionBanner')?.classList.add('hidden'); break;
-    case 'info': appendChatMessage(refs.chatLog, 'info', msg.message, cb.appendHooks); cb.cardCtx.scrollToBottomIfPinned(); break;
+    case 'info': appendChatMessage(refs.chatLog, msg.level === 'warn' ? 'warn' : msg.level === 'error' ? 'error' : 'info', msg.message, cb.appendHooks); cb.cardCtx.scrollToBottomIfPinned(); break;
+    case 'warn': appendChatMessage(refs.chatLog, 'warn', msg.message, cb.appendHooks); cb.cardCtx.scrollToBottomIfPinned(); break;
     case 'error': appendChatMessage(refs.chatLog, 'error', msg.message, cb.appendHooks); cb.cardCtx.scrollToBottomIfPinned(); break;
   }
 }

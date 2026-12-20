@@ -23,7 +23,7 @@ export class ChangedFilesManager {
     for (const s of snapshots) this.pending.delete(s.path);
   }
 
-  async recordSnapshots(snapshots: FileSnapshot[], source: 'Express' | 'Agent' | 'Probe'): Promise<void> {
+  async recordSnapshots(snapshots: FileSnapshot[], source: 'Express' | 'Agent' | 'Probe' | 'Peer Programming'): Promise<void> {
     await recordSnapshotDeltas(this.pending, snapshots, source);
   }
 

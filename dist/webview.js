@@ -693,6 +693,113 @@
     tray.appendChild(list);
   }
 
+  // webview-ui/ttsPlayer.ts
+  var queue = [];
+  var current = null;
+  var audioEl = null;
+  var unlocked = false;
+  var currentRate = 1;
+  var ttsEnabled = true;
+  var onTtsError = null;
+  var onTtsLog = null;
+  var SILENT_WAV = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
+  function getAudio() {
+    if (!audioEl) audioEl = new Audio();
+    return audioEl;
+  }
+  function setTtsLogger(fn) {
+    onTtsLog = fn;
+  }
+  function emitLog(event, detail) {
+    if (onTtsLog) onTtsLog(event, detail);
+  }
+  function reportError(msg) {
+    emitLog("error", msg);
+    if (onTtsError) onTtsError(msg);
+  }
+  function unlockTtsAudio() {
+    if (unlocked) return;
+    unlocked = true;
+    const el2 = getAudio();
+    el2.src = SILENT_WAV;
+    el2.volume = 0;
+    void el2.play().then(() => {
+      el2.pause();
+      el2.volume = 1;
+      emitLog("unlocked", "ok");
+    }).catch(() => {
+      unlocked = false;
+      el2.volume = 1;
+    });
+  }
+  function playNext() {
+    if (current || !queue.length || !ttsEnabled) return;
+    const nextUrl = queue.shift();
+    if (!nextUrl) return;
+    const audio = getAudio();
+    audio.pause();
+    audio.volume = 1;
+    audio.src = nextUrl;
+    audio.playbackRate = currentRate;
+    current = audio;
+    emitLog("playStart", `rate=${currentRate} len=${nextUrl.length} unlocked=${unlocked}`);
+    audio.onended = () => {
+      emitLog("playEnded", `queue=${queue.length}`);
+      current = null;
+      playNext();
+    };
+    audio.onerror = () => {
+      const code = audio.error?.code ?? "unknown";
+      const detail = audio.error?.message || "unsupported audio or blocked by CSP";
+      current = null;
+      reportError(`TTS audio error (code ${code}): ${detail}`);
+      playNext();
+    };
+    void audio.play().catch((err) => {
+      current = null;
+      reportError(`TTS playback blocked: ${err instanceof Error ? err.message : String(err)}`);
+      playNext();
+    });
+  }
+  function enqueueTtsAudio(dataUrl, speed, errorCb) {
+    if (errorCb) onTtsError = errorCb;
+    emitLog("enqueue", `enabled=${ttsEnabled} len=${dataUrl.length} speed=${speed ?? "same"} queue=${queue.length}`);
+    if (!ttsEnabled || !dataUrl) return;
+    if (typeof speed === "number" && Number.isFinite(speed)) currentRate = speed;
+    queue.push(dataUrl);
+    playNext();
+  }
+  function stopTtsPlayback() {
+    queue.length = 0;
+    if (current) {
+      current.pause();
+      current = null;
+    }
+  }
+  function setTtsPlaybackRate(rate) {
+    if (!Number.isFinite(rate)) return;
+    currentRate = Math.min(3, Math.max(0.5, rate));
+    if (current) current.playbackRate = currentRate;
+  }
+  function applyTtsState(refs2, enabled, speed) {
+    ttsEnabled = enabled;
+    emitLog("state", `enabled=${enabled} speed=${speed ?? currentRate}`);
+    refs2.ttsBtn.textContent = enabled ? "\u{1F50A}" : "\u{1F507}";
+    refs2.ttsBtn.title = enabled ? "Peer Programming voice ON (click to mute)" : "Peer Programming voice OFF (click to speak)";
+    refs2.ttsBtn.classList.toggle("active", enabled);
+    if (typeof speed === "number" && Number.isFinite(speed)) {
+      currentRate = speed;
+      refs2.ttsSpeedSelect.value = String(speed);
+    }
+    if (!enabled) stopTtsPlayback();
+  }
+  function syncTtsControlsVisibility(refs2) {
+    const show = refs2.modeSelect.value === "udd";
+    refs2.ttsBtn.classList.toggle("hidden", !show);
+    refs2.ttsSpeedSelect.classList.toggle("hidden", !show);
+    if (!show) stopTtsPlayback();
+  }
+
   // webview-ui/diffBox.ts
   function renderDiffBox(diff, onOpenFile) {
     const box = document.createElement("div");
@@ -869,7 +976,7 @@
 
   // webview-ui/markdown.ts
   function formatInline(text) {
-    return escapeHtml(text).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>").replace(/\*([^*]+)\*/g, "<em>$1</em>");
+    return escapeHtml(text).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>').replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, '$1<a href="$2" target="_blank" rel="noopener noreferrer">$2</a>').replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>").replace(/\*([^*]+)\*/g, "<em>$1</em>");
   }
   function isTableStart(lines, idx) {
     return lines[idx].trim().startsWith("|") && idx + 1 < lines.length && /^\|?[\s:|-]+\|/.test(lines[idx + 1].trim());
@@ -1394,6 +1501,8 @@ ${errorText.replace(/\s+/g, " ").trim().slice(0, 260)}`;
       renderMarkdown(div, text, hooks.mdHooks);
       if (text.trim()) attachMsgHoverActions(div, "assistant", text, hooks);
     } else if (role === "info") {
+      if (/\b(warning|warn|offline|unavailable|skipped|paused|timeout|rate[- ]limit|caution)\b/i.test(text)) div.classList.add("warn");
+      else if (/\b(error|failed|failure|invalid|exception|crash)\b/i.test(text)) div.classList.add("error");
       renderMarkdown(div, text, hooks.mdHooks);
     } else if (role === "error") {
       const msgSpan = document.createElement("div");
@@ -1962,6 +2071,7 @@ ${errorText.replace(/\s+/g, " ").trim().slice(0, 260)}`;
       case "initMode":
         refs2.modeSelect.value = [...refs2.modeSelect.options].some((o) => o.value === msg.mode) ? msg.mode : "manual";
         if (msg.methodology) refs2.methodologySelect.value = msg.methodology;
+        syncTtsControlsVisibility(refs2);
         break;
       case "pipelines":
         updateCustomPipelineOptions(refs2.modeSelect, Array.isArray(msg.pipelines) ? msg.pipelines : []);
@@ -2001,6 +2111,18 @@ ${errorText.replace(/\s+/g, " ").trim().slice(0, 260)}`;
         break;
       case "sttTranscript":
         applyTranscriptText(refs2, String(msg.text || ""), cb, true);
+        break;
+      case "ttsState":
+        applyTtsState(refs2, Boolean(msg.enabled), typeof msg.speed === "number" ? msg.speed : void 0);
+        break;
+      case "ttsAudio":
+        enqueueTtsAudio(String(msg.dataUrl || ""), typeof msg.speed === "number" ? msg.speed : void 0, (e) => {
+          appendChatMessage(refs2.chatLog, "error", e, cb.appendHooks);
+          cb.cardCtx.scrollToBottomIfPinned();
+        });
+        break;
+      case "ttsStop":
+        stopTtsPlayback();
         break;
       case "attachmentsUpdated":
         cb.onAttachments(msg);
@@ -2301,6 +2423,10 @@ ${errorText.replace(/\s+/g, " ").trim().slice(0, 260)}`;
       vscode2.postMessage({ type: "attachSelection" });
     };
     refs2.contextMeterBtn.onclick = () => contextPopover.classList.toggle("hidden");
+    btn("viewContextBtn").onclick = () => {
+      contextPopover.classList.add("hidden");
+      vscode2.postMessage({ type: "viewContext" });
+    };
     btn("editContextLimitBtn").onclick = () => {
       contextPopover.classList.add("hidden");
       vscode2.postMessage({ type: "openContextConfig" });
@@ -2310,8 +2436,29 @@ ${errorText.replace(/\s+/g, " ").trim().slice(0, 260)}`;
       vscode2.postMessage({ type: "compactNow" });
     };
     refs2.micBtn.onclick = () => vscode2.postMessage({ type: "toggleMic" });
+    document.addEventListener("click", (e) => {
+      const a = e.target?.closest?.("a[href]");
+      if (!a) return;
+      const href = a.getAttribute("href") || "";
+      if (/^https?:\/\//i.test(href)) {
+        e.preventDefault();
+        vscode2.postMessage({ type: "openExternal", url: href });
+      }
+    });
+    setTtsLogger((event, detail) => vscode2.postMessage({ type: "ttsLog", event, detail }));
+    document.addEventListener("pointerdown", unlockTtsAudio);
+    document.addEventListener("keydown", unlockTtsAudio);
+    refs2.ttsBtn.onclick = () => vscode2.postMessage({ type: "ttsToggle", enabled: !refs2.ttsBtn.classList.contains("active") });
+    refs2.ttsSpeedSelect.onchange = () => {
+      const r = Number(refs2.ttsSpeedSelect.value) || 1;
+      setTtsPlaybackRate(r);
+      vscode2.postMessage({ type: "ttsSpeed", speed: r });
+    };
     refs2.sendBtn.onclick = () => opts.onSendPrompt(false);
-    refs2.modeSelect.onchange = () => vscode2.postMessage({ type: "setMode", mode: refs2.modeSelect.value });
+    refs2.modeSelect.onchange = () => {
+      syncTtsControlsVisibility(refs2);
+      vscode2.postMessage({ type: "setMode", mode: refs2.modeSelect.value });
+    };
     refs2.methodologySelect.onchange = () => vscode2.postMessage({ type: "setMethodology", methodology: refs2.methodologySelect.value });
     refs2.modelSelect.onchange = () => {
       const sel = opts.getModels().find((m) => m.id === refs2.modelSelect.value);
@@ -2450,12 +2597,12 @@ ${errorText.replace(/\s+/g, " ").trim().slice(0, 260)}`;
   }
   function createWebSocketTransport(wsUrl) {
     let ws = null;
-    const queue = [];
+    const queue2 = [];
     const listeners = /* @__PURE__ */ new Set();
     const connect = () => {
       ws = new WebSocket(wsUrl);
       ws.onopen = () => {
-        while (queue.length > 0) ws?.send(queue.shift());
+        while (queue2.length > 0) ws?.send(queue2.shift());
       };
       ws.onmessage = (ev) => {
         try {
@@ -2473,7 +2620,7 @@ ${errorText.replace(/\s+/g, " ").trim().slice(0, 260)}`;
       postMessage: (msg) => {
         const payload = JSON.stringify(msg);
         if (ws && ws.readyState === WebSocket.OPEN) ws.send(payload);
-        else queue.push(payload);
+        else queue2.push(payload);
       },
       onMessage: (handler) => {
         listeners.add(handler);
@@ -2524,6 +2671,8 @@ ${errorText.replace(/\s+/g, " ").trim().slice(0, 260)}`;
       epbAttempt: $("epbAttempt"),
       epbFill: $("epbFill"),
       micBtn: $("micBtn"),
+      ttsBtn: $("ttsBtn"),
+      ttsSpeedSelect: $("ttsSpeedSelect"),
       sendBtn: $("sendBtn"),
       promptInput: $("promptInput"),
       contextMeterBtn: $("contextMeterBtn"),

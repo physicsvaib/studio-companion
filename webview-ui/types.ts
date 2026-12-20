@@ -1,6 +1,6 @@
 import type { SlashItem } from './autocomplete';
 
-export type AgentMode = 'manual' | 'auto' | 'readonly' | 'express' | 'harness' | 'probe';
+export type AgentMode = 'manual' | 'auto' | 'readonly' | 'express' | 'harness' | 'probe' | 'udd';
 
 export interface VsCodeApi {
   postMessage(msg: unknown): void;
@@ -49,6 +49,11 @@ export const SLASH_COMMANDS: SlashItem[] = [
   { cmd: '/compact', description: 'Summarize & compact conversation' },
   { cmd: '/project_read', description: 'Index codebase into .studio_companion/project_pad/' },
   { cmd: '/project_index', description: 'Build file tree index into .studio_companion/scratch_pad/project_index/' },
+  { cmd: '/insights ', description: 'Generate file insights for a directory (or workspace root)' },
+  { cmd: '/quiz ', description: 'Generate a quiz for a directory (or workspace root)' },
+  { cmd: '/facts ', description: 'Generate codebase facts for a directory (or workspace root)' },
+  { cmd: '/quality_check ', description: 'Run isolated quality checks on current file or target path' },
+  { cmd: '/refactor ', description: 'Run quality check and refactor current file or target path' },
   { cmd: '/persona ', description: 'Pin sticky #persona (or /persona off)' },
   { cmd: '/theme ', description: 'Switch theme (cyberpunk, aurora, sunset, oceanic, synthwave, default)' },
   { cmd: '/mcp', description: 'MCP servers (/mcp, /mcp reload, /mcp init)' },

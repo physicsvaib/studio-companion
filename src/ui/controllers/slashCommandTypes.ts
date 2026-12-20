@@ -1,3 +1,5 @@
+import { FileSnapshot } from '../../tools/fileSnapshots';
+import { LMStudioClient } from '../../infra/llm/client';
 import { AgentMode } from '../../infra/llm/types';
 
 export interface SlashCommandHost {
@@ -16,6 +18,10 @@ export interface SlashCommandHost {
   exportChatMarkdown(): Promise<void>;
   persistCurrentSession(): Promise<void>;
   post(message: unknown): void;
+  getLlmClient?(): LMStudioClient;
+  getActiveFilePath?(): string | undefined;
+  getQualityConfig?(): { checks: string[]; mode: 'combined' | 'individual' };
+  recordSnapshots?(turnId: string, snapshots: FileSnapshot[]): Promise<void>;
   notifyInfo(message: string): void;
 }
 

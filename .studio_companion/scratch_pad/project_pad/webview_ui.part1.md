@@ -1,0 +1,53 @@
+# Directory: webview-ui (part1)
+
+Intent: Holds 18 module(s) under `webview-ui`. Read individual files only when editing them.
+
+- **autocomplete.ts** (94L) — Defines AutocompleteController, createAutocompleteController.
+  - Exports: `AutocompleteController`, `createAutocompleteController`
+  - Calls: `./autocompleteMatch`, `./autocompleteMenuDom`
+- **autocompleteMatch.ts** (74L) — Defines SMART_MENTIONS, matchWorkspaceFiles, AutocompleteMatchResult, resolveAutocompleteMatch.
+  - Exports: `SMART_MENTIONS`, `matchWorkspaceFiles`, `AutocompleteMatchResult`, `resolveAutocompleteMatch`, `resolveInsertedToken`
+  - Calls: `./autocompleteMenuDom`, `type`
+- **autocompleteMenuDom.ts** (71L) — Defines PersonaItem, SlashItem, AutocompleteMode, renderAutocompleteMenu.
+  - Exports: `PersonaItem`, `SlashItem`, `AutocompleteMode`, `renderAutocompleteMenu`
+- **changedFilesTray.ts** (84L) — Defines renderChangedFilesTray.
+  - Exports: `renderChangedFilesTray`
+  - Calls: `./collapsibleCard`, `./types`
+- **chatMessageDom.ts** (101L) — Defines AppendHooks, attachMsgHoverActions, appendChatMessage.
+  - Exports: `AppendHooks`, `attachMsgHoverActions`, `appendChatMessage`
+  - Calls: `./markdown`, `./types`
+- **chipsUi.ts** (86L) — Defines ChipsState, renderChips.
+  - Exports: `ChipsState`, `renderChips`
+  - Calls: `./types`
+- **collapsibleCard.ts** (45L) — Defines CollapseState, createCollapseState, applyCollapsedState, collapseButtonMeta.
+  - Exports: `CollapseState`, `createCollapseState`, `applyCollapsedState`, `collapseButtonMeta`, `createCollapseButton`, `renderCollapseButtonHtml`
+- **diffBox.ts** (41L) — Defines DiffSummaryItem, renderDiffBox.
+  - Exports: `DiffSummaryItem`, `renderDiffBox`
+- **domEvents.ts** (100L) — Defines bindWebviewDomEvents.
+  - Exports: `bindWebviewDomEvents`
+  - Calls: `./ttsPlayer`, `./autocomplete`, `./promptHistory`, `./types`, `./webviewHandlers`, `type`
+- **doubtCard.ts** (100L) — Defines renderDoubtCard.
+  - Exports: `renderDoubtCard`
+  - Calls: `./markdown`, `./expressCards`, `type`
+- **dragDrop.ts** (70L) — Defines setupDragAndDrop.
+  - Exports: `setupDragAndDrop`
+  - Calls: `./dragDropPayload`
+- **dragDropPayload.ts** (76L) — Defines hasDroppablePayload, extractUrisFromTransfer, dispatchDroppedFiles.
+  - Exports: `hasDroppablePayload`, `extractUrisFromTransfer`, `dispatchDroppedFiles`
+- **emptyState.ts** (92L) — Defines getSavedLanguage, setSavedLanguage, renderEmptyState.
+  - Exports: `getSavedLanguage`, `setSavedLanguage`, `renderEmptyState`
+  - Calls: `./emptyStatePresets`
+- **emptyStatePresets.ts** (79L) — Defines LanguagePreset, LANGUAGE_PRESETS.
+  - Exports: `LanguagePreset`, `LANGUAGE_PRESETS`
+- **expressCards.ts** (94L) — Defines renderExpressEscalationCard.
+  - Exports: `renderExpressEscalationCard`
+  - Calls: `./markdown`, `./expressPushCard`
+- **expressPlanCard.ts** (92L) — Defines renderExpressPlanCard.
+  - Exports: `renderExpressPlanCard`
+  - Calls: `./markdown`, `./expressCards`, `type`
+- **expressProgressPanel.ts** (94L) — Defines resetExpressProgress, updateExpressProgress.
+  - Exports: `resetExpressProgress`, `updateExpressProgress`
+  - Calls: `./collapsibleCard`, `./markdown`
+- **expressPushCard.ts** (44L) — Defines CardContext, renderExpressPushCard.
+  - Exports: `CardContext`, `renderExpressPushCard`
+  - Calls: `./markdown`, `./types`

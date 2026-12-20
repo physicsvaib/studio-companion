@@ -1,0 +1,45 @@
+# Directory: src/infra/llm
+
+Intent: Holds 14 module(s) under `src/infra/llm`. Read individual files only when editing them.
+
+- **client.ts** (93L) — Defines LMStudioClient.
+  - Exports: `LMStudioClient`
+  - Calls: `./types`, `../../core/config/contextConfigTypes`, `./modelApi`, `./providerDetect`, `./providerAdapter`, `./clientNetwork`
+- **clientNetwork.ts** (70L) — Defines RECOVERABLE_CONN_RE, CONN_REFUSED_RE, isConnectionRefusedError, isRecoverableConnectionError.
+  - Exports: `RECOVERABLE_CONN_RE`, `CONN_REFUSED_RE`, `isConnectionRefusedError`, `isRecoverableConnectionError`, `computeBackoffMs`, `abortableDelay`
+  - Calls: `../../core/host/runtimeHost`, `../../core/config/contextConfigTypes`, `../../core/logging/logger`, `./providerDetect`
+- **fimClient.ts** (86L) — Defines InlineCompletionParams, requestInlineCompletion.
+  - Exports: `InlineCompletionParams`, `requestInlineCompletion`
+  - Calls: `./providerDetect`, `./types`
+- **modelApi.ts** (79L) — Defines postLoadModel, postUnloadModel.
+  - Exports: `postLoadModel`, `postUnloadModel`
+  - Calls: `../../core/config/contextConfig`, `../../core/logging/logger`, `../../core/logging/tracer`, `./providerDetect`, `./modelListApi`
+- **modelListApi.ts** (55L) — Defines fetchModelsList.
+  - Exports: `fetchModelsList`
+  - Calls: `./types`, `../../core/logging/logger`, `./providerDetect`
+- **ollamaChat.ts** (95L) — Defines streamOllamaChat, completeOllamaOnce.
+  - Exports: `streamOllamaChat`, `completeOllamaOnce`
+  - Calls: `./types`, `../../core/config/contextConfigTypes`, `./providerDetect`, `./ollamaMessages`
+- **ollamaMessages.ts** (75L) — Defines OllamaStreamChunk, toOllamaMessages, applyOllamaChunk.
+  - Exports: `OllamaStreamChunk`, `toOllamaMessages`, `applyOllamaChunk`
+  - Calls: `./types`
+- **providerAdapter.ts** (90L) — Defines openAiCompatibleAdapter.
+  - Exports: `openAiCompatibleAdapter`
+  - Calls: `./types`, `./providerDetect`, `./sseStreamParser`, `./fimClient`, `../../core/logging/logger`, `../../core/logging/tracer`
+- **providerDetect.ts** (88L) — Defines SafeFetchFn, getCachedProvider, setCachedProvider, mapOpenAiModels.
+  - Exports: `SafeFetchFn`, `getCachedProvider`, `setCachedProvider`, `mapOpenAiModels`, `fetchOllamaModels`
+  - Calls: `./types`, `./providerReasoning`, `../../core/logging/logger`
+- **providerReasoning.ts** (43L) — Defines LocalProvider, ResolvedProvider, applyProviderReasoning.
+  - Exports: `LocalProvider`, `ResolvedProvider`, `applyProviderReasoning`
+  - Calls: `./types`, `../../core/config/contextConfigTypes`
+- **providerRegistry.ts** (54L) — Defines ProviderCallContext, LlmProviderAdapter, registerProviderAdapter, resolveProviderAdapter.
+  - Exports: `ProviderCallContext`, `LlmProviderAdapter`, `registerProviderAdapter`, `resolveProviderAdapter`
+  - Calls: `./types`, `../../core/config/contextConfigTypes`, `./providerDetect`, `./ollamaChat`, `./fimClient`, `./providerAdapter`
+- **sseStreamParser.ts** (90L) — Defines readSseChatStream.
+  - Exports: `readSseChatStream`
+  - Calls: `./types`, `../../core/logging/logger`, `./sseThinkSplitter`
+- **sseThinkSplitter.ts** (91L) — Defines SseToolCallDelta, mergeToolCallDeltas, ThinkSplitter, createThinkTagSplitter.
+  - Exports: `SseToolCallDelta`, `mergeToolCallDeltas`, `ThinkSplitter`, `createThinkTagSplitter`
+  - Calls: `./types`
+- **types.ts** (80L) — Defines AgentMode, MethodologyMode, InteractiveDoubt, LMStudioModel.
+  - Exports: `AgentMode`, `MethodologyMode`, `InteractiveDoubt`, `LMStudioModel`, `ToolCallFunction`, `ToolCall`

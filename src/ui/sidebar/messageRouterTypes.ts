@@ -36,6 +36,7 @@ export interface MessageRouterHost {
   resolveApproval(callId: string, approved: boolean, alwaysAllow?: boolean, command?: string): Promise<void> | void;
   compactNow(focus: string): Promise<void>;
   openContextConfig(): Promise<void>;
+  viewContext(): Promise<void>;
   showSessions(): Promise<void>;
   revertTurn(turnId: string): Promise<void>;
   sendMessage(msg: Record<string, unknown>): Promise<void>;

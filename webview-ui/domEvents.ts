@@ -1,3 +1,4 @@
+import { setTtsLogger, setTtsPlaybackRate, syncTtsControlsVisibility, unlockTtsAudio } from './ttsPlayer';
 import type { AutocompleteController } from './autocomplete';
 import type { PromptHistoryController } from './promptHistory';
 import type { ModelItem, VsCodeApi } from './types';
@@ -35,11 +36,15 @@ export function bindWebviewDomEvents(opts: {
   btn('pickFilesBtn').onclick = () => { attachPopover?.classList.add('hidden'); vscode.postMessage({ type: 'pickFiles' }); };
   btn('attachBtn').onclick = () => { attachPopover?.classList.add('hidden'); vscode.postMessage({ type: 'attachSelection' }); };
   refs.contextMeterBtn.onclick = () => contextPopover.classList.toggle('hidden');
-  btn('editContextLimitBtn').onclick = () => { contextPopover.classList.add('hidden'); vscode.postMessage({ type: 'openContextConfig' }); };
+  btn('viewContextBtn').onclick = () => { contextPopover.classList.add('hidden'); vscode.postMessage({ type: 'viewContext' }); }; btn('editContextLimitBtn').onclick = () => { contextPopover.classList.add('hidden'); vscode.postMessage({ type: 'openContextConfig' }); };
   refs.compactNowBtn.onclick = () => { contextPopover.classList.add('hidden'); vscode.postMessage({ type: 'compactNow' }); };
   refs.micBtn.onclick = () => vscode.postMessage({ type: 'toggleMic' });
+  document.addEventListener('click', (e) => { const a = (e.target as HTMLElement | null)?.closest?.('a[href]') as HTMLAnchorElement | null; if (!a) return; const href = a.getAttribute('href') || ''; if (/^https?:\/\//i.test(href)) { e.preventDefault(); vscode.postMessage({ type: 'openExternal', url: href }); } });
+  setTtsLogger((event, detail) => vscode.postMessage({ type: 'ttsLog', event, detail })); document.addEventListener('pointerdown', unlockTtsAudio); document.addEventListener('keydown', unlockTtsAudio);
+  refs.ttsBtn.onclick = () => vscode.postMessage({ type: 'ttsToggle', enabled: !refs.ttsBtn.classList.contains('active') }); refs.ttsStopBtn.onclick = () => { stopTtsPlayback(); vscode.postMessage({ type: 'ttsStop' }); };
+  refs.ttsSpeedSelect.onchange = () => { const r = Number(refs.ttsSpeedSelect.value) || 1; setTtsPlaybackRate(r); vscode.postMessage({ type: 'ttsSpeed', speed: r }); };
   refs.sendBtn.onclick = () => opts.onSendPrompt(false);
-  refs.modeSelect.onchange = () => vscode.postMessage({ type: 'setMode', mode: refs.modeSelect.value });
+  refs.modeSelect.onchange = () => { syncTtsControlsVisibility(refs); vscode.postMessage({ type: 'setMode', mode: refs.modeSelect.value }); };
   refs.methodologySelect.onchange = () => vscode.postMessage({ type: 'setMethodology', methodology: refs.methodologySelect.value });
   refs.modelSelect.onchange = () => {
     const sel = opts.getModels().find((m) => m.id === refs.modelSelect.value);

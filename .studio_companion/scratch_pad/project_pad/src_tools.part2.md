@@ -1,0 +1,49 @@
+# Directory: src/tools (part2)
+
+Intent: Holds 16 module(s) under `src/tools`. Read individual files only when editing them.
+
+- **terminalCwd.ts** (58L) — Defines ResolvedTerminalTarget, resolveTerminalCommandAndCwd.
+  - Exports: `ResolvedTerminalTarget`, `resolveTerminalCommandAndCwd`
+- **terminalExec.ts** (90L) — Defines runStreamingTerminal.
+  - Exports: `runStreamingTerminal`
+  - Calls: `../core/logging/logger`, `./terminalProcessRegistry`
+- **terminalProcessRegistry.ts** (79L) — Defines getLastTerminalOutput, registerTerminalProcess, unregisterTerminalProcess, getTerminalTimeoutMs.
+  - Exports: `getLastTerminalOutput`, `registerTerminalProcess`, `unregisterTerminalProcess`, `getTerminalTimeoutMs`, `formatTerminalResult`, `killTerminalProcess`
+  - Calls: `../core/config/contextConfig`, `../core/config/contextConfigTypes`, `../core/host/runtimeHost`, `../core/logging/logger`
+- **terminalRunner.ts** (29L) — Defines runInSecondaryTerminal.
+  - Exports: `runInSecondaryTerminal`
+  - Calls: `../infra/storage/workspaceRoot`
+- **testOutputParser.ts** (44L) — Defines parseTestOutput.
+  - Exports: `parseTestOutput`
+- **testTools.ts** (82L) — Defines DetectedRunner, detectRunnerInDir, runTestTool.
+  - Exports: `DetectedRunner`, `detectRunnerInDir`, `runTestTool`
+  - Calls: `./terminalCwd`, `./terminalExec`, `./testOutputParser`
+- **toolFileHelpers.ts** (69L) — Defines validateFileTarget, readBeforeOrEmpty, replaceExactText, spliceLineRange.
+  - Exports: `validateFileTarget`, `readBeforeOrEmpty`, `replaceExactText`, `spliceLineRange`, `commitFileWrite`
+  - Calls: `../core/permissions/codeQualityGuard`, `../core/permissions/secretGuard`, `./snapshotDiff`
+- **toolLoopHelpers.ts** (35L) — Defines handleLoadToolsCall.
+  - Exports: `handleLoadToolsCall`
+  - Calls: `../infra/llm/types`, `../engine/loop/loop`, `type`
+- **toolMiddleware.ts** (39L) — Defines ToolMiddlewareContext, ToolMiddleware, composeToolMiddleware.
+  - Exports: `ToolMiddlewareContext`, `ToolMiddleware`, `composeToolMiddleware`
+  - Calls: `../infra/llm/types`, `../personas/personas`, `./diffProvider`, `./snapshotDiff`, `../engine/loop/loop`, `type`
+- **toolPipelineSteps.ts** (88L) — Defines runToolPipeline.
+  - Exports: `runToolPipeline`
+  - Calls: `../core/events/eventBus`, `../core/logging/logger`, `../core/permissions/decisionEngine`, `../personas/personaPolicy`, `./toolMiddleware`, `./tools`
+- **toolSchemas.ts** (76L) — Defines isMutatingTool, ALL_TOOLS, LOAD_TOOLS_DEF, getToolsForMode.
+  - Exports: `isMutatingTool`, `ALL_TOOLS`, `LOAD_TOOLS_DEF`, `getToolsForMode`, `getToolCatalogPrompt`
+  - Calls: `../infra/llm/types`, `./coreToolSchemas`, `./gitToolSchemas`, `./registry`, `./proToolSchemas`, `./webToolSchemas`
+- **toolStepExecutor.ts** (82L) — Defines trimOlderToolOutputs, isOutsideProjectPath, evaluateToolApproval, executeApprovedToolCall.
+  - Exports: `trimOlderToolOutputs`, `isOutsideProjectPath`, `evaluateToolApproval`, `executeApprovedToolCall`
+  - Calls: `../core/logging/tracer`, `../core/permissions/decisionEngine`, `../infra/llm/types`, `../personas/personas`, `./diffProvider`, `./toolLoopHelpers`
+- **tools.ts** (101L) — Defines ToolExecutionResult, executeTool.
+  - Exports: `ToolExecutionResult`, `executeTool`
+  - Calls: `../core/host/runtimeHost`, `../core/permissions/fileLimitGuard`, `../core/permissions/secretGuard`, `./builtinPacks`, `./gitTools`, `./lspTools`
+- **webHtml.ts** (70L) — Defines WebSearchResult, decodeHtmlEntities, stripHtmlToText, unwrapDdgUrl.
+  - Exports: `WebSearchResult`, `decodeHtmlEntities`, `stripHtmlToText`, `unwrapDdgUrl`, `parseDdgHtml`, `formatSearchResults`
+- **webTools.ts** (87L) — Defines executeWebTool.
+  - Exports: `executeWebTool`
+  - Calls: `../core/host/runtimeHost`, `./registry`, `./webHtml`
+- **webToolSchemas.ts** (35L) — Defines WEB_TOOLS.
+  - Exports: `WEB_TOOLS`
+  - Calls: `../infra/llm/types`

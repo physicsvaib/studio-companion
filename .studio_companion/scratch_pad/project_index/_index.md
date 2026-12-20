@@ -1,0 +1,422 @@
+# Project File Index (.studio_companion/scratch_pad/project_index/_index.md)
+
+Indexed 379 file(s) across 38 folder(s). Use `read_file` or `search_text` on exact paths below instead of broad `list_files` sweeps.
+
+## Directory Tree
+- **(root)/** (6)
+  - `CHANGELOG.md` (`CHANGELOG.md`, 13L)
+  - `esbuild.config.mjs` (`esbuild.config.mjs`, 52L)
+  - `package-lock.json` (`package-lock.json`, 2943L)
+  - `package.json` (`package.json`, 791L)
+  - `README.md` (`README.md`, 26L)
+  - `tsconfig.json` (`tsconfig.json`, 16L)
+- **schemas/** (4)
+  - `context_config.schema.json` (`schemas/context_config.schema.json`, 156L)
+  - `permissions.schema.json` (`schemas/permissions.schema.json`, 14L)
+  - `pipeline.schema.json` (`schemas/pipeline.schema.json`, 43L)
+  - `theme_config.schema.json` (`schemas/theme_config.schema.json`, 18L)
+- **src/** (1)
+  - `extension.ts` (`src/extension.ts`, 96L) · exports: `activate`, `deactivate` · imports: `./ui/sidebar/SidebarProvider`, `./tools/diffProvider`, `./engine/modes/inline/codeActions`
+- **src/core/auth/** (1)
+  - `authProvider.ts` (`src/core/auth/authProvider.ts`, 52L) · exports: `AuthSession`, `AuthProvider`, `LocalNoOpAuthProvider`, `setAuthProvider`, `getAuthProvider`
+- **src/core/config/** (12)
+  - `binaryResolver.ts` (`src/core/config/binaryResolver.ts`, 47L) · exports: `execFileAsync`, `resolveBinaryPath`, `commandExists`
+  - `contextConfig.ts` (`src/core/config/contextConfig.ts`, 97L) · exports: `getContextConfigPath`, `ensureContextConfigPath`, `readContextConfig`, `syncModelsInContextConfig`, `resolveFastModel` · imports: `../host/runtimeHost`, `./contextConfigLoader`, `./contextConfigTypes`
+  - `contextConfigLoader.ts` (`src/core/config/contextConfigLoader.ts`, 95L) · exports: `posInt`, `nonNegInt`, `pick`, `trimOrNull`, `readHostDefaults` · imports: `../host/runtimeHost`, `./contextConfigTypes`
+  - `contextConfigResolvers.ts` (`src/core/config/contextConfigResolvers.ts`, 69L) · exports: `resolveClampedInt`, `resolveMaxAgentSteps`, `resolveMaxToolRetries`, `resolveDevelopmentGranularity`, `resolveMaxFileLines` · imports: `./contextConfigTypes`
+  - `contextConfigTypes.ts` (`src/core/config/contextConfigTypes.ts`, 95L) · exports: `RoutingStrategy`, `ReasoningEffort`, `ReasoningControlMode`, `DevelopmentGranularity`, `RoutingConfig` · imports: `./contextConfigResolvers`
+  - `designRules.ts` (`src/core/config/designRules.ts`, 55L) · exports: `DEFAULT_RULES_TEMPLATE`, `getRulesPath`, `ensureRulesFile`, `readRulesTextSync` · imports: `../host/runtimeHost`, `../logging/logger`
+  - `guidanceGenerator.ts` (`src/core/config/guidanceGenerator.ts`, 89L) · exports: `generateGuidanceFromRuleset` · imports: `../../infra/llm/client`, `../../infra/llm/types`, `../../infra/storage/scratchpad`
+  - `providerSync.ts` (`src/core/config/providerSync.ts`, 30L) · exports: `PROVIDER_DEFAULT_URLS`, `resolveBaseUrlForProviderChange`, `resolveProviderForUrlChange`
+  - `ruleset.ts` (`src/core/config/ruleset.ts`, 82L) · exports: `DEFAULT_RULESET_TEMPLATE`, `getRulesetPath`, `ensureRulesetFile`, `readRulesetTextSync`, `clearGuidanceCache` · imports: `../../infra/storage/scratchpad`, `../host/runtimeHost`, `../logging/logger`
+  - `settingsSchema.ts` (`src/core/config/settingsSchema.ts`, 66L) · exports: `SettingFieldKind`, `SettingSchemaEntry`, `SETTINGS_SCHEMA`, `SCHEMA_ALLOWED_KEYS`, `SCHEMA_PERF_KEYS`
+  - `sttConfig.ts` (`src/core/config/sttConfig.ts`, 87L) · exports: `SttConfig`, `DEFAULT_STT_CONFIG`, `readSttConfig`, `ensureSttConfig` · imports: `../host/runtimeHost`, `../logging/logger`, `./binaryResolver`
+  - `themeConfig.ts` (`src/core/config/themeConfig.ts`, 89L) · exports: `AVAILABLE_THEMES`, `ThemeName`, `ThemeConfig`, `DEFAULT_FONT_FAMILY`, `DEFAULT_THEME_CONFIG` · imports: `../host/runtimeHost`, `../logging/logger`
+- **src/core/events/** (1)
+  - `eventBus.ts` (`src/core/events/eventBus.ts`, 47L) · exports: `AgentEventMap`, `AgentEventName`, `AgentEventBus`, `agentEventBus` · imports: `../../engine/loop/loopHelpers`, `../../infra/llm/types`
+- **src/core/host/** (1)
+  - `runtimeHost.ts` (`src/core/host/runtimeHost.ts`, 58L) · exports: `LogLevel`, `EditorHost`, `RuntimeHost`, `createNodeRuntimeHost`, `setRuntimeHost`
+- **src/core/logging/** (7)
+  - `jaegerFormatter.ts` (`src/core/logging/jaegerFormatter.ts`, 51L) · exports: `formatJaegerUiTraces` · imports: `./otlpProtobuf`
+  - `logger.ts` (`src/core/logging/logger.ts`, 85L) · exports: `showLogs`, `formatErrorDetails`, `logInfo`, `logWarn`, `logError` · imports: `../host/runtimeHost`
+  - `otlpProtobuf.ts` (`src/core/logging/otlpProtobuf.ts`, 62L) · exports: `OtlpAttrInput`, `OtlpSpanInput`, `encodeOtlpTraceRequest` · imports: `./protobufWire`
+  - `otlpSpanBuilder.ts` (`src/core/logging/otlpSpanBuilder.ts`, 48L) · exports: `SpanAttrValue`, `SpanContext`, `ActiveSpan`, `encodeSpanAttrs`, `buildOtlpSpanRecord` · imports: `./otlpProtobuf`
+  - `protobufWire.ts` (`src/core/logging/protobufWire.ts`, 56L) · exports: `varint`, `fixed64`, `double64`, `concatBytes`, `tag`
+  - `spanBuffer.ts` (`src/core/logging/spanBuffer.ts`, 36L) · exports: `pushRecentSpan`, `pushPendingSpan`, `drainPendingSpans`, `requeuePendingSpans`, `clearPendingSpans` · imports: `./otlpProtobuf`
+  - `tracer.ts` (`src/core/logging/tracer.ts`, 87L) · exports: `configureTracer`, `getActiveSpanContext`, `buildOtlpPayload`, `buildRecentOtlpTracesJson`, `buildJaegerUiTracesJson` · imports: `./jaegerFormatter`, `./otlpProtobuf`, `./otlpSpanBuilder`
+- **src/core/permissions/** (7)
+  - `codeQualityGuard.ts` (`src/core/permissions/codeQualityGuard.ts`, 28L) · exports: `checkFakeTestFile`, `commentPolicyNote`
+  - `decisionEngine.ts` (`src/core/permissions/decisionEngine.ts`, 93L) · exports: `DecisionOutcome`, `DecisionResult`, `ToolDecisionContext`, `DecisionEngine`, `defaultDecisionEngine` · imports: `../host/runtimeHost`, `../../infra/llm/types`, `./permissions`
+  - `fileLimitGuard.ts` (`src/core/permissions/fileLimitGuard.ts`, 89L) · exports: `extractMaxFileLinesLimit`, `getEffectiveMaxFileLines`, `checkFileLineLimit`, `estimateResultingFileLines`, `detectShellFileWrite` · imports: `../host/runtimeHost`, `../config/contextConfigTypes`, `../config/ruleset`
+  - `permissions.ts` (`src/core/permissions/permissions.ts`, 75L) · exports: `extractCommandPrefix`, `isCommandAlwaysAllowed`, `allowCommandPrefix` · imports: `../host/runtimeHost`, `../../infra/storage/workspaceRoot`
+  - `secretGuard.ts` (`src/core/permissions/secretGuard.ts`, 41L) · exports: `isSensitiveFilePath` · imports: `../../infra/storage/workspaceRoot`
+  - `terminalConfig.ts` (`src/core/permissions/terminalConfig.ts`, 94L) · exports: `SAFE_PROJECT_PREFIXES`, `readProjectSafePrefixes`, `ensureTerminalConfig` · imports: `../host/runtimeHost`
+  - `terminalGuardrails.ts` (`src/core/permissions/terminalGuardrails.ts`, 62L) · exports: `TerminalGuardrailTier`, `TerminalGuardrailResult`, `evaluateTerminalCommand` · imports: `./terminalConfig`
+- **src/core/rateLimit/** (1)
+  - `rateLimiter.ts` (`src/core/rateLimit/rateLimiter.ts`, 64L) · exports: `RateLimitOptions`, `RateLimitStats`, `RateLimiter`, `llmRateLimiter`, `toolRateLimiter`
+- **src/engine/context/** (11)
+  - `compactor.ts` (`src/engine/context/compactor.ts`, 86L) · exports: `estimateHistoryTokens`, `compactConversation`, `emergencyTrimHistory`, `compactOrTrimInPlace` · imports: `../../core/config/contextConfig`, `../../infra/llm/client`, `../../infra/llm/types`
+  - `compactorParser.ts` (`src/engine/context/compactorParser.ts`, 68L) · exports: `CompactionEntities`, `CompactionResult`, `parseCompactionJson`
+  - `compactorScratchpad.ts` (`src/engine/context/compactorScratchpad.ts`, 84L) · exports: `CompactionScratchRef`, `loadCompactionScratchRef`, `buildCompactionMessages`, `persistCompactionScratchpad`, `buildCompactionAnchor` · imports: `../../core/logging/logger`, `../../infra/llm/types`, `../../infra/storage/scratchpad`
+  - `context.ts` (`src/engine/context/context.ts`, 34L) · exports: `ActiveSelection`, `AttachedFileInfo`, `estimateTextTokens`, `getWorkspaceSummary` · imports: `../../core/host/runtimeHost`
+  - `groundingPack.ts` (`src/engine/context/groundingPack.ts`, 80L) · exports: `buildGroundingPack` · imports: `../../core/host/runtimeHost`, `../../infra/storage/projectIndex`, `../routing/preprocess`
+  - `loadingCompanion.ts` (`src/engine/context/loadingCompanion.ts`, 97L) · exports: `ProjectFact`, `ProjectQuizItem`, `LoadingCompanionPack`, `collectProjectSnapshot`, `buildLocalLoadingPack` · imports: `../../infra/storage/workspaceRoot`, `./loadingCompanionFiles`
+  - `loadingCompanionFiles.ts` (`src/engine/context/loadingCompanionFiles.ts`, 101L) · exports: `SampledSourceFile`, `ProjectInsight`, `extractFileSymbols`, `sampleRandomSourceFiles`, `inferPattern`
+  - `loadingCompanionLlm.ts` (`src/engine/context/loadingCompanionLlm.ts`, 98L) · exports: `clearLoadingCompanionCache`, `buildFreshLocalLoadingPack`, `getOrGenerateLoadingPack` · imports: `../../infra/llm/client`, `./loadingCompanion`, `./loadingCompanionFiles`
+  - `smartMentions.ts` (`src/engine/context/smartMentions.ts`, 43L) · exports: `resolveSmartMentions` · imports: `../../core/host/runtimeHost`, `../../infra/storage/workspaceRoot`, `../../tools/terminalExec`
+  - `systemPrompt.ts` (`src/engine/context/systemPrompt.ts`, 98L) · exports: `buildSystemPrompt` · imports: `../../core/config/contextConfigTypes`, `../../core/config/ruleset`, `../../core/permissions/fileLimitGuard`
+  - `systemPromptContext.ts` (`src/engine/context/systemPromptContext.ts`, 69L) · exports: `readRecentScratchDigest`, `readCompletedRecordDigest`, `readCustomSystemInstructions` · imports: `../../core/host/runtimeHost`, `../../core/logging/logger`
+- **src/engine/loop/** (9)
+  - `exploreGuard.ts` (`src/engine/loop/exploreGuard.ts`, 85L) · exports: `ExploreGuard`, `resolveStepReasoningEffort`, `formatLoopStatus` · imports: `../../infra/llm/types`, `../../core/config/contextConfigTypes`, `../../core/logging/logger`
+  - `loop.ts` (`src/engine/loop/loop.ts`, 99L) · exports: `runAgentLoop` · imports: `../../infra/llm/client`, `../../infra/llm/types`, `../../personas/personas`
+  - `loopHelpers.ts` (`src/engine/loop/loopHelpers.ts`, 81L) · exports: `ExploreState`, `runSteerAwareStream`, `checkRedundantExploreCall`, `recordExploreCall` · imports: `../../core/logging/logger`, `../../core/logging/tracer`, `../../infra/llm/types`
+  - `loopModeSync.ts` (`src/engine/loop/loopModeSync.ts`, 34L) · exports: `syncLiveModeInLoop` · imports: `../../infra/llm/types`, `../../personas/personas`, `../../tools/tools`
+  - `loopSetup.ts` (`src/engine/loop/loopSetup.ts`, 96L) · exports: `LoopSetup`, `initLoopSetup`, `pushToolMessage`, `abortUnfinishedToolCalls`, `compactMidLoopIfNeeded` · imports: `../../core/config/contextConfig`, `../../core/config/contextConfigTypes`, `../../core/host/runtimeHost`
+  - `loopStreamRetry.ts` (`src/engine/loop/loopStreamRetry.ts`, 69L) · exports: `handleSteerOrDropError`, `buildStreamOnceRunner` · imports: `../../core/logging/logger`, `../../infra/llm/client`, `../../infra/llm/clientNetwork`
+  - `loopTypes.ts` (`src/engine/loop/loopTypes.ts`, 89L) · exports: `EscalationAttempt`, `EscalationInfo`, `AgentCallbacks`, `AgentLoopOptions`, `SteerStreamOptions` · imports: `../../core/config/contextConfigTypes`, `../../infra/llm/client`, `../../infra/llm/types`
+  - `loopWrapSummary.ts` (`src/engine/loop/loopWrapSummary.ts`, 53L) · exports: `LoopWrapSummaryOptions`, `runLoopWrapSummary` · imports: `../../core/config/contextConfigTypes`, `../../core/logging/logger`, `../../core/logging/tracer`
+  - `streamBatcher.ts` (`src/engine/loop/streamBatcher.ts`, 79L) · exports: `StreamBatcher`, `createStreamBatcher`
+- **src/engine/modes/** (1)
+  - `modeRegistry.ts` (`src/engine/modes/modeRegistry.ts`, 61L) · exports: `ModeDispatchInput`, `ModeRunnerEntry`, `ModeRegistry`, `defaultModeRegistry` · imports: `../../infra/llm/types`
+- **src/engine/modes/auto/** (7)
+  - `autoCommandStep.ts` (`src/engine/modes/auto/autoCommandStep.ts`, 62L) · exports: `runAutoCommandStep` · imports: `../../../infra/llm/client`, `../../../tools/terminalExec`, `./autoSteps`
+  - `autoStateMachine.ts` (`src/engine/modes/auto/autoStateMachine.ts`, 101L) · exports: `AutoMachineHost`, `runAutoStateMachine` · imports: `../../../core/logging/logger`, `../../../core/logging/tracer`, `../../../core/permissions/fileLimitGuard`
+  - `autoStepExecutor.ts` (`src/engine/modes/auto/autoStepExecutor.ts`, 88L) · exports: `executeAutoStep`, `runAutoFixStep` · imports: `../../../core/logging/tracer`, `../../../infra/llm/client`, `./autoCommandStep`
+  - `autoSteps.ts` (`src/engine/modes/auto/autoSteps.ts`, 64L) · exports: `RawPlanJson`, `stripThinkAndFences`, `parseJsonBlock`, `readFilesMap`, `buildLedgerSteps` · imports: `../../../core/logging/logger`, `./taskLedger`, `./workspaceIndex`
+  - `autoVerify.ts` (`src/engine/modes/auto/autoVerify.ts`, 42L) · exports: `getMaxAutoFixAttempts`, `isMissingRunnerOutput`, `buildPytestFallbackCommand`, `runAutoVerifyCommand` · imports: `../../../core/host/runtimeHost`, `../../../tools/terminalExec`
+  - `taskLedger.ts` (`src/engine/modes/auto/taskLedger.ts`, 91L) · exports: `AutoPhase`, `LedgerStep`, `AutoTaskLedger`, `readAutoLedger`, `writeAutoLedger` · imports: `../../../core/host/runtimeHost`
+  - `workspaceIndex.ts` (`src/engine/modes/auto/workspaceIndex.ts`, 73L) · exports: `WorkspaceIndex`, `buildWorkspaceIndex` · imports: `../../../infra/storage/workspaceFiles`, `../../../tools/testTools`, `../../../core/permissions/secretGuard`
+- **src/engine/modes/express/** (5)
+  - `express.ts` (`src/engine/modes/express/express.ts`, 85L) · exports: `runExpressWorkerLoop` · imports: `../../../infra/llm/client`, `../../../infra/llm/types`, `../../../infra/storage/scratchpad`
+  - `expressPlanner.ts` (`src/engine/modes/express/expressPlanner.ts`, 99L) · exports: `runExpressPlanner` · imports: `../../../core/config/ruleset`, `../../../core/permissions/fileLimitGuard`, `../../../infra/llm/client`
+  - `expressPlanRefiner.ts` (`src/engine/modes/express/expressPlanRefiner.ts`, 83L) · exports: `writeExpressPlanScratchpad`, `refineExpressPlan`, `summarizeExpressCompletion` · imports: `../../../infra/llm/client`, `../../../infra/llm/types`, `../../../infra/storage/scratchpad`
+  - `expressTypes.ts` (`src/engine/modes/express/expressTypes.ts`, 84L) · exports: `ExpressPlanOutcome`, `ExpressCallbacks`, `parsePlannerJson` · imports: `../../loop/loopHelpers`, `../../../infra/llm/types`, `../../../infra/storage/scratchpad`
+  - `expressWorker.ts` (`src/engine/modes/express/expressWorker.ts`, 83L) · exports: `buildExpressWorkerPrompt`, `executeExpressAttempt` · imports: `../../../infra/llm/client`, `../../../infra/llm/types`, `../../../infra/storage/scratchpad`
+- **src/engine/modes/harness/** (10)
+  - `harnessPad.ts` (`src/engine/modes/harness/harnessPad.ts`, 97L) · exports: `HarnessFile`, `HarnessStage`, `HarnessCheckpoint`, `getHarnessDirPath`, `ensureHarnessDir` · imports: `../../../infra/storage/workspaceRoot`, `./harnessTickets`
+  - `harnessPlanning.ts` (`src/engine/modes/harness/harnessPlanning.ts`, 93L) · exports: `RunStageFn`, `SaveCpFn`, `runHarnessPlanningStages` · imports: `./harnessPad`, `./harnessPrompts`, `./harnessSegments`
+  - `harnessPrompts.ts` (`src/engine/modes/harness/harnessPrompts.ts`, 87L) · exports: `buildPmPrompt`, `buildArchitectPrompt`, `buildDevTicketPrompt`, `buildTesterPrompt`, `buildSegmentRescuePrompt` · imports: `./harnessPad`, `./harnessSegments`, `../../../core/permissions/fileLimitGuard`
+  - `harnessQaPrompts.ts` (`src/engine/modes/harness/harnessQaPrompts.ts`, 25L) · exports: `buildQaPlanPrompt`, `buildQaSegmentPrompt`
+  - `harnessRunner.ts` (`src/engine/modes/harness/harnessRunner.ts`, 80L) · exports: `runHarnessWorkflow` · imports: `../../../core/config/contextConfigTypes`, `../../../core/host/runtimeHost`, `../../../infra/llm/types`
+  - `harnessSegmentDeps.ts` (`src/engine/modes/harness/harnessSegmentDeps.ts`, 57L) · exports: `SegmentLoopDeps`, `runSegmentDevVerifyIter` · imports: `../../../tools/tools`, `./harnessPad`, `./harnessPrompts`
+  - `harnessSegmentLoop.ts` (`src/engine/modes/harness/harnessSegmentLoop.ts`, 97L) · exports: `runHarnessSegmentsLoop` · imports: `../../../tools/tools`, `../../../infra/storage/scratchpad`, `./harnessPad`
+  - `harnessSegments.ts` (`src/engine/modes/harness/harnessSegments.ts`, 90L) · exports: `HarnessSegment`, `HarnessSegmentPlan`, `parseHarnessSegments` · imports: `./harnessPad`
+  - `harnessStageHost.ts` (`src/engine/modes/harness/harnessStageHost.ts`, 53L) · exports: `HarnessHost`, `emitHarnessStage`, `createHarnessCallbacks` · imports: `../../../infra/llm/client`, `../../../infra/llm/types`, `../../../tools/diffProvider`
+  - `harnessTickets.ts` (`src/engine/modes/harness/harnessTickets.ts`, 72L) · exports: `HarnessTicket`, `normalizeDevTicket`, `parseHarnessDevTickets`, `didTesterReportFailure`, `pickFixTicket`
+- **src/engine/modes/inline/** (4)
+  - `codeActions.ts` (`src/engine/modes/inline/codeActions.ts`, 59L) · exports: `StudioCodeActionProvider`
+  - `inlineCompletion.ts` (`src/engine/modes/inline/inlineCompletion.ts`, 87L) · exports: `StudioInlineCompletionProvider` · imports: `../../../core/config/contextConfigTypes`, `../../../infra/llm/client`, `./inlineContext`
+  - `inlineContext.ts` (`src/engine/modes/inline/inlineContext.ts`, 62L) · exports: `cleanCompletionText`, `extractFimContext`, `requestInlineSuggestion` · imports: `../../../infra/llm/client`, `../../../core/logging/logger`
+  - `inlineEdit.ts` (`src/engine/modes/inline/inlineEdit.ts`, 86L) · exports: `runInlineQuickEdit` · imports: `../../../infra/llm/client`, `../../../tools/diffProvider`
+- **src/engine/modes/probe/** (3)
+  - `probeLedger.ts` (`src/engine/modes/probe/probeLedger.ts`, 62L) · exports: `ProbePhase`, `ProbeEntry`, `ProbeLedger`, `readProbeLedger`, `writeProbeLedger` · imports: `../../../core/host/runtimeHost`
+  - `probeStateMachine.ts` (`src/engine/modes/probe/probeStateMachine.ts`, 100L) · exports: `ProbeMachineHost`, `runProbeStateMachine` · imports: `../../../core/logging/tracer`, `../../../core/permissions/fileLimitGuard`, `../../../infra/llm/client`
+  - `probeSteps.ts` (`src/engine/modes/probe/probeSteps.ts`, 100L) · exports: `RawProbePlan`, `RawAdaptDecision`, `isProbeActionError`, `formatProbeOutcomeDetail`, `parseJsonBlock` · imports: `../../../tools/terminalExec`, `../../../tools/tools`
+- **src/engine/modes/udd/** (5)
+  - `peerCommentary.ts` (`src/engine/modes/udd/peerCommentary.ts`, 58L) · exports: `isPeerMode`, `formatPeerToolCommentary`, `createPeerToolFilter` · imports: `../../../infra/llm/types`
+  - `uddLedger.ts` (`src/engine/modes/udd/uddLedger.ts`, 68L) · exports: `UddConceptEntry`, `readUddLedger`, `updateUddLedger`, `getSolidConcepts`, `formatUddLedgerDigest`
+  - `uddPrompt.ts` (`src/engine/modes/udd/uddPrompt.ts`, 67L) · exports: `UddCheckItem`, `UddTerrain`, `isConfusionSignal`, `buildUddModeNote`, `buildUddGuidanceBlock`
+  - `uddStateMachine.ts` (`src/engine/modes/udd/uddStateMachine.ts`, 67L) · exports: `NOT_SURE_OPTION`, `UddAskAnswer`, `UddMachineDeps`, `UddMachineResult`, `runUddStateMachine` · imports: `../../../infra/llm/client`, `./uddLedger`, `./uddPrompt`
+  - `uddTerrain.ts` (`src/engine/modes/udd/uddTerrain.ts`, 51L) · exports: `parseUddTerrain`, `formatTerrainBrief` · imports: `./uddPrompt`
+- **src/engine/routing/** (12)
+  - `intentClarifier.ts` (`src/engine/routing/intentClarifier.ts`, 95L) · exports: `buildIntentClarificationDoubt`, `clarifyIntentIfNeeded` · imports: `../../infra/llm/client`, `../../infra/llm/types`, `./intentClarifyRules`
+  - `intentClarifyRules.ts` (`src/engine/routing/intentClarifyRules.ts`, 43L) · exports: `needsIntentClarification`, `parseClarifyJson`
+  - `intentDeviation.ts` (`src/engine/routing/intentDeviation.ts`, 85L) · exports: `DeviationCheckResult`, `hasDeviationSignal`, `extractLastUserIntent`, `detectIntentDeviation` · imports: `../../infra/llm/client`, `../../infra/llm/types`
+  - `intentRouter.ts` (`src/engine/routing/intentRouter.ts`, 99L) · exports: `resolveTurnRoute` · imports: `../../core/config/contextConfigTypes`, `../../infra/llm/client`, `../../infra/llm/types`
+  - `methodology.ts` (`src/engine/routing/methodology.ts`, 98L) · exports: `runMethodologyDiscovery`, `saveDiscoveryToScratchpad` · imports: `../../infra/llm/client`, `../../infra/llm/types`, `../context/context`
+  - `methodologyDefaults.ts` (`src/engine/routing/methodologyDefaults.ts`, 65L) · exports: `parseDoubtJson`, `defaultDoubtFor` · imports: `../../infra/llm/types`, `./methodologyPrompts`
+  - `methodologyPrompts.ts` (`src/engine/routing/methodologyPrompts.ts`, 47L) · exports: `getMethodologyLabel`, `getMethodologyPromptNote` · imports: `../../infra/llm/types`
+  - `preprocess.ts` (`src/engine/routing/preprocess.ts`, 91L) · exports: `UserIntent`, `PreprocessResult`, `classifyUserIntent` · imports: `./queryExpanderRules`
+  - `queryExpander.ts` (`src/engine/routing/queryExpander.ts`, 76L) · exports: `ExpandQueryOptions`, `expandAndClarifyQuery` · imports: `../../infra/llm/client`, `../../infra/llm/types`, `./queryExpanderRules`
+  - `queryExpanderRules.ts` (`src/engine/routing/queryExpanderRules.ts`, 64L) · exports: `MAX_CLARIFY_QUESTIONS`, `needsQueryExpansion`, `ExpansionParseResult`, `parseExpansionJson`
+  - `routeDecision.ts` (`src/engine/routing/routeDecision.ts`, 66L) · exports: `RouteTier`, `RouteDecision`, `buildRouteDecision` · imports: `../../core/config/contextConfigTypes`, `../../infra/llm/types`, `./preprocess`
+  - `taskDecomposer.ts` (`src/engine/routing/taskDecomposer.ts`, 96L) · exports: `DecomposeResult`, `parseDecomposeJson`, `parseRequestedStepCount`, `decomposeOrClarify` · imports: `../../infra/llm/types`, `./queryExpander`
+- **src/extensions/** (4)
+  - `extensionRegistry.ts` (`src/extensions/extensionRegistry.ts`, 49L) · exports: `SlashCommandExtension`, `StudioExtension`, `ExtensionRegistry`, `extensionRegistry` · imports: `../tools/registry`
+  - `promptsLoader.ts` (`src/extensions/promptsLoader.ts`, 82L) · exports: `PromptTemplate`, `ensureStarterPrompt`, `listPromptTemplates`, `tryExpandPromptTemplate` · imports: `../infra/storage/workspaceRoot`, `../infra/storage/companionPaths`
+  - `skillParser.ts` (`src/extensions/skillParser.ts`, 52L) · exports: `SkillDefinition`, `parseFrontmatter`, `readSkillFromEntry`
+  - `skillsLoader.ts` (`src/extensions/skillsLoader.ts`, 82L) · exports: `ensureStarterSkill`, `listSkills`, `resolveSkillsForPrompt` · imports: `../infra/storage/workspaceRoot`, `../infra/storage/companionPaths`, `./skillParser`
+- **src/infra/llm/** (14)
+  - `client.ts` (`src/infra/llm/client.ts`, 93L) · exports: `LMStudioClient` · imports: `./types`, `../../core/config/contextConfigTypes`, `./modelApi`
+  - `clientNetwork.ts` (`src/infra/llm/clientNetwork.ts`, 70L) · exports: `RECOVERABLE_CONN_RE`, `CONN_REFUSED_RE`, `isConnectionRefusedError`, `isRecoverableConnectionError`, `computeBackoffMs` · imports: `../../core/host/runtimeHost`, `../../core/config/contextConfigTypes`, `../../core/logging/logger`
+  - `fimClient.ts` (`src/infra/llm/fimClient.ts`, 86L) · exports: `InlineCompletionParams`, `requestInlineCompletion` · imports: `./providerDetect`, `./types`
+  - `modelApi.ts` (`src/infra/llm/modelApi.ts`, 79L) · exports: `postLoadModel`, `postUnloadModel` · imports: `../../core/config/contextConfig`, `../../core/logging/logger`, `../../core/logging/tracer`
+  - `modelListApi.ts` (`src/infra/llm/modelListApi.ts`, 55L) · exports: `fetchModelsList` · imports: `./types`, `../../core/logging/logger`, `./providerDetect`
+  - `ollamaChat.ts` (`src/infra/llm/ollamaChat.ts`, 95L) · exports: `streamOllamaChat`, `completeOllamaOnce` · imports: `./types`, `../../core/config/contextConfigTypes`, `./providerDetect`
+  - `ollamaMessages.ts` (`src/infra/llm/ollamaMessages.ts`, 75L) · exports: `OllamaStreamChunk`, `toOllamaMessages`, `applyOllamaChunk` · imports: `./types`
+  - `providerAdapter.ts` (`src/infra/llm/providerAdapter.ts`, 90L) · exports: `openAiCompatibleAdapter` · imports: `./types`, `./providerDetect`, `./sseStreamParser`
+  - `providerDetect.ts` (`src/infra/llm/providerDetect.ts`, 88L) · exports: `SafeFetchFn`, `getCachedProvider`, `setCachedProvider`, `mapOpenAiModels`, `fetchOllamaModels` · imports: `./types`, `./providerReasoning`, `../../core/logging/logger`
+  - `providerReasoning.ts` (`src/infra/llm/providerReasoning.ts`, 43L) · exports: `LocalProvider`, `ResolvedProvider`, `applyProviderReasoning` · imports: `./types`, `../../core/config/contextConfigTypes`
+  - `providerRegistry.ts` (`src/infra/llm/providerRegistry.ts`, 54L) · exports: `ProviderCallContext`, `LlmProviderAdapter`, `registerProviderAdapter`, `resolveProviderAdapter` · imports: `./types`, `../../core/config/contextConfigTypes`, `./providerDetect`
+  - `sseStreamParser.ts` (`src/infra/llm/sseStreamParser.ts`, 90L) · exports: `readSseChatStream` · imports: `./types`, `../../core/logging/logger`, `./sseThinkSplitter`
+  - `sseThinkSplitter.ts` (`src/infra/llm/sseThinkSplitter.ts`, 91L) · exports: `SseToolCallDelta`, `mergeToolCallDeltas`, `ThinkSplitter`, `createThinkTagSplitter` · imports: `./types`
+  - `types.ts` (`src/infra/llm/types.ts`, 80L) · exports: `AgentMode`, `MethodologyMode`, `InteractiveDoubt`, `LMStudioModel`, `ToolCallFunction`
+- **src/infra/mcp/** (8)
+  - `mcpClientHandle.ts` (`src/infra/mcp/mcpClientHandle.ts`, 63L) · exports: `JsonRpcResponse`, `RpcRequestFn`, `formatMcpCallResult`, `formatMcpPromptResult`, `formatMcpResourceResult` · imports: `./mcpTypes`
+  - `mcpConnector.ts` (`src/infra/mcp/mcpConnector.ts`, 48L) · exports: `connectMcpServer` · imports: `../../tools/registry`, `../../core/logging/logger`, `./mcpStdioClient`
+  - `mcpHttpClient.ts` (`src/infra/mcp/mcpHttpClient.ts`, 22L) · exports: `connectHttpMcp` · imports: `./mcpTypes`, `./mcpClientHandle`
+  - `mcpManager.ts` (`src/infra/mcp/mcpManager.ts`, 80L) · exports: `McpManager`, `defaultMcpManager` · imports: `../storage/workspaceRoot`, `../storage/companionPaths`, `../../tools/registry`
+  - `mcpStarterTemplates.ts` (`src/infra/mcp/mcpStarterTemplates.ts`, 62L) · exports: `resolveMcpConfigPath`, `ensureMcpConfigFiles`, `readMcpConfigFile` · imports: `../storage/companionPaths`, `../../core/logging/logger`, `./mcpTypes`
+  - `mcpStdioClient.ts` (`src/infra/mcp/mcpStdioClient.ts`, 42L) · exports: `connectStdioMcp` · imports: `./mcpTypes`, `./mcpClientHandle`, `./mcpStdioTransport`
+  - `mcpStdioTransport.ts` (`src/infra/mcp/mcpStdioTransport.ts`, 69L) · exports: `createStdioRpcTransport` · imports: `./mcpTypes`, `./mcpClientHandle`, `../../core/logging/logger`
+  - `mcpTypes.ts` (`src/infra/mcp/mcpTypes.ts`, 57L) · exports: `McpServerConfig`, `McpConfigFile`, `McpRemoteTool`, `McpPromptInfo`, `McpResourceInfo`
+- **src/infra/platform/** (14)
+  - `debugManual.ts` (`src/infra/platform/debugManual.ts`, 73L) · exports: `DEBUG_MANUAL_MD`, `openDebugManual`
+  - `debugReport.ts` (`src/infra/platform/debugReport.ts`, 79L) · exports: `DebugReportInput`, `buildRedactedDebugReport`, `createJaegerDebugReportFiles` · imports: `../../core/config/contextConfig`, `../../core/logging/tracer`, `./debugReportMarkdown`
+  - `debugReportMarkdown.ts` (`src/infra/platform/debugReportMarkdown.ts`, 42L) · exports: `formatDebugReportMarkdown`
+  - `osNotify.ts` (`src/infra/platform/osNotify.ts`, 55L) · exports: `sendOsNotification`
+  - `stt.ts` (`src/infra/platform/stt.ts`, 92L) · exports: `NativeMicRecorder` · imports: `../../core/logging/logger`, `./whisperClient`, `./sttRecorderCmd`
+  - `sttLiveSnapshot.ts` (`src/infra/platform/sttLiveSnapshot.ts`, 49L) · exports: `buildWavHeader`, `snapshotWavWithHeader`
+  - `sttRecorderCmd.ts` (`src/infra/platform/sttRecorderCmd.ts`, 33L) · exports: `resolveRecorderCommand` · imports: `../../core/config/sttConfig`
+  - `troubleshootingGuide.ts` (`src/infra/platform/troubleshootingGuide.ts`, 67L) · exports: `TROUBLESHOOTING_GUIDE_MD`, `openTroubleshootingGuide`
+  - `vscodeEditorHost.ts` (`src/infra/platform/vscodeEditorHost.ts`, 51L) · exports: `createVscodeEditorHost` · imports: `../../core/host/runtimeHost`, `../../tools/diffProvider`, `./vscodeEditorNav`
+  - `vscodeEditorNav.ts` (`src/infra/platform/vscodeEditorNav.ts`, 68L) · exports: `resolveEditorUri`, `getEditorSymbols`, `findEditorReferences`, `getEditorDefinition`
+  - `vscodeHost.ts` (`src/infra/platform/vscodeHost.ts`, 41L) · exports: `createVscodeRuntimeHost` · imports: `../../core/host/runtimeHost`, `../../tools/diffProvider`, `./vscodeEditorHost`
+  - `whisperClient.ts` (`src/infra/platform/whisperClient.ts`, 96L) · exports: `formatWhisperExecError`, `transcribeWavFile` · imports: `../../core/host/runtimeHost`, `../../core/logging/logger`, `../../core/config/sttConfig`
+  - `whisperTransports.ts` (`src/infra/platform/whisperTransports.ts`, 57L) · exports: `transcribeViaHttp`, `transcribeViaWhisperCli` · imports: `../../core/config/sttConfig`
+  - `workerBridge.ts` (`src/infra/platform/workerBridge.ts`, 48L) · exports: `runRepoWorkerTask`
+- **src/infra/storage/** (22)
+  - `companionPaths.ts` (`src/infra/storage/companionPaths.ts`, 76L) · exports: `getWorkspaceRootPath`, `getConfigDirPath`, `getScratchDirPath`, `getExtensionsDirPath`, `getMcpsDirPath` · imports: `../../core/host/runtimeHost`
+  - `gitIgnoreGuard.ts` (`src/infra/storage/gitIgnoreGuard.ts`, 28L) · exports: `ensureStudioCompanionGitignored`, `isStudioCompanionPath`
+  - `projectIndex.ts` (`src/infra/storage/projectIndex.ts`, 92L) · exports: `runProjectIndex`, `ensureProjectIndexReady`, `refreshProjectIndexFast`, `queryProjectIndex` · imports: `./workspaceRoot`, `./projectPadScanner`, `../platform/workerBridge`
+  - `projectIndexQuery.ts` (`src/infra/storage/projectIndexQuery.ts`, 40L) · exports: `scoreProjectIndexEntries` · imports: `./projectIndexStore`
+  - `projectIndexStore.ts` (`src/infra/storage/projectIndexStore.ts`, 74L) · exports: `ProjectIndexEntry`, `ProjectIndexStats`, `INDEX_REL`, `getIndexDirPath`, `setCachedProjectIndex` · imports: `./workspaceRoot`, `./projectIndexTree`
+  - `projectIndexTree.ts` (`src/infra/storage/projectIndexTree.ts`, 32L) · exports: `formatProjectIndexMarkdown` · imports: `./projectIndex`, `type`
+  - `projectPad.ts` (`src/infra/storage/projectPad.ts`, 83L) · exports: `ensureProjectPadReady`, `refreshProjectPadFast`, `runProjectRead` · imports: `./workspaceRoot`, `../llm/client`, `../../core/logging/logger`
+  - `projectPadExtractors.ts` (`src/infra/storage/projectPadExtractors.ts`, 72L) · exports: `ScannedFileInfo`, `extractImports`, `extractExports`, `readScannedFileInfo`
+  - `projectPadScanner.ts` (`src/infra/storage/projectPadScanner.ts`, 79L) · exports: `scanProjectCodeFiles`, `splitDirectoryClusters`, `dirToPadSlug` · imports: `./projectPadExtractors`
+  - `projectPadSummarizer.ts` (`src/infra/storage/projectPadSummarizer.ts`, 86L) · exports: `ManifestEntry`, `loadManifest`, `buildFallbackSummary`, `summarizeBatch`, `populateManifestSummaries` · imports: `../llm/client`, `../../core/config/contextConfig`, `../llm/types`
+  - `projectPadWriter.ts` (`src/infra/storage/projectPadWriter.ts`, 79L) · exports: `PAD_REL`, `setCachedPadIndex`, `readProjectPadIndexSync`, `writeDirectoryPads` · imports: `./workspaceRoot`, `./projectPadScanner`, `./projectPadSummarizer`
+  - `projectRunInfo.ts` (`src/infra/storage/projectRunInfo.ts`, 43L) · exports: `extractProjectRunSection` · imports: `./projectPadScanner`
+  - `scratchpad.ts` (`src/infra/storage/scratchpad.ts`, 92L) · exports: `ScratchPadFile`, `HandoffTask`, `getScratchFilePath`, `ensureScratchPadDir`, `writeScratchFile` · imports: `./workspaceRoot`, `./scratchpadProblems`, `./scratchpadLogs`
+  - `scratchpadLogs.ts` (`src/infra/storage/scratchpadLogs.ts`, 98L) · exports: `appendLastEdited`, `markLastEditedCompleted`, `clearLastEdited`, `appendCompletedRecord`, `appendWorkLog` · imports: `./scratchpad`, `../../core/logging/logger`, `./scratchpadReset`
+  - `scratchpadProblems.ts` (`src/infra/storage/scratchpadProblems.ts`, 34L) · exports: `appendProblemFaced`, `updateLastProblemSolution`, `getRecentProblemsSlice` · imports: `./scratchpad`
+  - `scratchpadReset.ts` (`src/infra/storage/scratchpadReset.ts`, 72L) · exports: `clearSessionScratchFiles`, `getSavedTargetFolder`, `setSavedTargetFolder`, `snapshotSessionScratchFiles`, `restoreSessionScratchFiles` · imports: `./scratchpad`, `../../core/logging/logger`
+  - `sessions.ts` (`src/infra/storage/sessions.ts`, 69L) · exports: `SESSIONS_REL`, `generateSessionTitle`, `createSessionId`, `listSessions`, `loadLatestSession` · imports: `../llm/types`, `../../core/logging/logger`, `./sessionTypes`
+  - `sessionStore.ts` (`src/infra/storage/sessionStore.ts`, 62L) · exports: `getSessionsDirPath`, `saveSession`, `loadSession`, `listSessionIdsByMtime` · imports: `./workspaceRoot`, `../../core/logging/logger`, `./sessionTypes`
+  - `sessionTypes.ts` (`src/infra/storage/sessionTypes.ts`, 72L) · exports: `UiMessageRecord`, `PendingChangeRecord`, `ChatSession`, `compactSessionForStorage`, `normalizeLoadedSession` · imports: `../llm/types`, `../../engine/context/compactor`, `../../tools/tools`
+  - `stateStore.ts` (`src/infra/storage/stateStore.ts`, 47L) · exports: `StateStore`, `MemoryStateStore`, `ActiveCheckpoint`, `WorkspaceCheckpointStore`, `defaultCheckpointStore` · imports: `../../engine/modes/harness/harnessPad`, `../../pipelines/pipelineRunner`, `../../engine/modes/auto/taskLedger`
+  - `workspaceFiles.ts` (`src/infra/storage/workspaceFiles.ts`, 51L) · exports: `findWorkspaceFiles` · imports: `../../core/host/runtimeHost`
+  - `workspaceRoot.ts` (`src/infra/storage/workspaceRoot.ts`, 6L) · exports: `getActiveWorkspaceRootPath` · imports: `../../core/host/runtimeHost`
+- **src/infra/voice/** (3)
+  - `kokoroOnnxWorker.ts` (`src/infra/voice/kokoroOnnxWorker.ts`, 95L) · exports: `synthOnnxWarm` · imports: `../../core/logging/logger`
+  - `kokoroTts.ts` (`src/infra/voice/kokoroTts.ts`, 51L) · exports: `KokoroProvider`, `KokoroConfig`, `sanitizeForSpeech`, `synthesizeKokoro` · imports: `../../core/logging/logger`, `./kokoroOnnxWorker`
+  - `nativeAudioPlayer.ts` (`src/infra/voice/nativeAudioPlayer.ts`, 68L) · exports: `stopNativeAudio`, `hasNativePlayer`, `playWavNative` · imports: `../../core/logging/logger`
+- **src/personas/** (7)
+  - `personaDir.ts` (`src/personas/personaDir.ts`, 44L) · exports: `ensurePersonasDir`, `refreshStarterPersonas` · imports: `../core/logging/logger`, `./personaParser`, `./personas`
+  - `personaParser.ts` (`src/personas/personaParser.ts`, 64L) · exports: `PersonaInfo`, `ActivePersona`, `parsePersonaMetadata` · imports: `./personaPolicy`, `./starterPersonas`
+  - `personaPolicy.ts` (`src/personas/personaPolicy.ts`, 73L) · exports: `PersonaToolPolicy`, `matchesGlobPattern`, `isPathAllowedByGlobs`, `checkPersonaToolPolicy`
+  - `personaResolver.ts` (`src/personas/personaResolver.ts`, 87L) · exports: `resolvePersonaFromPrompt` · imports: `../core/logging/logger`, `./personaParser`
+  - `personas.ts` (`src/personas/personas.ts`, 74L) · exports: `getPersonasDirPath`, `isPersonaFilePath`, `listPersonas`, `getPersonaById`, `resolvePersonaFromPrompt` · imports: `../core/host/runtimeHost`, `../core/logging/logger`, `./personaParser`
+  - `starterPersonaRules.ts` (`src/personas/starterPersonaRules.ts`, 16L) · exports: `ZERO_COMMENT_RULE`, `TESTER_SHARED_RULES`, `DEV_SHARED_RULES`
+  - `starterPersonas.ts` (`src/personas/starterPersonas.ts`, 91L) · exports: `STARTER_PERSONAS` · imports: `./starterPersonaRules`
+- **src/pipelines/** (9)
+  - `pipelineCheckpoint.ts` (`src/pipelines/pipelineCheckpoint.ts`, 32L) · exports: `PipelineCheckpoint`, `readPipelineCheckpoint`, `writePipelineCheckpoint` · imports: `./pipelines`
+  - `pipelineInterfaces.ts` (`src/pipelines/pipelineInterfaces.ts`, 39L) · exports: `StageSandboxPolicy`, `PipelineStateTransition`, `PipelineStage`, `PipelineInfo`
+  - `pipelineParser.ts` (`src/pipelines/pipelineParser.ts`, 39L) · exports: `parsePipelineFile` · imports: `./pipelineTypes`
+  - `pipelinePolicy.ts` (`src/pipelines/pipelinePolicy.ts`, 61L) · exports: `mergeStageSandboxPolicy`, `checkStageSandboxPolicy` · imports: `../personas/personaPolicy`, `./pipelineTypes`
+  - `pipelineRunner.ts` (`src/pipelines/pipelineRunner.ts`, 100L) · exports: `runCustomPipeline` · imports: `../engine/modes/harness/harnessPad`, `../infra/storage/projectIndex`, `../infra/storage/projectPad`
+  - `pipelines.ts` (`src/pipelines/pipelines.ts`, 78L) · exports: `getPipelinesDirPath`, `isPipelineFilePath`, `ensurePipelinesDir`, `listPipelines`, `getPipelineById` · imports: `../core/logging/logger`, `../infra/storage/workspaceRoot`, `./pipelineParser`
+  - `pipelineStageRunner.ts` (`src/pipelines/pipelineStageRunner.ts`, 98L) · exports: `PipelineHost`, `findStageByState`, `hasStageFailure`, `executePipelineStage` · imports: `../core/config/contextConfigTypes`, `../core/host/runtimeHost`, `../engine/loop/loop`
+  - `pipelineTypes.ts` (`src/pipelines/pipelineTypes.ts`, 51L) · exports: `PipelineStateMachine`, `PipelineDefinition`, `STARTER_PIPELINES` · imports: `./pipelineInterfaces`, `./starterStagePresets`
+  - `starterStagePresets.ts` (`src/pipelines/starterStagePresets.ts`, 67L) · exports: `TDD_STRICT_STAGES`, `SECURITY_AUDIT_STAGES`, `REVIEW_FIX_STAGES` · imports: `./pipelineInterfaces`
+- **src/shared/** (1)
+  - `ipcContract.ts` (`src/shared/ipcContract.ts`, 30L) · exports: `HostToWebviewMessage`, `WebviewToHostMessage` · imports: `../infra/llm/types`, `../engine/loop/loopHelpers`
+- **src/test/** (40)
+  - `autoStateMachine.test.mjs` (`src/test/autoStateMachine.test.mjs`, 27L) · imports: `test`, `assert`, `fs`
+  - `autoVerify.test.mjs` (`src/test/autoVerify.test.mjs`, 21L) · imports: `test`, `assert`, `fs`
+  - `codeStandards.test.mjs` (`src/test/codeStandards.test.mjs`, 66L) · imports: `test`, `assert`, `fs`
+  - `configAndTools.test.mjs` (`src/test/configAndTools.test.mjs`, 201L) · exports: `executeTool` · imports: `test`, `assert`, `fs`
+  - `core.test.mjs` (`src/test/core.test.mjs`, 129L) · imports: `test`, `assert`
+  - `deepAuditAndIndex.test.mjs` (`src/test/deepAuditAndIndex.test.mjs`, 60L) · exports: `queryProjectIndex`, `parseToolArgsWithError` · imports: `test`, `assert`, `fs`
+  - `extensionsOpenness.test.mjs` (`src/test/extensionsOpenness.test.mjs`, 52L) · imports: `test`, `assert`, `fs`
+  - `featureSliceAndHarness.test.mjs` (`src/test/featureSliceAndHarness.test.mjs`, 72L) · imports: `test`, `assert`, `fs`
+  - `groundingAndMemory.test.mjs` (`src/test/groundingAndMemory.test.mjs`, 44L) · exports: `buildGroundingPack` · imports: `test`, `assert`, `fs`
+  - `harnessAndProjectPad.test.mjs` (`src/test/harnessAndProjectPad.test.mjs`, 72L) · imports: `test`, `assert`
+  - `harnessAutoResume.test.mjs` (`src/test/harnessAutoResume.test.mjs`, 66L) · exports: `RECOVERABLE_CONN_RE`, `isConnectionRefusedError`, `isRecoverableConnectionError`, `computeBackoffMs`, `abortableDelay` · imports: `test`, `assert`, `fs`
+  - `harnessFixes.test.mjs` (`src/test/harnessFixes.test.mjs`, 86L) · imports: `test`, `assert`, `fs`
+  - `harnessResume.test.mjs` (`src/test/harnessResume.test.mjs`, 23L) · imports: `test`, `assert`
+  - `importExports.test.mjs` (`src/test/importExports.test.mjs`, 91L) · imports: `assert`, `fs`, `path`
+  - `intentDeviation.test.mjs` (`src/test/intentDeviation.test.mjs`, 30L) · imports: `test`, `assert`, `fs`
+  - `intentRouter.test.mjs` (`src/test/intentRouter.test.mjs`, 139L) · imports: `test`, `assert`
+  - `kokoroTts.test.mjs` (`src/test/kokoroTts.test.mjs`, 47L) · exports: `sanitizeForSpeech`, `synthesizeKokoro` · imports: `assert`, `fs`, `path`
+  - `loadingCompanion.test.mjs` (`src/test/loadingCompanion.test.mjs`, 51L) · imports: `test`, `assert`, `fs`
+  - `markdownSafety.test.mjs` (`src/test/markdownSafety.test.mjs`, 90L) · exports: `formatInline`, `renderMarkdown` · imports: `test`, `assert`, `fs`
+  - `maxFileLines.test.mjs` (`src/test/maxFileLines.test.mjs`, 54L) · imports: `test`, `assert`, `fs`
+  - `maxSteps.test.mjs` (`src/test/maxSteps.test.mjs`, 52L) · imports: `test`, `assert`, `fs`
+  - `modeRegistry.test.mjs` (`src/test/modeRegistry.test.mjs`, 34L) · exports: `defaultModeRegistry` · imports: `test`, `assert`, `fs`
+  - `pipelines.test.mjs` (`src/test/pipelines.test.mjs`, 61L) · imports: `test`, `assert`
+  - `preprocess.test.mjs` (`src/test/preprocess.test.mjs`, 90L) · imports: `fs`, `path`, `test`
+  - `probeFix.test.mjs` (`src/test/probeFix.test.mjs`, 27L) · imports: `test`, `assert`, `fs`
+  - `projectPadAuto.test.mjs` (`src/test/projectPadAuto.test.mjs`, 29L) · exports: `refreshProjectPadFast` · imports: `test`, `assert`, `fs`
+  - `providerSync.test.mjs` (`src/test/providerSync.test.mjs`, 27L) · exports: `resolveBaseUrlForProviderChange`, `resolveProviderForUrlChange` · imports: `test`, `assert`, `fs`
+  - `queryExpander.test.mjs` (`src/test/queryExpander.test.mjs`, 50L) · imports: `test`, `assert`, `fs`
+  - `revertTracking.test.mjs` (`src/test/revertTracking.test.mjs`, 40L) · imports: `test`, `assert`, `fs`
+  - `runtimeHost.test.mjs` (`src/test/runtimeHost.test.mjs`, 56L) · imports: `test`, `assert`, `fs`
+  - `secretGuard.test.mjs` (`src/test/secretGuard.test.mjs`, 72L) · imports: `test`, `assert`, `fs`
+  - `sseStreamDone.test.mjs` (`src/test/sseStreamDone.test.mjs`, 21L) · imports: `test`, `assert`, `fs`
+  - `sttWhisper.test.mjs` (`src/test/sttWhisper.test.mjs`, 20L) · exports: `formatWhisperExecError` · imports: `test`, `assert`, `fs`
+  - `terminalCwd.test.mjs` (`src/test/terminalCwd.test.mjs`, 67L) · imports: `test`, `assert`, `fs`
+  - `terminalExec.test.mjs` (`src/test/terminalExec.test.mjs`, 39L) · imports: `test`, `assert`, `fs`
+  - `tracer.test.mjs` (`src/test/tracer.test.mjs`, 60L) · exports: `withSpan`, `flushTraces`, `buildJaegerUiTracesJson`, `createJaegerDebugReportFiles` · imports: `test`, `assert`, `fs`
+  - `uddMode.test.mjs` (`src/test/uddMode.test.mjs`, 56L) · imports: `assert`, `fs`, `path`
+  - `uiContract.test.mjs` (`src/test/uiContract.test.mjs`, 46L) · imports: `test`, `assert`, `fs`
+  - `webSearch.test.mjs` (`src/test/webSearch.test.mjs`, 77L) · imports: `test`, `assert`, `fs`
+  - `webviewQol.test.mjs` (`src/test/webviewQol.test.mjs`, 54L) · exports: `PromptHistoryController`, `createPromptHistory` · imports: `test`, `assert`, `fs`
+- **src/tools/** (33)
+  - `builtinPacks.ts` (`src/tools/builtinPacks.ts`, 41L) · exports: `NamedToolExecutor`, `ensureBuiltinToolPacks` · imports: `../infra/llm/types`, `./toolSchemas`, `./registry`
+  - `coreEditSchemas.ts` (`src/tools/coreEditSchemas.ts`, 68L) · exports: `CORE_EDIT_TOOLS` · imports: `../infra/llm/types`
+  - `coreReadSchemas.ts` (`src/tools/coreReadSchemas.ts`, 73L) · exports: `CORE_READ_TOOLS` · imports: `../infra/llm/types`
+  - `coreToolSchemas.ts` (`src/tools/coreToolSchemas.ts`, 6L) · exports: `CORE_TOOLS` · imports: `../infra/llm/types`, `./coreEditSchemas`, `./coreReadSchemas`
+  - `diffPreview.ts` (`src/tools/diffPreview.ts`, 58L) · exports: `openDiffPreview` · imports: `../core/host/runtimeHost`, `./snapshotDiff`
+  - `diffProvider.ts` (`src/tools/diffProvider.ts`, 33L) · exports: `DiffContentProvider`
+  - `fileSnapshots.ts` (`src/tools/fileSnapshots.ts`, 72L) · exports: `FileSnapshot`, `captureSnapshot`, `revertSnapshots`, `computeFileDiffFromSnapshot`, `openSnapshotDiff` · imports: `../core/host/runtimeHost`, `./snapshotDiff`
+  - `gitSelfChanges.ts` (`src/tools/gitSelfChanges.ts`, 46L) · exports: `commitSelfChangesAndPush` · imports: `../core/host/runtimeHost`, `./tools`
+  - `gitTools.ts` (`src/tools/gitTools.ts`, 67L) · exports: `executeGitTool` · imports: `../core/host/runtimeHost`, `../infra/storage/gitIgnoreGuard`, `./gitWorkflow`
+  - `gitToolSchemas.ts` (`src/tools/gitToolSchemas.ts`, 87L) · exports: `GIT_TOOLS` · imports: `../infra/llm/types`
+  - `gitWorkflow.ts` (`src/tools/gitWorkflow.ts`, 76L) · exports: `isGitRepo`, `getCurrentGitBranch`, `createExpressBranch`, `commitExpressHandoff`, `pushGitBranch` · imports: `../core/host/runtimeHost`
+  - `lspTools.ts` (`src/tools/lspTools.ts`, 48L) · exports: `runLspTool` · imports: `../core/host/runtimeHost`, `../core/permissions/secretGuard`
+  - `proToolSchemas.ts` (`src/tools/proToolSchemas.ts`, 93L) · exports: `PRO_TOOLS` · imports: `../infra/llm/types`
+  - `readTools.ts` (`src/tools/readTools.ts`, 86L) · exports: `executeReadTool` · imports: `../core/host/runtimeHost`, `../core/permissions/secretGuard`, `../infra/storage/projectIndex`
+  - `registry.ts` (`src/tools/registry.ts`, 95L) · exports: `CapabilityScope`, `ToolExecutionContext`, `ToolExecutionResult`, `ToolHandler`, `RegisteredTool` · imports: `../infra/llm/types`
+  - `searchTextHelper.ts` (`src/tools/searchTextHelper.ts`, 47L) · exports: `searchWorkspaceText` · imports: `../core/host/runtimeHost`, `../core/permissions/secretGuard`, `../infra/platform/workerBridge`
+  - `snapshotDiff.ts` (`src/tools/snapshotDiff.ts`, 68L) · exports: `DiffSummary`, `resolveWorkspacePath`, `buildDiffSummary` · imports: `../core/host/runtimeHost`, `./diffPreview`, `./fileSnapshots`
+  - `terminalCwd.ts` (`src/tools/terminalCwd.ts`, 58L) · exports: `ResolvedTerminalTarget`, `resolveTerminalCommandAndCwd`
+  - `terminalExec.ts` (`src/tools/terminalExec.ts`, 90L) · exports: `runStreamingTerminal` · imports: `../core/logging/logger`, `./terminalProcessRegistry`
+  - `terminalProcessRegistry.ts` (`src/tools/terminalProcessRegistry.ts`, 79L) · exports: `getLastTerminalOutput`, `registerTerminalProcess`, `unregisterTerminalProcess`, `getTerminalTimeoutMs`, `formatTerminalResult` · imports: `../core/config/contextConfig`, `../core/config/contextConfigTypes`, `../core/host/runtimeHost`
+  - `terminalRunner.ts` (`src/tools/terminalRunner.ts`, 29L) · exports: `runInSecondaryTerminal` · imports: `../infra/storage/workspaceRoot`
+  - `testOutputParser.ts` (`src/tools/testOutputParser.ts`, 44L) · exports: `parseTestOutput`
+  - `testTools.ts` (`src/tools/testTools.ts`, 82L) · exports: `DetectedRunner`, `detectRunnerInDir`, `runTestTool` · imports: `./terminalCwd`, `./terminalExec`, `./testOutputParser`
+  - `toolFileHelpers.ts` (`src/tools/toolFileHelpers.ts`, 69L) · exports: `validateFileTarget`, `readBeforeOrEmpty`, `replaceExactText`, `spliceLineRange`, `commitFileWrite` · imports: `../core/permissions/codeQualityGuard`, `../core/permissions/secretGuard`, `./snapshotDiff`
+  - `toolLoopHelpers.ts` (`src/tools/toolLoopHelpers.ts`, 35L) · exports: `handleLoadToolsCall` · imports: `../infra/llm/types`, `../engine/loop/loop`, `type`
+  - `toolMiddleware.ts` (`src/tools/toolMiddleware.ts`, 39L) · exports: `ToolMiddlewareContext`, `ToolMiddleware`, `composeToolMiddleware` · imports: `../infra/llm/types`, `../personas/personas`, `./diffProvider`
+  - `toolPipelineSteps.ts` (`src/tools/toolPipelineSteps.ts`, 88L) · exports: `runToolPipeline` · imports: `../core/events/eventBus`, `../core/logging/logger`, `../core/permissions/decisionEngine`
+  - `tools.ts` (`src/tools/tools.ts`, 101L) · exports: `ToolExecutionResult`, `executeTool` · imports: `../core/host/runtimeHost`, `../core/permissions/fileLimitGuard`, `../core/permissions/secretGuard`
+  - `toolSchemas.ts` (`src/tools/toolSchemas.ts`, 76L) · exports: `isMutatingTool`, `ALL_TOOLS`, `LOAD_TOOLS_DEF`, `getToolsForMode`, `getToolCatalogPrompt` · imports: `../infra/llm/types`, `./coreToolSchemas`, `./gitToolSchemas`
+  - `toolStepExecutor.ts` (`src/tools/toolStepExecutor.ts`, 82L) · exports: `trimOlderToolOutputs`, `isOutsideProjectPath`, `evaluateToolApproval`, `executeApprovedToolCall` · imports: `../core/logging/tracer`, `../core/permissions/decisionEngine`, `../infra/llm/types`
+  - `webHtml.ts` (`src/tools/webHtml.ts`, 70L) · exports: `WebSearchResult`, `decodeHtmlEntities`, `stripHtmlToText`, `unwrapDdgUrl`, `parseDdgHtml`
+  - `webTools.ts` (`src/tools/webTools.ts`, 87L) · exports: `executeWebTool` · imports: `../core/host/runtimeHost`, `./registry`, `./webHtml`
+  - `webToolSchemas.ts` (`src/tools/webToolSchemas.ts`, 35L) · exports: `WEB_TOOLS` · imports: `../infra/llm/types`
+- **src/ui/controllers/** (20)
+  - `agentTurnHostFactory.ts` (`src/ui/controllers/agentTurnHostFactory.ts`, 56L) · exports: `appendUserTurnToHistory`, `createAgentTurnHost` · imports: `../../infra/llm/types`, `../runners/agentTurnRunner`, `./providerHosts`
+  - `contextViewer.ts` (`src/ui/controllers/contextViewer.ts`, 67L) · exports: `ContextInspectorInput`, `formatContextInspectorMarkdown`, `openContextInspectorDocument` · imports: `../../infra/llm/types`, `../../engine/context/context`, `../../engine/context/compactor`
+  - `deviationGuard.ts` (`src/ui/controllers/deviationGuard.ts`, 30L) · exports: `clearOlderIntentIfDeviated` · imports: `../../engine/routing/intentDeviation`, `../../infra/storage/stateStore`, `../../core/logging/logger`
+  - `modelController.ts` (`src/ui/controllers/modelController.ts`, 94L) · exports: `ModelController` · imports: `../../infra/llm/client`, `../../infra/llm/types`, `../../core/config/contextConfig`
+  - `modelUsage.ts` (`src/ui/controllers/modelUsage.ts`, 58L) · exports: `pickDefaultModelId`, `resolveModelTargetContext`, `buildContextUsagePayload` · imports: `../../infra/llm/types`, `../../engine/context/context`, `../../engine/context/compactor`
+  - `providerContext.ts` (`src/ui/controllers/providerContext.ts`, 86L) · exports: `createExpressHost`, `createSlashHost` · imports: `../../infra/llm/types`, `../../personas/personas`, `../../infra/storage/projectIndex`
+  - `providerContextTypes.ts` (`src/ui/controllers/providerContextTypes.ts`, 47L) · exports: `ProviderContext` · imports: `../../infra/llm/client`, `../../infra/llm/types`, `../../infra/platform/stt`
+  - `providerHosts.ts` (`src/ui/controllers/providerHosts.ts`, 94L) · exports: `createRouterHost` · imports: `./contextViewer`, `../../core/logging/logger`, `../../infra/llm/types`
+  - `revertTracking.ts` (`src/ui/controllers/revertTracking.ts`, 25L) · exports: `undoFileAndRecordHistory`, `undoAllFilesAndRecordHistory` · imports: `./providerContextTypes`
+  - `routerSessionActions.ts` (`src/ui/controllers/routerSessionActions.ts`, 56L) · exports: `applySelectedSession`, `steerActiveTurn`, `clearActiveChat` · imports: `../../infra/storage/scratchpad`, `../../infra/storage/scratchpadLogs`, `../../infra/storage/sessions`
+  - `sessionController.ts` (`src/ui/controllers/sessionController.ts`, 95L) · exports: `SessionController` · imports: `../../infra/llm/types`, `../../tools/diffProvider`, `../../infra/storage/scratchpad`
+  - `sessionHelpers.ts` (`src/ui/controllers/sessionHelpers.ts`, 67L) · exports: `mapRestoredPendingChanges`, `trimBoundedMap`, `buildChatSessionRecord`, `revertTurnSnapshots` · imports: `../../infra/llm/types`, `../../infra/storage/scratchpad`, `../../infra/storage/sessions`
+  - `slashCommands.ts` (`src/ui/controllers/slashCommands.ts`, 67L) · exports: `tryHandleSlashCommand` · imports: `../../infra/storage/scratchpad`, `../../core/config/themeConfig`, `../../tools/gitSelfChanges`
+  - `slashCommandTypes.ts` (`src/ui/controllers/slashCommandTypes.ts`, 23L) · exports: `SlashCommandHost`, `BuiltinSlashHandler` · imports: `../../infra/llm/types`
+  - `slashExtensionCommands.ts` (`src/ui/controllers/slashExtensionCommands.ts`, 73L) · exports: `handlePipelineSlash`, `handlePersonaSlash`, `handleMcpSlash`, `handleSkillsSlash`, `handlePromptsSlash` · imports: `../../core/config/ruleset`, `../../extensions/promptsLoader`, `../../extensions/skillsLoader`
+  - `ttsController.ts` (`src/ui/controllers/ttsController.ts`, 80L) · exports: `isTtsEnabled`, `setTtsEnabled`, `setTtsSpeed`, `stopTts`, `speakPeerText` · imports: `../../core/logging/logger`, `../../infra/voice/kokoroTts`, `../../infra/voice/nativeAudioPlayer`
+  - `ttsStreamBuffer.ts` (`src/ui/controllers/ttsStreamBuffer.ts`, 48L) · exports: `TtsStreamBuffer`, `createTtsStreamBuffer`
+  - `turnContextBuilder.ts` (`src/ui/controllers/turnContextBuilder.ts`, 92L) · exports: `assembleTurnContextBlocks`, `createDoubtWaiter`, `compactHistoryIfNearLimit`, `emitTurnLoadingPulse`, `runMethodologyDiscovery` · imports: `../../infra/llm/types`, `../../engine/context/context`, `../../engine/context/compactor`
+  - `turnSetup.ts` (`src/ui/controllers/turnSetup.ts`, 47L) · exports: `buildRecentChatDigest`, `runMethodologyDiscoveryStep` · imports: `../../infra/llm/client`, `../../infra/llm/types`, `../../engine/routing/methodology`
+  - `userMessagePipeline.ts` (`src/ui/controllers/userMessagePipeline.ts`, 101L) · exports: `UserMessagePipelineState`, `runUserMessagePipeline` · imports: `../../infra/llm/types`, `../../engine/routing/intentRouter`, `../../engine/routing/intentClarifier`
+- **src/ui/runners/** (15)
+  - `agentTurnPostActions.ts` (`src/ui/runners/agentTurnPostActions.ts`, 67L) · exports: `reportMaxStepsReached`, `runPostTurnVerify`, `recordTaskTurnCompletion` · imports: `../../infra/llm/types`, `../../personas/personas`, `../../core/config/contextConfigTypes`
+  - `agentTurnRunner.ts` (`src/ui/runners/agentTurnRunner.ts`, 101L) · exports: `runNormalAgentTurn` · imports: `../../infra/llm/types`, `../../engine/loop/loop`, `../../core/config/contextConfigTypes`
+  - `agentTurnTypes.ts` (`src/ui/runners/agentTurnTypes.ts`, 29L) · exports: `AgentTurnHost` · imports: `../../engine/loop/loopHelpers`, `../../infra/llm/client`, `../../infra/llm/types`
+  - `autoHost.ts` (`src/ui/runners/autoHost.ts`, 53L) · exports: `runAutoTurn` · imports: `../../core/host/runtimeHost`, `../../engine/modes/auto/autoStateMachine`, `../../engine/modes/auto/taskLedger`
+  - `expressCompletion.ts` (`src/ui/runners/expressCompletion.ts`, 53L) · exports: `finalizeExpressExecution`, `handlePushSelfChanges` · imports: `../../engine/modes/express/express`, `../../infra/storage/projectIndex`, `../../infra/storage/projectPad`
+  - `expressPlanRunner.ts` (`src/ui/runners/expressPlanRunner.ts`, 98L) · exports: `ExpressHost`, `startOrRefineExpressPlan` · imports: `../../engine/loop/loopHelpers`, `../../infra/llm/client`, `../../infra/llm/types`
+  - `expressRunner.ts` (`src/ui/runners/expressRunner.ts`, 82L) · exports: `executeExpressPlan` · imports: `../../core/config/contextConfigTypes`, `../../infra/llm/types`, `../../engine/modes/express/express`
+  - `harnessAutoResume.ts` (`src/ui/runners/harnessAutoResume.ts`, 71L) · exports: `runWithAutoResume` · imports: `../../infra/llm/clientNetwork`
+  - `harnessHost.ts` (`src/ui/runners/harnessHost.ts`, 95L) · exports: `runHarnessTurn` · imports: `../../infra/llm/types`, `../../engine/modes/harness/harnessRunner`, `../../tools/webTools`
+  - `modeInputTypes.ts` (`src/ui/runners/modeInputTypes.ts`, 15L) · exports: `UiModeInput` · imports: `../../personas/personas`, `../../engine/modes/modeRegistry`, `../controllers/providerHosts`
+  - `pipelineHost.ts` (`src/ui/runners/pipelineHost.ts`, 86L) · exports: `runPipelineTurn` · imports: `../../infra/llm/types`, `../../pipelines/pipelines`, `../../pipelines/pipelineRunner`
+  - `probeHost.ts` (`src/ui/runners/probeHost.ts`, 53L) · exports: `runProbeTurn` · imports: `../../core/host/runtimeHost`, `../../engine/modes/probe/probeLedger`, `../../engine/modes/probe/probeStateMachine`
+  - `registerModes.ts` (`src/ui/runners/registerModes.ts`, 83L) · exports: `ensureBuiltinModesRegistered` · imports: `../../engine/modes/modeRegistry`, `../../engine/modes/auto/taskLedger`, `../../engine/modes/probe/probeLedger`
+  - `runnerHelpers.ts` (`src/ui/runners/runnerHelpers.ts`, 54L) · exports: `createRunnerPostWithHistory`, `finalizeStateMachineTurn` · imports: `../../infra/storage/projectIndex`, `../../infra/storage/projectPad`, `../../infra/storage/scratchpad`
+  - `uddHost.ts` (`src/ui/runners/uddHost.ts`, 67L) · exports: `runUddTurn` · imports: `../controllers/ttsController`, `../../core/host/runtimeHost`, `../../engine/modes/udd/uddStateMachine`
+- **src/ui/sidebar/** (16)
+  - `attentionNotifier.ts` (`src/ui/sidebar/attentionNotifier.ts`, 66L) · exports: `AttentionNotifier`
+  - `messageRouter.ts` (`src/ui/sidebar/messageRouter.ts`, 100L) · exports: `routeWebviewMessage`, `showWebviewErrorToast` · imports: `../controllers/ttsController`, `../../infra/llm/types`, `../../core/config/themeConfig`
+  - `messageRouterTypes.ts` (`src/ui/sidebar/messageRouterTypes.ts`, 50L) · exports: `MessageRouterHost` · imports: `../../infra/llm/types`
+  - `settingsHtml.ts` (`src/ui/sidebar/settingsHtml.ts`, 89L) · exports: `renderSettingsPopoverHtml`
+  - `settingsPayload.ts` (`src/ui/sidebar/settingsPayload.ts`, 90L) · exports: `PerformanceProfile`, `LoadingGameMode`, `UiSettingsPayload`, `PERF_PRESETS`, `pickModelForSetting`
+  - `settingsSync.ts` (`src/ui/sidebar/settingsSync.ts`, 89L) · exports: `readUiSettingsPayload`, `applyUiSettingUpdate` · imports: `../../core/config/themeConfig`, `../../core/config/settingsSchema`, `../../core/config/providerSync`
+  - `sidebarContext.ts` (`src/ui/sidebar/sidebarContext.ts`, 96L) · exports: `SidebarStateAccess`, `buildSidebarProviderContext` · imports: `../../infra/llm/client`, `../../infra/llm/types`, `../../infra/platform/stt`
+  - `sidebarDebugReport.ts` (`src/ui/sidebar/sidebarDebugReport.ts`, 45L) · exports: `copySidebarDebugReport`, `createSidebarDebugReport` · imports: `../../infra/llm/types`, `../../infra/platform/debugReport`, `../controllers/modelController`
+  - `sidebarLifecycle.ts` (`src/ui/sidebar/sidebarLifecycle.ts`, 95L) · exports: `SidebarLifecycleDeps`, `initializeSidebarView`, `runSidebarCompaction` · imports: `../../infra/llm/client`, `../../infra/llm/types`, `../../engine/context/compactor`
+  - `SidebarProvider.ts` (`src/ui/sidebar/SidebarProvider.ts`, 101L) · exports: `SidebarProvider` · imports: `../../infra/llm/client`, `../../infra/llm/types`, `../../tools/diffProvider`
+  - `sidebarWebviewMount.ts` (`src/ui/sidebar/sidebarWebviewMount.ts`, 41L) · exports: `SidebarWebviewMountDeps`, `mountSidebarWebview`, `attachActiveEditorSelection` · imports: `../../core/logging/logger`, `../controllers/providerHosts`, `../workspace/editorContext`
+  - `statusBarMenu.ts` (`src/ui/sidebar/statusBarMenu.ts`, 34L) · exports: `showStudioCompanionQuickMenu`, `createStudioCompanionStatusBar` · imports: `./statusBarQuickPick`
+  - `statusBarMenuData.ts` (`src/ui/sidebar/statusBarMenuData.ts`, 76L) · exports: `MenuEntry`, `MenuCategory`, `MENU_CATEGORIES`
+  - `statusBarQuickPick.ts` (`src/ui/sidebar/statusBarQuickPick.ts`, 91L) · exports: `stripCodicon`, `pickMenuEntry`, `buildAllCommandsItems`, `pickMenuCategory` · imports: `./statusBarMenuData`
+  - `webviewHtml.ts` (`src/ui/sidebar/webviewHtml.ts`, 96L) · exports: `getNonce`, `getWebviewHtml` · imports: `./settingsHtml`, `./webviewIcons`
+  - `webviewIcons.ts` (`src/ui/sidebar/webviewIcons.ts`, 14L) · exports: `ICON_REFRESH`, `ICON_SESSIONS`, `ICON_SETTINGS`, `ICON_PLUS`, `ICON_ATTACH`
+- **src/ui/workspace/** (17)
+  - `attachmentContext.ts` (`src/ui/workspace/attachmentContext.ts`, 38L) · exports: `computeAttachmentTokens`, `buildAttachmentContextBlocks` · imports: `../../engine/context/context`, `../../core/permissions/secretGuard`, `../../infra/llm/types`
+  - `attachmentIO.ts` (`src/ui/workspace/attachmentIO.ts`, 84L) · exports: `tryReadImageUri`, `loadAttachmentsFromList`, `parseRawToUri`, `reportAttachFailure` · imports: `../../engine/context/context`, `./editorContext`, `../../core/permissions/secretGuard`
+  - `attachmentPicker.ts` (`src/ui/workspace/attachmentPicker.ts`, 28L) · exports: `pickWorkspaceFilesForAttachment` · imports: `../../engine/context/context`, `../../core/permissions/secretGuard`, `./editorContext`
+  - `attachments.ts` (`src/ui/workspace/attachments.ts`, 98L) · exports: `AttachmentUpdateHost`, `AttachmentManager` · imports: `../../engine/context/context`, `./editorContext`, `../../core/permissions/secretGuard`
+  - `changedFileRecords.ts` (`src/ui/workspace/changedFileRecords.ts`, 54L) · exports: `ChangedFileRecord`, `recordSnapshotDeltas` · imports: `../../infra/storage/scratchpad`, `../../tools/tools`
+  - `changedFiles.ts` (`src/ui/workspace/changedFiles.ts`, 70L) · exports: `ChangedFilesManager` · imports: `../../tools/diffProvider`, `../../tools/tools`, `./changedFileRecords`
+  - `editorContext.ts` (`src/ui/workspace/editorContext.ts`, 62L) · exports: `getActiveSelection`, `getActiveFileSnapshot`, `readUriAsAttachment` · imports: `../../engine/context/context`
+  - `extensionConfigCommands.ts` (`src/ui/workspace/extensionConfigCommands.ts`, 72L) · exports: `createPersonaCommand`, `createPipelineCommand`, `editThemeConfigCommand`, `editDesignRulesCommand`, `editRulesetCommand` · imports: `../../core/config/ruleset`, `../../core/config/themeConfig`, `../../personas/personas`
+  - `extensionProjectCommands.ts` (`src/ui/workspace/extensionProjectCommands.ts`, 49L) · exports: `buildProjectFileIndexCommand`, `indexProjectCommand`, `launchPhoenixCommand` · imports: `../../core/config/sttConfig`, `../../core/logging/logger`, `../../infra/storage/projectIndex`
+  - `projectSetup.ts` (`src/ui/workspace/projectSetup.ts`, 68L) · exports: `ensureProjectGuidance`, `exportChatTranscript` · imports: `../../infra/llm/client`, `../../infra/llm/types`, `../../core/config/ruleset`
+  - `searxngCommand.ts` (`src/ui/workspace/searxngCommand.ts`, 65L) · exports: `setupSearxngCommand` · imports: `../../core/config/sttConfig`
+  - `sessionPicker.ts` (`src/ui/workspace/sessionPicker.ts`, 61L) · exports: `showSessionsQuickPick` · imports: `../../infra/storage/sessions`, `./sessionPickerActions`
+  - `sessionPickerActions.ts` (`src/ui/workspace/sessionPickerActions.ts`, 72L) · exports: `SessionPickerHost`, `SessionPickItem`, `buildSessionPickItems`, `deleteAllOlderSessions`, `deleteSelectedSessions` · imports: `../../infra/storage/sessions`
+  - `shortcutActions.ts` (`src/ui/workspace/shortcutActions.ts`, 32L) · exports: `registerAquariumShortcutCommands` · imports: `../sidebar/SidebarProvider`, `type`
+  - `targetFolderPicker.ts` (`src/ui/workspace/targetFolderPicker.ts`, 69L) · exports: `resolveTargetFolderIfNeeded` · imports: `../../infra/llm/types`, `../../infra/storage/scratchpad`
+  - `workspaceActions.ts` (`src/ui/workspace/workspaceActions.ts`, 78L) · exports: `emitWorkspaceFileList`, `emitPersonaList`, `emitPipelineList`, `openWorkspaceFilePath`, `openHandoffDoc` · imports: `../../personas/personas`, `../../pipelines/pipelines`, `../../infra/storage/scratchpad`
+  - `workspaceEvents.ts` (`src/ui/workspace/workspaceEvents.ts`, 83L) · exports: `registerWorkspaceWatchers` · imports: `../../infra/llm/client`, `../../core/config/contextConfig`, `../../personas/personas`
+- **src/workers/** (1)
+  - `repoWorker.ts` (`src/workers/repoWorker.ts`, 77L) · imports: `../infra/storage/projectPadScanner`
+- **webview-ui/** (46)
+  - `autocomplete.ts` (`webview-ui/autocomplete.ts`, 94L) · exports: `AutocompleteController`, `createAutocompleteController` · imports: `./autocompleteMatch`, `./autocompleteMenuDom`
+  - `autocompleteMatch.ts` (`webview-ui/autocompleteMatch.ts`, 74L) · exports: `SMART_MENTIONS`, `matchWorkspaceFiles`, `AutocompleteMatchResult`, `resolveAutocompleteMatch`, `resolveInsertedToken` · imports: `./autocompleteMenuDom`, `type`
+  - `autocompleteMenuDom.ts` (`webview-ui/autocompleteMenuDom.ts`, 71L) · exports: `PersonaItem`, `SlashItem`, `AutocompleteMode`, `renderAutocompleteMenu`
+  - `changedFilesTray.ts` (`webview-ui/changedFilesTray.ts`, 84L) · exports: `renderChangedFilesTray` · imports: `./collapsibleCard`, `./types`
+  - `chatMessageDom.ts` (`webview-ui/chatMessageDom.ts`, 101L) · exports: `AppendHooks`, `attachMsgHoverActions`, `appendChatMessage` · imports: `./markdown`, `./types`
+  - `chipsUi.ts` (`webview-ui/chipsUi.ts`, 86L) · exports: `ChipsState`, `renderChips` · imports: `./types`
+  - `collapsibleCard.ts` (`webview-ui/collapsibleCard.ts`, 45L) · exports: `CollapseState`, `createCollapseState`, `applyCollapsedState`, `collapseButtonMeta`, `createCollapseButton`
+  - `diffBox.ts` (`webview-ui/diffBox.ts`, 41L) · exports: `DiffSummaryItem`, `renderDiffBox`
+  - `domEvents.ts` (`webview-ui/domEvents.ts`, 100L) · exports: `bindWebviewDomEvents` · imports: `./ttsPlayer`, `./autocomplete`, `./promptHistory`
+  - `doubtCard.ts` (`webview-ui/doubtCard.ts`, 100L) · exports: `renderDoubtCard` · imports: `./markdown`, `./expressCards`, `type`
+  - `dragDrop.ts` (`webview-ui/dragDrop.ts`, 70L) · exports: `setupDragAndDrop` · imports: `./dragDropPayload`
+  - `dragDropPayload.ts` (`webview-ui/dragDropPayload.ts`, 76L) · exports: `hasDroppablePayload`, `extractUrisFromTransfer`, `dispatchDroppedFiles`
+  - `emptyState.ts` (`webview-ui/emptyState.ts`, 92L) · exports: `getSavedLanguage`, `setSavedLanguage`, `renderEmptyState` · imports: `./emptyStatePresets`
+  - `emptyStatePresets.ts` (`webview-ui/emptyStatePresets.ts`, 79L) · exports: `LanguagePreset`, `LANGUAGE_PRESETS`
+  - `expressCards.ts` (`webview-ui/expressCards.ts`, 94L) · exports: `renderExpressEscalationCard` · imports: `./markdown`, `./expressPushCard`
+  - `expressPlanCard.ts` (`webview-ui/expressPlanCard.ts`, 92L) · exports: `renderExpressPlanCard` · imports: `./markdown`, `./expressCards`, `type`
+  - `expressProgressPanel.ts` (`webview-ui/expressProgressPanel.ts`, 94L) · exports: `resetExpressProgress`, `updateExpressProgress` · imports: `./collapsibleCard`, `./markdown`
+  - `expressPushCard.ts` (`webview-ui/expressPushCard.ts`, 44L) · exports: `CardContext`, `renderExpressPushCard` · imports: `./markdown`, `./types`
+  - `loadingGame.ts` (`webview-ui/loadingGame.ts`, 90L) · exports: `createLoadingGameController` · imports: `./collapsibleCard`, `./loadingGameRender`, `./types`
+  - `loadingGameRender.ts` (`webview-ui/loadingGameRender.ts`, 77L) · exports: `LoadingGameMode`, `LoadingGameInsight`, `LoadingGamePack`, `renderFactsBody`, `renderQuizBody` · imports: `./collapsibleCard`, `./markdown`
+  - `main.ts` (`webview-ui/main.ts`, 99L) · imports: `./scrollManager`, `./emptyState`, `./dragDrop`
+  - `markdown.ts` (`webview-ui/markdown.ts`, 101L) · exports: `MarkdownHooks`, `formatInline`, `parseMarkdownBlock`, `renderMarkdown` · imports: `./markdownCodeBlock`, `./markdownIncremental`, `type`
+  - `markdownCodeBlock.ts` (`webview-ui/markdownCodeBlock.ts`, 63L) · exports: `escapeHtml`, `createCodeBlockElement` · imports: `./markdown`, `type`
+  - `markdownIncremental.ts` (`webview-ui/markdownIncremental.ts`, 37L) · exports: `IncrementalMarkdownState`, `renderMarkdownIncremental` · imports: `./markdown`, `type`
+  - `modelSelectorUi.ts` (`webview-ui/modelSelectorUi.ts`, 25L) · exports: `renderModelSelector` · imports: `./types`, `./webviewTypes`, `type`
+  - `promptHistory.ts` (`webview-ui/promptHistory.ts`, 77L) · exports: `PromptHistoryController`, `createPromptHistory`
+  - `promptSubmitter.ts` (`webview-ui/promptSubmitter.ts`, 76L) · exports: `createPromptSubmitter` · imports: `./toolCards`, `./sessionRestore`, `./autocomplete`
+  - `scrollManager.ts` (`webview-ui/scrollManager.ts`, 57L) · exports: `ScrollManager`, `createScrollManager`
+  - `sessionRestore.ts` (`webview-ui/sessionRestore.ts`, 55L) · exports: `restoreSessionMessages` · imports: `./chatMessageDom`, `./toolCards`, `./summaryCards`
+  - `settingsBindings.ts` (`webview-ui/settingsBindings.ts`, 81L) · exports: `el`, `updateGranularityLabel`, `populateModelSelect`, `bindSelect`, `bindAllNumbers` · imports: `./types`, `type`
+  - `settingsPanel.ts` (`webview-ui/settingsPanel.ts`, 93L) · exports: `syncSettingsPanelModels`, `applyUiSettings`, `initSettingsPanel` · imports: `./settingsBindings`, `./types`, `type`
+  - `streamState.ts` (`webview-ui/streamState.ts`, 96L) · exports: `createStreamController` · imports: `./markdown`, `./sessionRestore`, `./streamUiDom`
+  - `streamUiDom.ts` (`webview-ui/streamUiDom.ts`, 67L) · exports: `setGeneratingUiState`, `createThinkCardController`, `createStreamMetrics` · imports: `./types`, `./webviewHandlers`, `type`
+  - `styles.css` (`webview-ui/styles.css`, 2099L)
+  - `summaryCards.ts` (`webview-ui/summaryCards.ts`, 90L) · exports: `renderCompactedCard`, `renderTurnCompleteCard` · imports: `./types`, `./expressCards`, `type`
+  - `toolApprovalActions.ts` (`webview-ui/toolApprovalActions.ts`, 77L) · exports: `attachTerminalStreamControls`, `attachToolApprovalActions` · imports: `./webviewHandlers`, `type`
+  - `toolCards.ts` (`webview-ui/toolCards.ts`, 95L) · exports: `createCollapsibleToolCard`, `collapseOlderToolCards` · imports: `./diffBox`
+  - `toolMessageHandlers.ts` (`webview-ui/toolMessageHandlers.ts`, 68L) · exports: `handleToolStart`, `handleToolOutput`, `handleToolFinish` · imports: `./toolCards`, `./toolApprovalActions`, `./webviewHandlers`
+  - `transport.ts` (`webview-ui/transport.ts`, 59L) · exports: `ClientTransport`, `createVsCodeTransport`, `createWebSocketTransport`, `resolveClientTransport` · imports: `./types`, `type`
+  - `ttsPlayer.ts` (`webview-ui/ttsPlayer.ts`, 90L) · exports: `setTtsLogger`, `unlockTtsAudio`, `enqueueTtsAudio`, `stopTtsPlayback`, `setTtsPlaybackRate` · imports: `./webviewTypes`, `type`
+  - `types.ts` (`webview-ui/types.ts`, 66L) · exports: `AgentMode`, `VsCodeApi`, `ModelItem`, `SelectionAttachment`, `FileChip` · imports: `./autocomplete`, `type`
+  - `uiStatusHandlers.ts` (`webview-ui/uiStatusHandlers.ts`, 46L) · exports: `applyThemeMessage`, `applyMicState`, `applyContextUsage` · imports: `./types`, `./webviewHandlers`, `type`
+  - `webviewDomRefs.ts` (`webview-ui/webviewDomRefs.ts`, 67L) · exports: `attachGlobalErrorHandlers`, `getWebviewUiRefs`, `getAuxiliaryNodes`, `createJumpLatestButton` · imports: `./types`, `./webviewTypes`, `type`
+  - `webviewHandlers.ts` (`webview-ui/webviewHandlers.ts`, 93L) · exports: `handleExtensionMessage` · imports: `./ttsPlayer`, `./toolCards`, `./expressCards`
+  - `webviewSessionHandlers.ts` (`webview-ui/webviewSessionHandlers.ts`, 68L) · exports: `updateCustomPipelineOptions`, `handleRestoreSession`, `handleExpressProgress`, `handleAttentionAlert` · imports: `./expressProgressPanel`, `./sessionRestore`, `./webviewTypes`
+  - `webviewTypes.ts` (`webview-ui/webviewTypes.ts`, 57L) · exports: `WebviewUiRefs`, `HandlerCallbacks` · imports: `./expressCards`, `./loadingGame`, `./sessionRestore`
+- **workflows/** (1)
+  - `ci.yml` (`workflows/ci.yml`, 23L)

@@ -31,7 +31,9 @@ export function renderDoubtCard(msg: any, ctx: CardContext) {
     card.appendChild(assumpWrap);
   }
 
+  const multiSelect = d.multiSelect !== false;
   const selectedSet = new Set<string>();
+  const pills: HTMLButtonElement[] = [];
   const optsWrap = document.createElement('div');
   optsWrap.className = 'doubt-options';
   for (const opt of d.options || []) {
@@ -41,13 +43,12 @@ export function renderDoubtCard(msg: any, ctx: CardContext) {
     pill.textContent = opt;
     pill.onclick = () => {
       if (selectedSet.has(opt)) {
-        selectedSet.delete(opt);
-        pill.classList.remove('selected');
-      } else {
-        selectedSet.add(opt);
-        pill.classList.add('selected');
+        selectedSet.delete(opt); pill.classList.remove('selected'); return;
       }
+      if (!multiSelect) { selectedSet.clear(); for (const p of pills) p.classList.remove('selected'); }
+      selectedSet.add(opt); pill.classList.add('selected');
     };
+    pills.push(pill);
     optsWrap.appendChild(pill);
   }
 
@@ -61,31 +62,20 @@ export function renderDoubtCard(msg: any, ctx: CardContext) {
   const finish = (skipped: boolean) => {
     const selected = Array.from(selectedSet);
     const otherText = otherInput.value.trim();
-    optsWrap.remove();
-    otherInput.remove();
-    actions.remove();
+    optsWrap.remove(); otherInput.remove(); actions.remove();
     const summary = document.createElement('div');
     summary.className = 'doubt-summary';
     const parts = [...selected, ...(otherText ? [`Other: ${otherText}`] : [])];
-    summary.textContent = skipped
-      ? 'Skipped — proceeding with stated assumptions'
-      : parts.length
-        ? `Selected: ${parts.join(' · ')}`
-        : 'Proceeding with stated assumptions';
+    summary.textContent = skipped ? 'Skipped — proceeding with stated assumptions'
+      : parts.length ? `Selected: ${parts.join(' · ')}` : 'Proceeding with stated assumptions';
     card.appendChild(summary);
-    ctx.vscode.postMessage({
-      type: 'doubtResponse',
-      skipped,
-      selected: skipped ? [] : selected,
-      otherText: skipped ? '' : otherText,
-    });
+    ctx.vscode.postMessage({ type: 'doubtResponse', skipped, selected: skipped ? [] : selected, otherText: skipped ? '' : otherText });
   };
 
   const submitBtn = document.createElement('button');
   submitBtn.className = 'btn primary mini';
   submitBtn.textContent = '✓ Confirm & Continue';
   submitBtn.onclick = () => finish(false);
-
   const skipBtn = document.createElement('button');
   skipBtn.className = 'btn ghost mini';
   skipBtn.textContent = 'Skip';

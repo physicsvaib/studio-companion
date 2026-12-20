@@ -15,6 +15,9 @@ export interface WebviewUiRefs {
   epbAttempt: HTMLSpanElement;
   epbFill: HTMLDivElement;
   micBtn: HTMLButtonElement;
+  ttsBtn: HTMLButtonElement;
+  ttsStopBtn: HTMLButtonElement;
+  ttsSpeedSelect: HTMLSelectElement;
   sendBtn: HTMLButtonElement;
   promptInput: HTMLTextAreaElement;
   contextMeterBtn: HTMLButtonElement;

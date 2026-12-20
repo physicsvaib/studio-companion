@@ -1,0 +1,47 @@
+# Directory: src/ui/sidebar
+
+Intent: Holds 16 module(s) under `src/ui/sidebar`. Read individual files only when editing them.
+
+- **attentionNotifier.ts** (66L) — Defines AttentionNotifier.
+  - Exports: `AttentionNotifier`
+- **messageRouter.ts** (100L) — Defines routeWebviewMessage, showWebviewErrorToast.
+  - Exports: `routeWebviewMessage`, `showWebviewErrorToast`
+  - Calls: `../controllers/ttsController`, `../../infra/llm/types`, `../../core/config/themeConfig`, `../../tools/terminalRunner`, `../../tools/terminalExec`, `../../core/logging/logger`
+- **messageRouterTypes.ts** (50L) — Defines MessageRouterHost.
+  - Exports: `MessageRouterHost`
+  - Calls: `../../infra/llm/types`
+- **settingsHtml.ts** (89L) — Defines renderSettingsPopoverHtml.
+  - Exports: `renderSettingsPopoverHtml`
+- **settingsPayload.ts** (90L) — Defines PerformanceProfile, LoadingGameMode, UiSettingsPayload, PERF_PRESETS.
+  - Exports: `PerformanceProfile`, `LoadingGameMode`, `UiSettingsPayload`, `PERF_PRESETS`, `pickModelForSetting`
+- **settingsSync.ts** (89L) — Defines readUiSettingsPayload, applyUiSettingUpdate.
+  - Exports: `readUiSettingsPayload`, `applyUiSettingUpdate`
+  - Calls: `../../core/config/themeConfig`, `../../core/config/settingsSchema`, `../../core/config/providerSync`, `./settingsPayload`
+- **sidebarContext.ts** (96L) — Defines SidebarStateAccess, buildSidebarProviderContext.
+  - Exports: `SidebarStateAccess`, `buildSidebarProviderContext`
+  - Calls: `../../infra/llm/client`, `../../infra/llm/types`, `../../infra/platform/stt`, `../../personas/personas`, `../../tools/diffProvider`, `../controllers/modelController`
+- **sidebarDebugReport.ts** (45L) — Defines copySidebarDebugReport, createSidebarDebugReport.
+  - Exports: `copySidebarDebugReport`, `createSidebarDebugReport`
+  - Calls: `../../infra/llm/types`, `../../infra/platform/debugReport`, `../controllers/modelController`
+- **sidebarLifecycle.ts** (95L) — Defines SidebarLifecycleDeps, initializeSidebarView, runSidebarCompaction.
+  - Exports: `SidebarLifecycleDeps`, `initializeSidebarView`, `runSidebarCompaction`
+  - Calls: `../../infra/llm/client`, `../../infra/llm/types`, `../../engine/context/compactor`, `../../engine/context/loadingCompanion`, `../../engine/context/loadingCompanionLlm`, `../../core/logging/logger`
+- **SidebarProvider.ts** (101L) — Defines SidebarProvider.
+  - Exports: `SidebarProvider`
+  - Calls: `../../infra/llm/client`, `../../infra/llm/types`, `../../tools/diffProvider`, `../../engine/modes/inline/inlineEdit`, `../../infra/platform/stt`, `../../personas/personas`
+- **sidebarWebviewMount.ts** (41L) — Defines SidebarWebviewMountDeps, mountSidebarWebview, attachActiveEditorSelection.
+  - Exports: `SidebarWebviewMountDeps`, `mountSidebarWebview`, `attachActiveEditorSelection`
+  - Calls: `../../core/logging/logger`, `../controllers/providerHosts`, `../workspace/editorContext`, `./attentionNotifier`, `./messageRouter`, `./sidebarLifecycle`
+- **statusBarMenu.ts** (34L) — Defines showStudioCompanionQuickMenu, createStudioCompanionStatusBar.
+  - Exports: `showStudioCompanionQuickMenu`, `createStudioCompanionStatusBar`
+  - Calls: `./statusBarQuickPick`
+- **statusBarMenuData.ts** (76L) — Defines MenuEntry, MenuCategory, MENU_CATEGORIES.
+  - Exports: `MenuEntry`, `MenuCategory`, `MENU_CATEGORIES`
+- **statusBarQuickPick.ts** (91L) — Defines stripCodicon, pickMenuEntry, buildAllCommandsItems, pickMenuCategory.
+  - Exports: `stripCodicon`, `pickMenuEntry`, `buildAllCommandsItems`, `pickMenuCategory`
+  - Calls: `./statusBarMenuData`
+- **webviewHtml.ts** (96L) — Defines getNonce, getWebviewHtml.
+  - Exports: `getNonce`, `getWebviewHtml`
+  - Calls: `./settingsHtml`, `./webviewIcons`
+- **webviewIcons.ts** (14L) — Defines ICON_REFRESH, ICON_SESSIONS, ICON_SETTINGS, ICON_PLUS.
+  - Exports: `ICON_REFRESH`, `ICON_SESSIONS`, `ICON_SETTINGS`, `ICON_PLUS`, `ICON_ATTACH`, `ICON_MIC`

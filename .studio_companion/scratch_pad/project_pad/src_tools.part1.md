@@ -1,0 +1,54 @@
+# Directory: src/tools (part1)
+
+Intent: Holds 17 module(s) under `src/tools`. Read individual files only when editing them.
+
+- **builtinPacks.ts** (41L) — Defines NamedToolExecutor, ensureBuiltinToolPacks.
+  - Exports: `NamedToolExecutor`, `ensureBuiltinToolPacks`
+  - Calls: `../infra/llm/types`, `./toolSchemas`, `./registry`
+- **coreEditSchemas.ts** (68L) — Defines CORE_EDIT_TOOLS.
+  - Exports: `CORE_EDIT_TOOLS`
+  - Calls: `../infra/llm/types`
+- **coreReadSchemas.ts** (73L) — Defines CORE_READ_TOOLS.
+  - Exports: `CORE_READ_TOOLS`
+  - Calls: `../infra/llm/types`
+- **coreToolSchemas.ts** (6L) — Defines CORE_TOOLS.
+  - Exports: `CORE_TOOLS`
+  - Calls: `../infra/llm/types`, `./coreEditSchemas`, `./coreReadSchemas`
+- **diffPreview.ts** (58L) — Defines openDiffPreview.
+  - Exports: `openDiffPreview`
+  - Calls: `../core/host/runtimeHost`, `./snapshotDiff`
+- **diffProvider.ts** (33L) — Defines DiffContentProvider.
+  - Exports: `DiffContentProvider`
+- **fileSnapshots.ts** (72L) — Defines FileSnapshot, captureSnapshot, revertSnapshots, computeFileDiffFromSnapshot.
+  - Exports: `FileSnapshot`, `captureSnapshot`, `revertSnapshots`, `computeFileDiffFromSnapshot`, `openSnapshotDiff`
+  - Calls: `../core/host/runtimeHost`, `./snapshotDiff`
+- **gitSelfChanges.ts** (46L) — Defines commitSelfChangesAndPush.
+  - Exports: `commitSelfChangesAndPush`
+  - Calls: `../core/host/runtimeHost`, `./tools`
+- **gitTools.ts** (67L) — Defines executeGitTool.
+  - Exports: `executeGitTool`
+  - Calls: `../core/host/runtimeHost`, `../infra/storage/gitIgnoreGuard`, `./gitWorkflow`
+- **gitToolSchemas.ts** (87L) — Defines GIT_TOOLS.
+  - Exports: `GIT_TOOLS`
+  - Calls: `../infra/llm/types`
+- **gitWorkflow.ts** (76L) — Defines isGitRepo, getCurrentGitBranch, createExpressBranch, commitExpressHandoff.
+  - Exports: `isGitRepo`, `getCurrentGitBranch`, `createExpressBranch`, `commitExpressHandoff`, `pushGitBranch`
+  - Calls: `../core/host/runtimeHost`
+- **lspTools.ts** (48L) — Defines runLspTool.
+  - Exports: `runLspTool`
+  - Calls: `../core/host/runtimeHost`, `../core/permissions/secretGuard`
+- **proToolSchemas.ts** (93L) — Defines PRO_TOOLS.
+  - Exports: `PRO_TOOLS`
+  - Calls: `../infra/llm/types`
+- **readTools.ts** (86L) — Defines executeReadTool.
+  - Exports: `executeReadTool`
+  - Calls: `../core/host/runtimeHost`, `../core/permissions/secretGuard`, `../infra/storage/projectIndex`, `../infra/storage/workspaceFiles`, `./searchTextHelper`, `./snapshotDiff`
+- **registry.ts** (95L) — Defines CapabilityScope, ToolExecutionContext, ToolExecutionResult, ToolHandler.
+  - Exports: `CapabilityScope`, `ToolExecutionContext`, `ToolExecutionResult`, `ToolHandler`, `RegisteredTool`, `ToolPack`
+  - Calls: `../infra/llm/types`
+- **searchTextHelper.ts** (47L) — Defines searchWorkspaceText.
+  - Exports: `searchWorkspaceText`
+  - Calls: `../core/host/runtimeHost`, `../core/permissions/secretGuard`, `../infra/platform/workerBridge`, `../infra/storage/workspaceFiles`, `./snapshotDiff`
+- **snapshotDiff.ts** (68L) — Defines DiffSummary, resolveWorkspacePath, buildDiffSummary.
+  - Exports: `DiffSummary`, `resolveWorkspacePath`, `buildDiffSummary`
+  - Calls: `../core/host/runtimeHost`, `./diffPreview`, `./fileSnapshots`

@@ -5,6 +5,7 @@ import { estimateHistoryTokens } from '../../engine/context/compactor';
 import { buildSystemPrompt } from '../../engine/loop/loop';
 import { getOrGenerateLoadingPack } from '../../engine/context/loadingCompanionLlm';
 import { resolveSmartMentions } from '../../engine/context/smartMentions';
+import { buildUddGuidanceBlock } from '../../engine/modes/udd/uddPrompt';
 import { resolveSkillsForPrompt } from '../../extensions/skillsLoader';
 import { resolveTargetFolderIfNeeded } from './turnSetup';
 import { ProviderContext, createExpressHost } from './providerHosts';
@@ -30,6 +31,7 @@ export async function assembleTurnContextBlocks(opts: {
   if (skillCtx) blocks.push(skillCtx);
   if (opts.grounding) blocks.push(opts.grounding);
   if (opts.chatDigest) blocks.push(opts.chatDigest);
+  if (mode === 'udd') { const udd = buildUddGuidanceBlock(text); if (udd) blocks.push(udd); }
   return blocks.join('\n\n');
 }
 

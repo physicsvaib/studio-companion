@@ -1,0 +1,55 @@
+# Directory: src/ui/workspace
+
+Intent: Holds 17 module(s) under `src/ui/workspace`. Read individual files only when editing them.
+
+- **attachmentContext.ts** (38L) — Defines computeAttachmentTokens, buildAttachmentContextBlocks.
+  - Exports: `computeAttachmentTokens`, `buildAttachmentContextBlocks`
+  - Calls: `../../engine/context/context`, `../../core/permissions/secretGuard`, `../../infra/llm/types`
+- **attachmentIO.ts** (84L) — Defines tryReadImageUri, loadAttachmentsFromList, parseRawToUri, reportAttachFailure.
+  - Exports: `tryReadImageUri`, `loadAttachmentsFromList`, `parseRawToUri`, `reportAttachFailure`
+  - Calls: `../../engine/context/context`, `./editorContext`, `../../core/permissions/secretGuard`, `../../tools/tools`, `../../core/logging/logger`, `./attachmentPicker`
+- **attachmentPicker.ts** (28L) — Defines pickWorkspaceFilesForAttachment.
+  - Exports: `pickWorkspaceFilesForAttachment`
+  - Calls: `../../engine/context/context`, `../../core/permissions/secretGuard`, `./editorContext`
+- **attachments.ts** (98L) — Defines AttachmentUpdateHost, AttachmentManager.
+  - Exports: `AttachmentUpdateHost`, `AttachmentManager`
+  - Calls: `../../engine/context/context`, `./editorContext`, `../../core/permissions/secretGuard`, `../../tools/tools`, `../../infra/llm/types`, `./attachmentIO`
+- **changedFileRecords.ts** (54L) — Defines ChangedFileRecord, recordSnapshotDeltas.
+  - Exports: `ChangedFileRecord`, `recordSnapshotDeltas`
+  - Calls: `../../infra/storage/scratchpad`, `../../tools/tools`
+- **changedFiles.ts** (70L) — Defines ChangedFilesManager.
+  - Exports: `ChangedFilesManager`
+  - Calls: `../../tools/diffProvider`, `../../tools/tools`, `./changedFileRecords`
+- **editorContext.ts** (62L) — Defines getActiveSelection, getActiveFileSnapshot, readUriAsAttachment.
+  - Exports: `getActiveSelection`, `getActiveFileSnapshot`, `readUriAsAttachment`
+  - Calls: `../../engine/context/context`
+- **extensionConfigCommands.ts** (72L) — Defines createPersonaCommand, createPipelineCommand, editThemeConfigCommand, editDesignRulesCommand.
+  - Exports: `createPersonaCommand`, `createPipelineCommand`, `editThemeConfigCommand`, `editDesignRulesCommand`, `editRulesetCommand`, `editSystemPromptCommand`
+  - Calls: `../../core/config/ruleset`, `../../core/config/themeConfig`, `../../personas/personas`, `../../pipelines/pipelines`
+- **extensionProjectCommands.ts** (49L) — Defines buildProjectFileIndexCommand, indexProjectCommand, launchPhoenixCommand.
+  - Exports: `buildProjectFileIndexCommand`, `indexProjectCommand`, `launchPhoenixCommand`
+  - Calls: `../../core/config/sttConfig`, `../../core/logging/logger`, `../../infra/storage/projectIndex`, `../../infra/storage/projectPad`, `../sidebar/SidebarProvider`
+- **projectSetup.ts** (68L) — Defines ensureProjectGuidance, exportChatTranscript.
+  - Exports: `ensureProjectGuidance`, `exportChatTranscript`
+  - Calls: `../../infra/llm/client`, `../../infra/llm/types`, `../../core/config/ruleset`, `../../infra/storage/sessions`
+- **searxngCommand.ts** (65L) — Defines setupSearxngCommand.
+  - Exports: `setupSearxngCommand`
+  - Calls: `../../core/config/sttConfig`
+- **sessionPicker.ts** (61L) — Defines showSessionsQuickPick.
+  - Exports: `showSessionsQuickPick`
+  - Calls: `../../infra/storage/sessions`, `./sessionPickerActions`
+- **sessionPickerActions.ts** (72L) — Defines SessionPickerHost, SessionPickItem, buildSessionPickItems, deleteAllOlderSessions.
+  - Exports: `SessionPickerHost`, `SessionPickItem`, `buildSessionPickItems`, `deleteAllOlderSessions`, `deleteSelectedSessions`
+  - Calls: `../../infra/storage/sessions`
+- **shortcutActions.ts** (32L) — Defines registerAquariumShortcutCommands.
+  - Exports: `registerAquariumShortcutCommands`
+  - Calls: `../sidebar/SidebarProvider`, `type`
+- **targetFolderPicker.ts** (69L) — Defines resolveTargetFolderIfNeeded.
+  - Exports: `resolveTargetFolderIfNeeded`
+  - Calls: `../../infra/llm/types`, `../../infra/storage/scratchpad`
+- **workspaceActions.ts** (78L) — Defines emitWorkspaceFileList, emitPersonaList, emitPipelineList, openWorkspaceFilePath.
+  - Exports: `emitWorkspaceFileList`, `emitPersonaList`, `emitPipelineList`, `openWorkspaceFilePath`, `openHandoffDoc`, `insertCodeInEditor`
+  - Calls: `../../personas/personas`, `../../pipelines/pipelines`, `../../infra/storage/scratchpad`, `../../infra/platform/stt`, `../../tools/tools`, `../../core/logging/logger`
+- **workspaceEvents.ts** (83L) — Defines registerWorkspaceWatchers.
+  - Exports: `registerWorkspaceWatchers`
+  - Calls: `../../infra/llm/client`, `../../core/config/contextConfig`, `../../personas/personas`, `../../pipelines/pipelines`, `../../core/config/ruleset`, `../../core/config/themeConfig`

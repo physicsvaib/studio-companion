@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "hello-local": {
+      "command": "node",
+      "args": [".studio_companion/extensions/mcps/hello-server.mjs"],
+      "autoApprove": true,
+      "disabled": true
+    },
+    "filesystem": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "."],
+      "disabled": true
+    }
+  }
+}

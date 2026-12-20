@@ -1,0 +1,49 @@
+# Directory: src/ui/runners
+
+Intent: Holds 15 module(s) under `src/ui/runners`. Read individual files only when editing them.
+
+- **agentTurnPostActions.ts** (67L) — Defines reportMaxStepsReached, runPostTurnVerify, recordTaskTurnCompletion.
+  - Exports: `reportMaxStepsReached`, `runPostTurnVerify`, `recordTaskTurnCompletion`
+  - Calls: `../../infra/llm/types`, `../../personas/personas`, `../../core/config/contextConfigTypes`, `../../core/config/contextConfig`, `../../infra/storage/scratchpad`, `../../tools/terminalExec`
+- **agentTurnRunner.ts** (101L) — Defines runNormalAgentTurn.
+  - Exports: `runNormalAgentTurn`
+  - Calls: `../../infra/llm/types`, `../../engine/loop/loop`, `../../core/config/contextConfigTypes`, `../../personas/personas`, `../../engine/routing/preprocess`, `../../infra/storage/scratchpad`
+- **agentTurnTypes.ts** (29L) — Defines AgentTurnHost.
+  - Exports: `AgentTurnHost`
+  - Calls: `../../engine/loop/loopHelpers`, `../../infra/llm/client`, `../../infra/llm/types`, `../../tools/diffProvider`, `../../infra/storage/sessions`, `../../tools/tools`
+- **autoHost.ts** (53L) — Defines runAutoTurn.
+  - Exports: `runAutoTurn`
+  - Calls: `../../core/host/runtimeHost`, `../../engine/modes/auto/autoStateMachine`, `../../engine/modes/auto/taskLedger`, `../controllers/providerContext`, `./runnerHelpers`
+- **expressCompletion.ts** (53L) — Defines finalizeExpressExecution, handlePushSelfChanges.
+  - Exports: `finalizeExpressExecution`, `handlePushSelfChanges`
+  - Calls: `../../engine/modes/express/express`, `../../infra/storage/projectIndex`, `../../infra/storage/projectPad`, `../../infra/storage/scratchpad`, `../../tools/gitSelfChanges`, `./expressPlanRunner`
+- **expressPlanRunner.ts** (98L) — Defines ExpressHost, startOrRefineExpressPlan.
+  - Exports: `ExpressHost`, `startOrRefineExpressPlan`
+  - Calls: `../../engine/loop/loopHelpers`, `../../infra/llm/client`, `../../infra/llm/types`, `../../tools/diffProvider`, `../../personas/personas`, `../../engine/modes/express/express`
+- **expressRunner.ts** (82L) — Defines executeExpressPlan.
+  - Exports: `executeExpressPlan`
+  - Calls: `../../core/config/contextConfigTypes`, `../../infra/llm/types`, `../../engine/modes/express/express`, `../../infra/storage/scratchpad`, `../../engine/loop/streamBatcher`, `../../core/logging/logger`
+- **harnessAutoResume.ts** (71L) — Defines runWithAutoResume.
+  - Exports: `runWithAutoResume`
+  - Calls: `../../infra/llm/clientNetwork`
+- **harnessHost.ts** (95L) — Defines runHarnessTurn.
+  - Exports: `runHarnessTurn`
+  - Calls: `../../infra/llm/types`, `../../engine/modes/harness/harnessRunner`, `../../tools/webTools`, `../controllers/providerContext`, `./harnessAutoResume`, `./runnerHelpers`
+- **modeInputTypes.ts** (15L) — Defines UiModeInput.
+  - Exports: `UiModeInput`
+  - Calls: `../../personas/personas`, `../../engine/modes/modeRegistry`, `../controllers/providerHosts`
+- **pipelineHost.ts** (86L) — Defines runPipelineTurn.
+  - Exports: `runPipelineTurn`
+  - Calls: `../../infra/llm/types`, `../../pipelines/pipelines`, `../../pipelines/pipelineRunner`, `../controllers/providerContext`
+- **probeHost.ts** (53L) — Defines runProbeTurn.
+  - Exports: `runProbeTurn`
+  - Calls: `../../core/host/runtimeHost`, `../../engine/modes/probe/probeLedger`, `../../engine/modes/probe/probeStateMachine`, `../controllers/providerContext`, `./runnerHelpers`
+- **registerModes.ts** (83L) — Defines ensureBuiltinModesRegistered.
+  - Exports: `ensureBuiltinModesRegistered`
+  - Calls: `../../engine/modes/modeRegistry`, `../../engine/modes/auto/taskLedger`, `../../engine/modes/probe/probeLedger`, `../controllers/providerHosts`, `./autoHost`, `./expressRunner`
+- **runnerHelpers.ts** (54L) — Defines createRunnerPostWithHistory, finalizeStateMachineTurn.
+  - Exports: `createRunnerPostWithHistory`, `finalizeStateMachineTurn`
+  - Calls: `../../infra/storage/projectIndex`, `../../infra/storage/projectPad`, `../../infra/storage/scratchpad`, `../../tools/tools`, `../controllers/providerContext`
+- **uddHost.ts** (67L) — Defines runUddTurn.
+  - Exports: `runUddTurn`
+  - Calls: `../controllers/ttsController`, `../../core/host/runtimeHost`, `../../engine/modes/udd/uddStateMachine`, `../../tools/webTools`, `../controllers/providerContext`, `./runnerHelpers`

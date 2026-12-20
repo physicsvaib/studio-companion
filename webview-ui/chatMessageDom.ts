@@ -74,7 +74,7 @@ function buildErrorActions(hooks: AppendHooks, errorText: string): HTMLDivElemen
 
 export function appendChatMessage(
   chatLog: HTMLElement,
-  role: 'user' | 'assistant' | 'error' | 'info',
+  role: 'user' | 'assistant' | 'error' | 'info' | 'warn',
   text: string,
   hooks: AppendHooks
 ): HTMLDivElement {
@@ -84,7 +84,7 @@ export function appendChatMessage(
   if (role === 'assistant') {
     renderMarkdown(div, text, hooks.mdHooks);
     if (text.trim()) attachMsgHoverActions(div, 'assistant', text, hooks);
-  } else if (role === 'info') {
+  } else if (role === 'info' || role === 'warn') {
     renderMarkdown(div, text, hooks.mdHooks);
   } else if (role === 'error') {
     const msgSpan = document.createElement('div');

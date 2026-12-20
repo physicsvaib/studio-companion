@@ -1,0 +1,50 @@
+# Directory: webview-ui (part2)
+
+Intent: Holds 17 module(s) under `webview-ui`. Read individual files only when editing them.
+
+- **loadingGame.ts** (90L) — Defines createLoadingGameController.
+  - Exports: `createLoadingGameController`
+  - Calls: `./collapsibleCard`, `./loadingGameRender`, `./types`, `type`
+- **loadingGameRender.ts** (77L) — Defines LoadingGameMode, LoadingGameInsight, LoadingGamePack, renderFactsBody.
+  - Exports: `LoadingGameMode`, `LoadingGameInsight`, `LoadingGamePack`, `renderFactsBody`, `renderQuizBody`, `renderInsightsBody`
+  - Calls: `./collapsibleCard`, `./markdown`
+- **main.ts** (99L) — Module (99 lines).
+  - Calls: `./scrollManager`, `./emptyState`, `./dragDrop`, `./autocomplete`, `./chipsUi`, `./changedFilesTray`
+- **markdown.ts** (101L) — Defines MarkdownHooks, formatInline, parseMarkdownBlock, renderMarkdown.
+  - Exports: `MarkdownHooks`, `formatInline`, `parseMarkdownBlock`, `renderMarkdown`
+  - Calls: `./markdownCodeBlock`, `./markdownIncremental`, `type`
+- **markdownCodeBlock.ts** (63L) — Defines escapeHtml, createCodeBlockElement.
+  - Exports: `escapeHtml`, `createCodeBlockElement`
+  - Calls: `./markdown`, `type`
+- **markdownIncremental.ts** (37L) — Defines IncrementalMarkdownState, renderMarkdownIncremental.
+  - Exports: `IncrementalMarkdownState`, `renderMarkdownIncremental`
+  - Calls: `./markdown`, `type`
+- **modelSelectorUi.ts** (25L) — Defines renderModelSelector.
+  - Exports: `renderModelSelector`
+  - Calls: `./types`, `./webviewTypes`, `type`
+- **promptHistory.ts** (77L) — Defines PromptHistoryController, createPromptHistory.
+  - Exports: `PromptHistoryController`, `createPromptHistory`
+- **promptSubmitter.ts** (76L) — Defines createPromptSubmitter.
+  - Exports: `createPromptSubmitter`
+  - Calls: `./toolCards`, `./sessionRestore`, `./autocomplete`, `./promptHistory`, `./types`, `./webviewTypes`
+- **scrollManager.ts** (57L) — Defines ScrollManager, createScrollManager.
+  - Exports: `ScrollManager`, `createScrollManager`
+- **sessionRestore.ts** (55L) — Defines restoreSessionMessages.
+  - Exports: `restoreSessionMessages`
+  - Calls: `./chatMessageDom`, `./toolCards`, `./summaryCards`
+- **settingsBindings.ts** (81L) — Defines el, updateGranularityLabel, populateModelSelect, bindSelect.
+  - Exports: `el`, `updateGranularityLabel`, `populateModelSelect`, `bindSelect`, `bindAllNumbers`, `bindChk`
+  - Calls: `./types`, `type`
+- **settingsPanel.ts** (93L) — Defines syncSettingsPanelModels, applyUiSettings, initSettingsPanel.
+  - Exports: `syncSettingsPanelModels`, `applyUiSettings`, `initSettingsPanel`
+  - Calls: `./settingsBindings`, `./types`, `type`
+- **streamState.ts** (96L) — Defines createStreamController.
+  - Exports: `createStreamController`
+  - Calls: `./markdown`, `./sessionRestore`, `./streamUiDom`, `./webviewHandlers`, `type`
+- **streamUiDom.ts** (67L) — Defines setGeneratingUiState, createThinkCardController, createStreamMetrics.
+  - Exports: `setGeneratingUiState`, `createThinkCardController`, `createStreamMetrics`
+  - Calls: `./types`, `./webviewHandlers`, `type`
+- **styles.css** (2099L) — Module (2099 lines).
+- **summaryCards.ts** (90L) — Defines renderCompactedCard, renderTurnCompleteCard.
+  - Exports: `renderCompactedCard`, `renderTurnCompleteCard`
+  - Calls: `./types`, `./expressCards`, `type`

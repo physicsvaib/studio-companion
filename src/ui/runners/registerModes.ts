@@ -8,6 +8,7 @@ import { runHarnessTurn } from './harnessHost';
 import { UiModeInput } from './modeInputTypes';
 import { runPipelineTurn } from './pipelineHost';
 import { runProbeTurn } from './probeHost';
+import { runUddTurn } from './uddHost';
 
 export { UiModeInput } from './modeInputTypes';
 
@@ -77,4 +78,5 @@ export function ensureBuiltinModesRegistered(): void {
 
   defaultModeRegistry.register({ id: 'readonly', phases: ['INSPECT', 'GROUND', 'ANSWER'], canHandle: (i) => i.mode === 'readonly', run: async () => false });
   defaultModeRegistry.register({ id: 'manual', phases: ['GROUND', 'ACT', 'VERIFY', 'RESPOND'], canHandle: (i) => i.mode === 'manual', run: async () => false });
+  defaultModeRegistry.register({ id: 'udd', phases: ['MAP', 'PROBE', 'DEEPEN', 'BUILD'], canHandle: (i) => i.mode === 'udd', run: async (raw) => { const i = raw as UiModeInput; return runUddTurn(i.ctx, i.turnModelId, i.effectivePrompt); } });
 }

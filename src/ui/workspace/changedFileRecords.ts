@@ -13,7 +13,7 @@ export interface ChangedFileRecord {
 export async function recordSnapshotDeltas(
   pending: Map<string, ChangedFileRecord>,
   snapshots: FileSnapshot[],
-  source: 'Express' | 'Agent' | 'Probe'
+  source: 'Express' | 'Agent' | 'Probe' | 'Peer Programming'
 ): Promise<void> {
   for (const snap of snapshots) {
     if (!pending.has(snap.path)) {

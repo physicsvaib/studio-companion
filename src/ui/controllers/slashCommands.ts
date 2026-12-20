@@ -4,6 +4,8 @@ import { commitSelfChangesAndPush } from '../../tools/gitSelfChanges';
 import { extensionRegistry } from '../../extensions/extensionRegistry';
 import { BuiltinSlashHandler, SlashCommandHost } from './slashCommandTypes';
 import { handleMcpSlash, handlePersonaSlash, handlePipelineSlash, handlePromptsSlash, handleRefreshPersonasSlash, handleRulesetSlash, handleSkillsSlash } from './slashExtensionCommands';
+import { handleFactsSlash, handleInsightsSlash, handleQuizSlash } from './slashPulseCommands';
+import { handleQualityCheckSlash, handleRefactorSlash } from './slashQualityCommands';
 
 export { SlashCommandHost } from './slashCommandTypes';
 
@@ -27,6 +29,11 @@ const BUILTIN_COMMANDS = new Map<string, BuiltinSlashHandler>([
   ['mcp', handleMcpSlash],
   ['skills', handleSkillsSlash],
   ['prompts', handlePromptsSlash],
+  ['insights', handleInsightsSlash],
+  ['quiz', handleQuizSlash],
+  ['facts', handleFactsSlash],
+  ['quality_check', handleQualityCheckSlash],
+  ['refactor', handleRefactorSlash],
   ['refresh_personas', handleRefreshPersonasSlash],
   ['ruleset', handleRulesetSlash],
   ['export', async (host) => { await host.exportChatMarkdown(); }],

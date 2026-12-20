@@ -2,7 +2,7 @@
   "name": "studio-companion",
   "displayName": "Aquarium",
   "description": "Aquarium local AI coding companion with chat, voice dictation, inline edits, and agent modes in the VS Code Activity Bar.",
-  "version": "0.15.4",
+  "version": "0.15.13",
   "publisher": "studio-companion",
   "engines": {
     "vscode": "^1.90.0"
@@ -360,6 +360,27 @@
             "minimum": 1,
             "maximum": 20,
             "description": "Maximum automatic fix attempts in Auto mode after verification/test failures before pausing for your input (1-20). Resuming with /continue grants a fresh batch."
+          },
+          "studioCompanion.qualityChecks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "default": [
+              "Cognitive load: identify confusing code, dense expressions, deep nesting, or unclear naming.",
+              "Separation of concerns: flag mixed I/O, parsing, business logic, or error mapping in the same function or module.",
+              "SOLID and design principles: flag concrete violations of single responsibility, dependency boundaries, or open/closed design."
+            ],
+            "description": "Configurable quality check prompts used by /quality_check and /refactor. Edit, remove, or add checks freely."
+          },
+          "studioCompanion.qualityCheckMode": {
+            "type": "string",
+            "enum": [
+              "combined",
+              "individual"
+            ],
+            "default": "combined",
+            "description": "Run all qualityChecks in one combined call per file (faster) or individually one call per check per file (slower, deeper focus)."
           }
         }
       },
@@ -685,6 +706,42 @@
             ],
             "default": "facts",
             "description": "Default mode for the Project Pulse loading companion."
+          },
+          "studioCompanion.ttsProvider": {
+            "type": "string",
+            "enum": [
+              "kokoro-http",
+              "kokoro-onnx"
+            ],
+            "default": "kokoro-http",
+            "description": "Local Kokoro-82M TTS backend for Peer Programming mode."
+          },
+          "studioCompanion.ttsBaseUrl": {
+            "type": "string",
+            "default": "http://localhost:8880/v1",
+            "description": "Kokoro-FastAPI OpenAI-compatible base URL."
+          },
+          "studioCompanion.ttsVoice": {
+            "type": "string",
+            "default": "af_bella",
+            "description": "Kokoro voice ID (e.g. af_bella, af_alloy, am_adam)."
+          },
+          "studioCompanion.ttsSpeed": {
+            "type": "number",
+            "default": 1.0,
+            "minimum": 0.5,
+            "maximum": 3.0,
+            "description": "Default Kokoro speech speed multiplier for Peer Programming mode."
+          },
+          "studioCompanion.ttsModelPath": {
+            "type": "string",
+            "default": "",
+            "description": "Path to kokoro-v1.0.onnx when using kokoro-onnx provider."
+          },
+          "studioCompanion.ttsVoicesPath": {
+            "type": "string",
+            "default": "",
+            "description": "Path to voices-v1.0.bin when using kokoro-onnx provider."
           }
         }
       }

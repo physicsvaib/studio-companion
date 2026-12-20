@@ -1,3 +1,4 @@
+import { openContextInspectorDocument } from './contextViewer';
 import { logError } from '../../core/logging/logger';
 import { AgentMode, MethodologyMode } from '../../infra/llm/types';
 import { markLastEditedCompleted } from '../../infra/storage/scratchpad';
@@ -78,6 +79,7 @@ export function createRouterHost(ctx: ProviderContext, onReady: () => Promise<vo
     },
     compactNow: ctx.runCompaction,
     openContextConfig: () => ctx.modelsCtrl.openContextConfig(),
+    viewContext: () => openContextInspectorDocument({ modelId: ctx.modelsCtrl.selectedModelId, mode: ctx.getMode(), methodology: ctx.getMethodology(), maxTokens: ctx.modelsCtrl.getActiveContextLength(), attachmentTokens: ctx.attachments.getEstimatedTokens(), lastPromptTokens: ctx.sessionCtrl.lastPromptTokens, history: ctx.sessionCtrl.history }),
     showSessions: () => ctx.sessionCtrl.showSessions({ persist: ctx.persistSession, reset: ctx.resetSession, onSelect: (s) => applySelectedSession(ctx, s) }),
     revertTurn: (id) => ctx.sessionCtrl.revertTurn(id, ctx.getMode(), ctx.getMethodology()),
     sendMessage: (msg) => ctx.handleUserMessage(String(msg.modelId || ctx.modelsCtrl.selectedModelId), (msg.mode as AgentMode) || ctx.getMode(), (msg.methodology as MethodologyMode) || ctx.getMethodology(), String(msg.text || ''), msg.attachment),

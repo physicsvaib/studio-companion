@@ -61,7 +61,7 @@ export class SessionController {
   public async recordSnapshots(turnId: string, snapshots: FileSnapshot[], mode: AgentMode): Promise<void> {
     this.snapshotHistory.set(turnId, snapshots);
     trimBoundedMap(this.snapshotHistory, 20);
-    await this.changedFiles.recordSnapshots(snapshots, mode === 'express' ? 'Express' : mode === 'probe' ? 'Probe' : 'Agent');
+    await this.changedFiles.recordSnapshots(snapshots, mode === 'express' ? 'Express' : mode === 'probe' ? 'Probe' : mode === 'udd' ? 'Peer Programming' : 'Agent');
     this.emitChangedFiles(mode);
   }
 

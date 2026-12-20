@@ -1,0 +1,45 @@
+# Directory: src/test (part1)
+
+Intent: Holds 18 module(s) under `src/test`. Read individual files only when editing them.
+
+- **autoStateMachine.test.mjs** (27L) — Module (27 lines).
+  - Calls: `test`, `assert`, `fs`, `path`
+- **autoVerify.test.mjs** (21L) — Module (21 lines).
+  - Calls: `test`, `assert`, `fs`, `path`
+- **codeStandards.test.mjs** (66L) — Module (66 lines).
+  - Calls: `test`, `assert`, `fs`, `path`
+- **configAndTools.test.mjs** (201L) — Defines executeTool.
+  - Exports: `executeTool`
+  - Calls: `test`, `assert`, `fs`, `path`
+- **core.test.mjs** (129L) — Module (129 lines).
+  - Calls: `test`, `assert`
+- **deepAuditAndIndex.test.mjs** (60L) — Defines queryProjectIndex, parseToolArgsWithError.
+  - Exports: `queryProjectIndex`, `parseToolArgsWithError`
+  - Calls: `test`, `assert`, `fs`, `path`
+- **extensionsOpenness.test.mjs** (52L) — Module (52 lines).
+  - Calls: `test`, `assert`, `fs`, `path`
+- **featureSliceAndHarness.test.mjs** (72L) — Module (72 lines).
+  - Calls: `test`, `assert`, `fs`, `path`
+- **groundingAndMemory.test.mjs** (44L) — Defines buildGroundingPack.
+  - Exports: `buildGroundingPack`
+  - Calls: `test`, `assert`, `fs`, `path`
+- **harnessAndProjectPad.test.mjs** (72L) — Module (72 lines).
+  - Calls: `test`, `assert`
+- **harnessAutoResume.test.mjs** (66L) — Defines RECOVERABLE_CONN_RE, isConnectionRefusedError, isRecoverableConnectionError, computeBackoffMs.
+  - Exports: `RECOVERABLE_CONN_RE`, `isConnectionRefusedError`, `isRecoverableConnectionError`, `computeBackoffMs`, `abortableDelay`
+  - Calls: `test`, `assert`, `fs`, `path`
+- **harnessFixes.test.mjs** (86L) — Module (86 lines).
+  - Calls: `test`, `assert`, `fs`, `path`
+- **harnessResume.test.mjs** (23L) — Module (23 lines).
+  - Calls: `test`, `assert`
+- **importExports.test.mjs** (91L) — Module (91 lines).
+  - Calls: `assert`, `fs`, `path`
+- **intentDeviation.test.mjs** (30L) — Module (30 lines).
+  - Calls: `test`, `assert`, `fs`, `path`
+- **intentRouter.test.mjs** (139L) — Module (139 lines).
+  - Calls: `test`, `assert`
+- **kokoroTts.test.mjs** (47L) — Defines sanitizeForSpeech, synthesizeKokoro.
+  - Exports: `sanitizeForSpeech`, `synthesizeKokoro`
+  - Calls: `assert`, `fs`, `path`, `test`
+- **loadingCompanion.test.mjs** (51L) — Module (51 lines).
+  - Calls: `test`, `assert`, `fs`, `path`

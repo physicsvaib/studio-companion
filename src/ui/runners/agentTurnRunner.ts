@@ -9,6 +9,7 @@ import { createStreamBatcher } from '../../engine/loop/streamBatcher';
 import { readContextConfig } from '../../core/config/contextConfig';
 import { DiffSummary } from '../../tools/tools';
 import { failLoudly } from '../../core/logging/logger';
+import { createPeerToolFilter, isPeerMode } from '../../engine/modes/udd/peerCommentary'; import { speakPeerText } from '../controllers/ttsController'; import { createTtsStreamBuffer } from '../controllers/ttsStreamBuffer';
 import { AgentTurnHost } from './agentTurnTypes';
 import { recordTaskTurnCompletion, reportMaxStepsReached, runPostTurnVerify } from './agentTurnPostActions';
 
@@ -30,7 +31,7 @@ export async function runNormalAgentTurn(opts: {
   const vsCfg = vscode.workspace.getConfiguration('studioCompanion');
   const ctxCfg = await readContextConfig();
   const batchMs = resolveClampedInt(ctxCfg.stream_batch_interval_ms, vsCfg.get<number>('streamBatchIntervalMs'), DEFAULT_STREAM_BATCH_INTERVAL_MS, 0, 250);
-  const batcher = createStreamBatcher(host.post, batchMs);
+  const batcher = createStreamBatcher(host.post, batchMs); const ttsStream = createTtsStreamBuffer(isPeerMode(effectiveMode), (s) => speakPeerText(s, host.post)); const peerFilter = createPeerToolFilter(effectiveMode, (m) => { host.post(m); const r = m as Record<string, unknown>; if (r?.type === 'info' && typeof r.message === 'string') speakPeerText(r.message, host.post); }, host.uiMessages as unknown as Array<Record<string, unknown>>);
   let editedFileCount = 0;
   let maxStepsHit: number | null = null;
   const turnTouchedFiles: string[] = [];
@@ -41,7 +42,7 @@ export async function runNormalAgentTurn(opts: {
   const flushTurnBuffers = () => {
     batcher.flush();
     if (turnReasoning.trim()) host.uiMessages.push({ type: 'think', text: turnReasoning });
-    if (turnAssistant.trim()) { lastAssistantSummary = turnAssistant.replace(/\s+/g, ' ').trim(); host.uiMessages.push({ type: 'assistant', text: turnAssistant }); }
+    if (turnAssistant.trim()) { lastAssistantSummary = turnAssistant.replace(/\s+/g, ' ').trim(); host.uiMessages.push({ type: 'assistant', text: turnAssistant }); ttsStream.flush(); }
     turnReasoning = ''; turnAssistant = '';
   };
 
@@ -49,19 +50,19 @@ export async function runNormalAgentTurn(opts: {
     const updatedHistory = await runAgentLoop(
       host.client, host.diffProvider, turnModelId, effectiveMode, host.history, signal,
       {
-        onStatus: (status) => host.post({ type: 'agentStatus', status: activePersona ? `#${activePersona.id} · ${status}` : status, phase: activePersona ? `#${activePersona.id.toUpperCase()}` : (host.getCurrentMode?.() ?? effectiveMode).toUpperCase() }),
+        onStatus: (status) => host.post({ type: 'agentStatus', status: activePersona ? `#${activePersona.id} · ${status}` : status, phase: activePersona ? `#${activePersona.id.toUpperCase()}` : isPeerMode(effectiveMode) ? 'PEER' : (host.getCurrentMode?.() ?? effectiveMode).toUpperCase() }),
         onReasoning: (delta) => { turnReasoning += delta; batcher.pushReasoning(delta); },
-        onToken: (delta) => { turnAssistant += delta; batcher.pushToken(delta); },
+        onToken: (delta) => { turnAssistant += delta; batcher.pushToken(delta); ttsStream.push(delta); },
         onAssistantTurnEnd: () => { flushTurnBuffers(); host.post({ type: 'assistantTurnEnd' }); },
         onToolStart: (call, requiresApproval, previewDiff, guardrailReason, isEscalation) => {
-          batcher.flush();
+          batcher.flush(); if (peerFilter.onStart(call, requiresApproval)) return;
           host.uiMessages.push({ type: 'tool', callId: call.id, toolName: call.function.name, toolArgs: call.function.arguments || '{}', diff: previewDiff });
           host.post({ type: 'toolStart', call, requiresApproval, previewDiff, guardrailReason, isEscalation });
           if (requiresApproval) void host.notifyUser(isEscalation ? 'warn' : 'info', isEscalation ? `Studio Companion: ${guardrailReason || call.function.name} — Human approval required.` : `Studio Companion: Approve ${call.function.name} in chat to continue.`, 'Open Chat', () => host.focusChatView());
         },
-        onToolOutput: (callId: string, chunk: string) => batcher.pushToolOutput(callId, chunk),
+        onToolOutput: (callId: string, chunk: string) => { if (!peerFilter.isHidden(callId)) batcher.pushToolOutput(callId, chunk); },
         onToolFinish: (callId: string, result: string, diff?: DiffSummary) => {
-          batcher.flush();
+          batcher.flush(); if (peerFilter.isHidden(callId)) { peerFilter.clearHidden(callId); return; }
           const rec = [...host.uiMessages].reverse().find((m) => m.type === 'tool' && m.callId === callId);
           if (rec) { rec.toolResult = result; if (diff) rec.diff = diff; }
           host.post({ type: 'toolFinish', callId, result, diff });

@@ -6,6 +6,7 @@ import { readProjectPadIndexSync } from '../../infra/storage/projectPad';
 import { isPathAllowedByGlobs } from '../../personas/personaPolicy';
 import { ActivePersona } from '../../personas/personas';
 import { getToolCatalogPrompt } from '../../tools/tools';
+import { buildUddModeNote } from '../modes/udd/uddPrompt';
 import { getMethodologyPromptNote } from '../routing/methodology';
 import { getWorkspaceSummary } from './context';
 import { readCompletedRecordDigest, readCustomSystemInstructions, readRecentScratchDigest } from './systemPromptContext';
@@ -21,6 +22,7 @@ function getGranularityNote(granularity: DevelopmentGranularity): string {
 }
 
 function resolveModeNote(mode: AgentMode): string {
+  if (mode === 'udd') return buildUddModeNote();
   if (mode === 'readonly') {
     return 'You are in ASK (READ-ONLY) mode. Do not attempt to edit files or run commands; explain changes in chat instead.';
   }

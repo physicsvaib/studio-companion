@@ -20,6 +20,7 @@ export const SETTINGS_SCHEMA: SettingSchemaEntry[] = [
   { key: 'maxToolRetries', kind: 'integer', defaultValue: 3, min: 1, max: 10, label: 'Max Tool Retries', category: 'Development & Granularity' },
   { key: 'temperature', kind: 'number', defaultValue: 0.2, min: 0, max: 2, step: 0.1, label: 'Temperature', category: 'Development & Granularity' },
   { key: 'verifyCommand', kind: 'string', defaultValue: '', label: 'Verify Command', category: 'Development & Granularity' },
+  { key: 'qualityCheckMode', kind: 'select', defaultValue: 'combined', label: 'Quality Check Mode', category: 'Development & Granularity' },
 
   { key: 'performanceProfile', kind: 'select', defaultValue: 'medium', label: 'Performance Profile', category: 'Performance & Model Resources' },
   { key: 'defaultContextLimit', kind: 'integer', defaultValue: 8192, min: 512, step: 512, isPerfPresetKey: true, label: 'Context Limit', category: 'Performance & Model Resources' },

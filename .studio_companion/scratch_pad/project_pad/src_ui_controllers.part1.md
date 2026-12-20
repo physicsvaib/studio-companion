@@ -1,0 +1,54 @@
+# Directory: src/ui/controllers (part1)
+
+Intent: Holds 17 module(s) under `src/ui/controllers`. Read individual files only when editing them.
+
+- **agentTurnHostFactory.ts** (56L) — Defines appendUserTurnToHistory, createAgentTurnHost.
+  - Exports: `appendUserTurnToHistory`, `createAgentTurnHost`
+  - Calls: `../../infra/llm/types`, `../runners/agentTurnRunner`, `./providerHosts`
+- **contextViewer.ts** (67L) — Defines ContextInspectorInput, formatContextInspectorMarkdown, openContextInspectorDocument.
+  - Exports: `ContextInspectorInput`, `formatContextInspectorMarkdown`, `openContextInspectorDocument`
+  - Calls: `../../infra/llm/types`, `../../engine/context/context`, `../../engine/context/compactor`, `../../engine/loop/loop`
+- **deviationGuard.ts** (30L) — Defines clearOlderIntentIfDeviated.
+  - Exports: `clearOlderIntentIfDeviated`
+  - Calls: `../../engine/routing/intentDeviation`, `../../infra/storage/stateStore`, `../../core/logging/logger`, `./providerContextTypes`
+- **modelController.ts** (94L) — Defines ModelController.
+  - Exports: `ModelController`
+  - Calls: `../../infra/llm/client`, `../../infra/llm/types`, `../../core/config/contextConfig`, `../../core/logging/logger`, `../sidebar/settingsSync`, `./modelUsage`
+- **modelUsage.ts** (58L) — Defines pickDefaultModelId, resolveModelTargetContext, buildContextUsagePayload.
+  - Exports: `pickDefaultModelId`, `resolveModelTargetContext`, `buildContextUsagePayload`
+  - Calls: `../../infra/llm/types`, `../../engine/context/context`, `../../engine/context/compactor`, `../../engine/loop/loop`, `../../core/config/contextConfig`
+- **providerContext.ts** (86L) — Defines createExpressHost, createSlashHost.
+  - Exports: `createExpressHost`, `createSlashHost`
+  - Calls: `../../infra/llm/types`, `../../personas/personas`, `../../infra/storage/projectIndex`, `../../infra/storage/projectPad`, `../runners/expressRunner`, `./providerContextTypes`
+- **providerContextTypes.ts** (47L) — Defines ProviderContext.
+  - Exports: `ProviderContext`
+  - Calls: `../../infra/llm/client`, `../../infra/llm/types`, `../../infra/platform/stt`, `../../personas/personas`, `../../tools/diffProvider`, `../workspace/attachments`
+- **providerHosts.ts** (94L) — Defines createRouterHost.
+  - Exports: `createRouterHost`
+  - Calls: `./contextViewer`, `../../core/logging/logger`, `../../infra/llm/types`, `../../infra/storage/scratchpad`, `../../core/permissions/permissions`, `../../engine/context/loadingCompanionLlm`
+- **revertTracking.ts** (25L) — Defines undoFileAndRecordHistory, undoAllFilesAndRecordHistory.
+  - Exports: `undoFileAndRecordHistory`, `undoAllFilesAndRecordHistory`
+  - Calls: `./providerContextTypes`
+- **routerSessionActions.ts** (56L) — Defines applySelectedSession, steerActiveTurn, clearActiveChat.
+  - Exports: `applySelectedSession`, `steerActiveTurn`, `clearActiveChat`
+  - Calls: `../../infra/storage/scratchpad`, `../../infra/storage/scratchpadLogs`, `../../infra/storage/sessions`, `./providerContext`
+- **sessionController.ts** (95L) — Defines SessionController.
+  - Exports: `SessionController`
+  - Calls: `../../infra/llm/types`, `../../tools/diffProvider`, `../../infra/storage/scratchpad`, `../../infra/storage/sessions`, `../../tools/tools`, `../workspace/changedFiles`
+- **sessionHelpers.ts** (67L) — Defines mapRestoredPendingChanges, trimBoundedMap, buildChatSessionRecord, revertTurnSnapshots.
+  - Exports: `mapRestoredPendingChanges`, `trimBoundedMap`, `buildChatSessionRecord`, `revertTurnSnapshots`
+  - Calls: `../../infra/llm/types`, `../../infra/storage/scratchpad`, `../../infra/storage/sessions`, `../../tools/tools`, `../workspace/changedFiles`
+- **slashCommands.ts** (67L) — Defines tryHandleSlashCommand.
+  - Exports: `tryHandleSlashCommand`
+  - Calls: `../../infra/storage/scratchpad`, `../../core/config/themeConfig`, `../../tools/gitSelfChanges`, `../../extensions/extensionRegistry`, `./slashCommandTypes`, `./slashExtensionCommands`
+- **slashCommandTypes.ts** (23L) — Defines SlashCommandHost, BuiltinSlashHandler.
+  - Exports: `SlashCommandHost`, `BuiltinSlashHandler`
+  - Calls: `../../infra/llm/types`
+- **slashExtensionCommands.ts** (73L) — Defines handlePipelineSlash, handlePersonaSlash, handleMcpSlash, handleSkillsSlash.
+  - Exports: `handlePipelineSlash`, `handlePersonaSlash`, `handleMcpSlash`, `handleSkillsSlash`, `handlePromptsSlash`, `handleRefreshPersonasSlash`
+  - Calls: `../../core/config/ruleset`, `../../extensions/promptsLoader`, `../../extensions/skillsLoader`, `../../infra/mcp/mcpManager`, `../../personas/personas`, `../../pipelines/pipelines`
+- **ttsController.ts** (80L) — Defines isTtsEnabled, setTtsEnabled, setTtsSpeed, stopTts.
+  - Exports: `isTtsEnabled`, `setTtsEnabled`, `setTtsSpeed`, `stopTts`, `speakPeerText`
+  - Calls: `../../core/logging/logger`, `../../infra/voice/kokoroTts`, `../../infra/voice/nativeAudioPlayer`
+- **ttsStreamBuffer.ts** (48L) — Defines TtsStreamBuffer, createTtsStreamBuffer.
+  - Exports: `TtsStreamBuffer`, `createTtsStreamBuffer`

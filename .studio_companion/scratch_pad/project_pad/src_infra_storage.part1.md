@@ -1,0 +1,53 @@
+# Directory: src/infra/storage (part1)
+
+Intent: Holds 17 module(s) under `src/infra/storage`. Read individual files only when editing them.
+
+- **companionPaths.ts** (76L) — Defines getWorkspaceRootPath, getConfigDirPath, getScratchDirPath, getExtensionsDirPath.
+  - Exports: `getWorkspaceRootPath`, `getConfigDirPath`, `getScratchDirPath`, `getExtensionsDirPath`, `getMcpsDirPath`, `getMcpConfigPath`
+  - Calls: `../../core/host/runtimeHost`
+- **gitIgnoreGuard.ts** (28L) — Defines ensureStudioCompanionGitignored, isStudioCompanionPath.
+  - Exports: `ensureStudioCompanionGitignored`, `isStudioCompanionPath`
+- **projectIndex.ts** (92L) — Defines runProjectIndex, ensureProjectIndexReady, refreshProjectIndexFast, queryProjectIndex.
+  - Exports: `runProjectIndex`, `ensureProjectIndexReady`, `refreshProjectIndexFast`, `queryProjectIndex`
+  - Calls: `./workspaceRoot`, `./projectPadScanner`, `../platform/workerBridge`, `../../core/logging/logger`, `./projectIndexStore`, `./projectIndexQuery`
+- **projectIndexQuery.ts** (40L) — Defines scoreProjectIndexEntries.
+  - Exports: `scoreProjectIndexEntries`
+  - Calls: `./projectIndexStore`
+- **projectIndexStore.ts** (74L) — Defines ProjectIndexEntry, ProjectIndexStats, INDEX_REL, getIndexDirPath.
+  - Exports: `ProjectIndexEntry`, `ProjectIndexStats`, `INDEX_REL`, `getIndexDirPath`, `setCachedProjectIndex`, `readProjectIndexEntriesSync`
+  - Calls: `./workspaceRoot`, `./projectIndexTree`
+- **projectIndexTree.ts** (32L) — Defines formatProjectIndexMarkdown.
+  - Exports: `formatProjectIndexMarkdown`
+  - Calls: `./projectIndex`, `type`
+- **projectPad.ts** (83L) — Defines ensureProjectPadReady, refreshProjectPadFast, runProjectRead.
+  - Exports: `ensureProjectPadReady`, `refreshProjectPadFast`, `runProjectRead`
+  - Calls: `./workspaceRoot`, `../llm/client`, `../../core/logging/logger`, `./projectPadScanner`, `./projectRunInfo`, `../platform/workerBridge`
+- **projectPadExtractors.ts** (72L) — Defines ScannedFileInfo, extractImports, extractExports, readScannedFileInfo.
+  - Exports: `ScannedFileInfo`, `extractImports`, `extractExports`, `readScannedFileInfo`
+- **projectPadScanner.ts** (79L) — Defines scanProjectCodeFiles, splitDirectoryClusters, dirToPadSlug.
+  - Exports: `scanProjectCodeFiles`, `splitDirectoryClusters`, `dirToPadSlug`
+  - Calls: `./projectPadExtractors`
+- **projectPadSummarizer.ts** (86L) — Defines ManifestEntry, loadManifest, buildFallbackSummary, summarizeBatch.
+  - Exports: `ManifestEntry`, `loadManifest`, `buildFallbackSummary`, `summarizeBatch`, `populateManifestSummaries`
+  - Calls: `../llm/client`, `../../core/config/contextConfig`, `../llm/types`, `../../core/logging/logger`, `./projectPadScanner`
+- **projectPadWriter.ts** (79L) — Defines PAD_REL, setCachedPadIndex, readProjectPadIndexSync, writeDirectoryPads.
+  - Exports: `PAD_REL`, `setCachedPadIndex`, `readProjectPadIndexSync`, `writeDirectoryPads`
+  - Calls: `./workspaceRoot`, `./projectPadScanner`, `./projectPadSummarizer`
+- **projectRunInfo.ts** (43L) — Defines extractProjectRunSection.
+  - Exports: `extractProjectRunSection`
+  - Calls: `./projectPadScanner`
+- **scratchpad.ts** (92L) — Defines ScratchPadFile, HandoffTask, getScratchFilePath, ensureScratchPadDir.
+  - Exports: `ScratchPadFile`, `HandoffTask`, `getScratchFilePath`, `ensureScratchPadDir`, `writeScratchFile`, `readScratchFile`
+  - Calls: `./workspaceRoot`, `./scratchpadProblems`, `./scratchpadLogs`
+- **scratchpadLogs.ts** (98L) — Defines appendLastEdited, markLastEditedCompleted, clearLastEdited, appendCompletedRecord.
+  - Exports: `appendLastEdited`, `markLastEditedCompleted`, `clearLastEdited`, `appendCompletedRecord`, `appendWorkLog`, `appendUserQuery`
+  - Calls: `./scratchpad`, `../../core/logging/logger`, `./scratchpadReset`
+- **scratchpadProblems.ts** (34L) — Defines appendProblemFaced, updateLastProblemSolution, getRecentProblemsSlice.
+  - Exports: `appendProblemFaced`, `updateLastProblemSolution`, `getRecentProblemsSlice`
+  - Calls: `./scratchpad`
+- **scratchpadReset.ts** (72L) — Defines clearSessionScratchFiles, getSavedTargetFolder, setSavedTargetFolder, snapshotSessionScratchFiles.
+  - Exports: `clearSessionScratchFiles`, `getSavedTargetFolder`, `setSavedTargetFolder`, `snapshotSessionScratchFiles`, `restoreSessionScratchFiles`
+  - Calls: `./scratchpad`, `../../core/logging/logger`
+- **sessions.ts** (69L) — Defines SESSIONS_REL, generateSessionTitle, createSessionId, listSessions.
+  - Exports: `SESSIONS_REL`, `generateSessionTitle`, `createSessionId`, `listSessions`, `loadLatestSession`, `deleteSession`
+  - Calls: `../llm/types`, `../../core/logging/logger`, `./sessionTypes`, `./sessionStore`

@@ -48,7 +48,7 @@ function parseInsights(raw: unknown): ProjectInsight[] {
     .filter((i) => i.filePath.length > 0 && i.whatItDoes.length > 8 && !isStudioTrivia(i.filePath));
 }
 
-function parseCompanionJson(raw: string): { facts: ProjectFact[]; quiz: ProjectQuizItem[]; insights: ProjectInsight[] } | null {
+export function parseCompanionJson(raw: string): { facts: ProjectFact[]; quiz: ProjectQuizItem[]; insights: ProjectInsight[] } | null {
   const s = raw.indexOf('{'), e = raw.lastIndexOf('}');
   if (s < 0 || e <= s) return null;
   try {
@@ -86,7 +86,7 @@ export async function getOrGenerateLoadingPack(opts: {
       'CRITICAL: Focus 100% on THIS project codebase, algorithms, data structures, edge cases, and sampled files. NEVER mention or ask about Studio Companion, .studio_companion, scratch_pad, steering, modes, or the IDE extension itself.',
       'Return ONLY valid JSON: {"facts":[{"category":"CODE|ALGO|ARCH|EDGE|TEST","text":"1 specific sentence"}],"quiz":[{"question":"specific question about this project code or concepts","options":["A","B","C","D"],"correctIndex":0,"explanation":"1 short sentence"}],"insights":[{"filePath":"exact path from sampled files","whyPicked":"why this file matters","whatItDoes":"concise role","algorithm":"algorithm or pattern used","alternatives":"viable alternatives & trade-offs"}]} with 3 fresh facts, 2 fresh quiz items, and 1 insight per sampled file.',
     ].filter(Boolean).join('\n\n');
-    const raw = await opts.client.completeOnce(opts.modelId, [{ role: 'user', content: prompt }], { maxTokens: 950, temperature: 0.85, reasoningEffort: 'none' });
+    const raw = await opts.client.completeOnce(opts.modelId, [{ role: 'user', content: prompt }], undefined, 0.85);
     const parsed = parseCompanionJson(raw);
     if (!parsed) return finalize(local);
     const freshFacts = dedupeItems(parsed.facts, (f) => f.text);

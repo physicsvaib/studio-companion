@@ -1,3 +1,4 @@
+import { setTtsEnabled, setTtsSpeed, stopTts } from '../controllers/ttsController';
 import * as vscode from 'vscode';
 import { AgentMode, MethodologyMode } from '../../infra/llm/types';
 import { normalizeThemeName, writeThemeSelection } from '../../core/config/themeConfig';
@@ -14,7 +15,7 @@ export async function routeWebviewMessage(
   msg: Record<string, unknown>
 ): Promise<void> {
   const t = String(msg.type || '');
-  if (t && !['ready', 'listWorkspaceFiles', 'listPersonas', 'openLogs', 'webviewError'].includes(t)) logInfo('Webview', `action=${t}`);
+  if (t && !['ready', 'listWorkspaceFiles', 'listPersonas', 'openLogs', 'webviewError', 'ttsLog'].includes(t)) logInfo('Webview', `action=${t}`);
   switch (msg.type) {
     case 'ready': await host.onReady(); break;
     case 'setMode': host.setMode((msg.mode as AgentMode) || 'manual'); break;
@@ -68,7 +69,7 @@ export async function routeWebviewMessage(
       host.resolveEscalation({ action: msg.action as 'retry' | 'skip' | 'stop', guidance: msg.guidance ? String(msg.guidance) : undefined });
       break;
     case 'compactNow': await host.compactNow(String(msg.focus || '')); break;
-    case 'openContextConfig': await host.openContextConfig(); break;
+    case 'openContextConfig': await host.openContextConfig(); break; case 'viewContext': await host.viewContext(); break;
     case 'showSessions': await host.showSessions(); break;
     case 'revertTurn': await host.revertTurn(String(msg.turnId || '')); break;
     case 'sendMessage': await host.sendMessage(msg); break;
@@ -77,7 +78,12 @@ export async function routeWebviewMessage(
     case 'killTerminal': killTerminalProcess(String(msg.callId || '')); break;
     case 'clearChat': await host.clearChat(); break;
     case 'openLogs': showLogs(); break;
+    case 'openExternal': { const u = String(msg.url || ''); if (/^https?:\/\//i.test(u)) void vscode.env.openExternal(vscode.Uri.parse(u)); break; }
     case 'toggleMic': await host.toggleMic(); break;
+    case 'ttsToggle': setTtsEnabled(Boolean(msg.enabled), (m) => host.post(m)); break;
+    case 'ttsSpeed': setTtsSpeed(Number(msg.speed), (m) => host.post(m)); break;
+    case 'ttsStop': stopTts((m) => host.post(m)); break;
+    case 'ttsLog': logInfo('TTS:Webview', `${String(msg.event || '')} ${String(msg.detail || '')}`); break;
     case 'webviewError':
       host.logWebviewError(String(msg.message || 'Unknown webview error'), msg.stack ? String(msg.stack) : undefined);
       break;

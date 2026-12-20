@@ -18,7 +18,7 @@ export function getWebviewHtml(webview: vscode.Webview, extensionUri: vscode.Uri
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${webview.cspSource} data:; style-src ${webview.cspSource}; script-src 'nonce-${nonce}';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${webview.cspSource} data:; media-src ${webview.cspSource} data: blob:; style-src ${webview.cspSource}; script-src 'nonce-${nonce}';" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link href="${styleUri}" rel="stylesheet" />
   <title>Studio Companion</title>
@@ -72,19 +72,22 @@ export function getWebviewHtml(webview: vscode.Webview, extensionUri: vscode.Uri
               <button id="attachBtn" type="button" class="attach-menu-item"><span>Attach current selection</span><span class="attach-menu-hint">editor</span></button>
             </div>
           </div>
-          <select id="modeSelect" class="mode-select" title="Execution mode"><option value="readonly">Ask</option><option value="manual" selected>Agent</option><option value="auto">Auto</option><option value="probe">Probe</option><option value="express">Express</option><option value="harness">Harness</option></select>
+          <select id="modeSelect" class="mode-select" title="Execution mode"><option value="readonly">Ask</option><option value="manual" selected>Agent</option><option value="auto">Auto</option><option value="probe">Probe</option><option value="express">Express</option><option value="harness">Harness</option><option value="udd">Peer Programming</option></select>
           <select id="methodologySelect" class="mode-select methodology-select" title="Development methodology (Standard, TDD, BDD, DDD, HDD)"><option value="standard" selected>Std</option><option value="tdd">TDD</option><option value="bdd">BDD</option><option value="ddd">DDD</option><option value="hdd">HDD</option></select>
         </div>
         <div class="right-actions">
           <button id="contextMeterBtn" class="context-pill" title="Click for token breakdown &amp; compaction"><span class="meter-ring"><span id="meterFill" class="meter-fill"></span></span><span id="meterLabel">--</span></button>
           <button id="micBtn" class="btn icon mic-btn" title="Voice input (record &amp; transcribe)" aria-label="Voice input">${ICON_MIC}</button>
+          <button id="ttsBtn" class="btn icon mic-btn hidden active" title="Peer Programming voice ON (click to mute)" aria-label="Toggle voice">🔊</button>
+          <button id="ttsStopBtn" class="btn icon mic-btn hidden" title="Stop speaking" aria-label="Stop speaking">⏹</button>
+          <select id="ttsSpeedSelect" class="mode-select hidden" title="Voice speed"><option value="0.75">0.75x</option><option value="1" selected>1x</option><option value="1.25">1.25x</option><option value="1.5">1.5x</option><option value="1.75">1.75x</option><option value="2">2x</option><option value="2.5">2.5x</option><option value="3">3x</option></select>
           <button id="sendBtn" class="btn primary send-btn" title="Send message">${ICON_SEND}</button>
         </div>
       </div>
     </div>
     <div id="contextPopover" class="context-popover hidden">
       <div id="contextBreakdown" class="context-breakdown"></div>
-      <div class="context-popover-actions"><button id="editContextLimitBtn" class="btn ghost mini" title="Open .studio_companion/config/context_config.json">Edit Limit</button><button id="compactNowBtn" class="btn secondary mini">Compact Now</button></div>
+      <div class="context-popover-actions"><button id="viewContextBtn" class="btn ghost mini" title="Inspect everything currently in the context window">View Context</button><button id="editContextLimitBtn" class="btn ghost mini" title="Open .studio_companion/config/context_config.json">Edit Limit</button><button id="compactNowBtn" class="btn secondary mini">Compact Now</button></div>
     </div>
   </footer>
   <script nonce="${nonce}" src="${scriptUri}"></script>
